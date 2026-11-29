@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Voivoda: Cruz y Dragón</title>
+<meta name="description" content="Metroidvania souls-like en 2D: Vlad III Drăculea, voivoda ortodoxo de Valaquia, defiende su castillo y sus caminos contra la invasión otomana de 1462.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;600&family=Pirata+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1440" height="810" aria-label="Voivoda: La Cruz y el Dragón"></canvas>
+</div>
+<div id="touch" aria-hidden="true">
+  <div class="pad">
+    <button data-act="left" class="b l">◀</button>
+    <button data-act="right" class="b r">▶</button>
+    <button data-act="up" class="b u">▲</button>
+    <button data-act="down" class="b d">▼</button>
+  </div>
+  <div class="acts">
+    <button data-act="jump" class="b big j">Saltar</button>
+    <button data-act="attack" class="b big a">Atacar</button>
+    <button data-act="dash" class="b k">Esquivar</button>
+    <button data-act="parry" class="b p">Parar</button>
+    <button data-act="heal" class="b h">Mirra</button>
+    <button data-act="prayer" class="b q">Plegaria</button>
+  </div>
+  <button data-act="pause" class="b pause">❚❚</button>
+</div>
+<script src="js/engine.js"></script>
+<script src="js/art.js"></script>
+<script src="js/rooms.js"></script>
+<script src="js/entities.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>

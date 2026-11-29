@@ -1,0 +1,53 @@
+:root {
+  --bg: #050204;
+  --ink: #e8dcc0;
+  --gold: #c9a24a;
+  --btn: rgba(20, 8, 10, 0.55);
+  --btn-on: rgba(160, 30, 40, 0.65);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) { --bg: #050204; --ink: #e8dcc0; }
+}
+:root[data-theme="dark"] { --bg: #050204; --ink: #e8dcc0; }
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: var(--bg); color: var(--ink);
+  touch-action: none; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#wrap {
+  position: fixed; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+}
+#game {
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: auto; aspect-ratio: 16 / 9;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  background: #000;
+  box-shadow: 0 0 60px rgba(120, 10, 20, 0.25);
+}
+#touch { display: none; position: fixed; inset: 0; pointer-events: none; }
+#touch .b {
+  pointer-events: auto; position: absolute;
+  font: 600 13px "EB Garamond", Georgia, serif; color: var(--ink);
+  background: var(--btn); border: 1px solid rgba(201, 162, 74, 0.55);
+  border-radius: 50%; width: 56px; height: 56px; padding: 0;
+  display: flex; align-items: center; justify-content: center;
+  touch-action: none;
+}
+#touch .b.on { background: var(--btn-on); }
+#touch .pad { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 18px; width: 170px; height: 170px; }
+#touch .pad .l { left: 0; top: 57px; }
+#touch .pad .r { left: 114px; top: 57px; }
+#touch .pad .u { left: 57px; top: 0; }
+#touch .pad .d { left: 57px; top: 114px; }
+#touch .acts { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 18px; width: 210px; height: 190px; }
+#touch .acts .big { width: 70px; height: 70px; font-size: 14px; }
+#touch .acts .j { right: 0; bottom: 0; }
+#touch .acts .a { right: 80px; bottom: 30px; }
+#touch .acts .k { right: 0; bottom: 84px; }
+#touch .acts .p { right: 70px; bottom: 112px; }
+#touch .acts .h { right: 150px; bottom: 0; font-size: 12px; }
+#touch .acts .q { right: 150px; bottom: 64px; font-size: 11px; }
+#touch .pause { top: 12px; right: max(12px, env(safe-area-inset-right)); width: 42px; height: 42px; font-size: 12px; }

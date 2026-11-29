@@ -1,0 +1,913 @@
+/* VOIVODA — entidades: física, Vlad, enemigos otomanos, proyectiles, objetos */
+'use strict';
+(function () {
+  const G = window.G, A = G.Art, T = 16;
+  const SOLID = 1, PLAT = 2, SPIKE = 3, DOOR = 4, GATE = 5;
+  G.TL = { SOLID, PLAT, SPIKE, DOOR, GATE };
+  const isSolid = (t) => t === SOLID || t === DOOR || t === GATE;
+  G.isSolid = isSolid;
+
+  G.tileAt = function (room, tx, ty, enemy) {
+    if (tx < 0) return !enemy && room.exits.left ? 0 : SOLID;
+    if (tx >= room.w) return !enemy && room.exits.right ? 0 : SOLID;
+    if (ty >= room.h) return 0;
+    if (ty < 0) return room.tiles[tx] === SOLID ? SOLID : 0;
+    return room.tiles[ty * room.w + tx];
+  };
+
+  G.moveBody = function (e, dt, room) {
+    const enemy = !!e.isEnemy;
+    e.hitWall = false;
+    if (e.vx !== 0) {
+      e.x += e.vx * dt;
+      const ty0 = Math.floor((e.y - e.h + 1) / T), ty1 = Math.floor((e.y - 1) / T);
+      if (e.vx > 0) {
+        const tx = Math.floor((e.x + e.w / 2) / T);
+        for (let ty = ty0; ty <= ty1; ty++)
+          if (isSolid(G.tileAt(room, tx, ty, enemy))) { e.x = tx * T - e.w / 2 - 0.001; e.vx = 0; e.hitWall = true; break; }
+      } else {
+        const tx = Math.floor((e.x - e.w / 2) / T);
+        for (let ty = ty0; ty <= ty1; ty++)
+          if (isSolid(G.tileAt(room, tx, ty, enemy))) { e.x = (tx + 1) * T + e.w / 2 + 0.001; e.vx = 0; e.hitWall = true; break; }
+      }
+    }
+    const prevY = e.y;
+    e.y += e.vy * dt;
+    const was = e.onGround;
+    e.onGround = false;
+    e.onPlat = false;
+    const tx0 = Math.floor((e.x - e.w / 2 + 0.5) / T), tx1 = Math.floor((e.x + e.w / 2 - 0.5) / T);
+    if (e.vy >= 0) {
+      const ty = Math.floor(e.y / T);
+      for (let tx = tx0; tx <= tx1; tx++) {
+        const t = G.tileAt(room, tx, ty, enemy);
+        if (isSolid(t) || (t === PLAT && prevY <= ty * T + 0.01 && !(e.dropT > 0))) {
+          e.y = ty * T;
+          e.vy = 0;
+          e.onGround = true;
+          if (t === PLAT) e.onPlat = true;
+          break;
+        }
+      }
+    } else {
+      const ty = Math.floor((e.y - e.h) / T);
+      for (let tx = tx0; tx <= tx1; tx++)
+        if (isSolid(G.tileAt(room, tx, ty, enemy))) { e.y = (ty + 1) * T + e.h; e.vy = 0; break; }
+    }
+    e.landed = !was && e.onGround;
+  };
+
+  // ---------- Vlad ----------
+  const PC = { speed: 108, accG: 1500, accA: 950, grav: 960, jump: 335, jump2: 305, maxFall: 440, dashV: 285, dashT: 0.22 };
+  const ATK = [
+    { dur: 0.3, a0: 0.07, a1: 0.15, mul: 1.0, lunge: 70, from: -2.3, to: 1.0, w: 36, cost: 12 },
+    { dur: 0.3, a0: 0.07, a1: 0.15, mul: 1.0, lunge: 70, from: 1.3, to: -1.7, w: 36, cost: 12 },
+    { dur: 0.5, a0: 0.15, a1: 0.25, mul: 1.8, lunge: 140, from: -2.7, to: 1.3, w: 44, cost: 16, big: true },
+  ];
+  const AIR = { dur: 0.32, a0: 0.06, a1: 0.16, mul: 1.0, lunge: 0, from: -2.3, to: 1.1, w: 36, cost: 12, air: true };
+
+  class Player {
+    constructor() {
+      Object.assign(this, {
+        x: 0, y: 0, vx: 0, vy: 0, w: 10, h: 30, face: 1, onGround: false, onPlat: false, state: 'normal', st: 0, combo: 0,
+        queued: false, inv: 0, coyote: 0, jbuf: 0, usedDouble: false, airDashed: false, dashCd: 0, stamDelay: 0, walkT: 0, t: 0,
+        hp: 100, stam: 100, fervor: 0, flasks: 2, dropT: 0, hpTrail: 100, stepT: 0, lastSafe: { x: 0, y: 0 }, atkDef: null,
+        hitList: [], healed: false, prayed: false, ghostT: 0, slashed: false,
+      });
+    }
+    get S() { return G.Game.save; }
+    get maxHp() { return this.S.maxHp; }
+    box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
+    restore() {
+      this.hp = this.maxHp; this.hpTrail = this.hp; this.flasks = this.S.flasksMax; this.stam = 100;
+      this.state = 'normal'; this.vx = this.vy = 0; this.inv = 0;
+    }
+    useStam(n) {
+      if (this.stam <= 1) { G.Audio.sfx('nostam'); G.Game.stamFlash = 0.4; return false; }
+      this.stam = Math.max(0, this.stam - n);
+      this.stamDelay = 0.6;
+      return true;
+    }
+    update(dt) {
+      const I = G.Input.down, P = G.Input.pressed, Gm = G.Game;
+      this.t += dt; this.st += dt;
+      if (this.inv > 0) this.inv -= dt;
+      if (this.dashCd > 0) this.dashCd -= dt;
+      if (this.dropT > 0) this.dropT -= dt;
+      if (this.stamDelay > 0) this.stamDelay -= dt; else this.stam = Math.min(100, this.stam + 55 * dt);
+      if (this.hpTrail > this.hp) this.hpTrail = Math.max(this.hp, this.hpTrail - 35 * dt); else this.hpTrail = this.hp;
+      if (P.jump) this.jbuf = 0.13; else if (this.jbuf > 0) this.jbuf -= dt;
+      if (this.onGround) { this.coyote = 0.09; this.usedDouble = false; this.airDashed = false; } else if (this.coyote > 0) this.coyote -= dt;
+      const mx = (I.right ? 1 : 0) - (I.left ? 1 : 0);
+      let grav = PC.grav;
+      switch (this.state) {
+        case 'normal': {
+          const acc = this.onGround ? PC.accG : PC.accA;
+          this.vx = G.approach(this.vx, mx * PC.speed, acc * dt);
+          if (mx) this.face = mx;
+          if (this.jbuf > 0 && I.down && this.onPlat) {
+            this.dropT = 0.25; this.jbuf = 0; this.onGround = false; this.y += 1;
+          } else if (this.jbuf > 0 && this.coyote > 0) {
+            this.vy = -PC.jump; this.jbuf = 0; this.coyote = 0; this.onGround = false;
+            G.Audio.sfx('jump'); Gm.dust(this.x, this.y, 4);
+          } else if (this.jbuf > 0 && !this.onGround && this.S.hasDouble && !this.usedDouble) {
+            this.vy = -PC.jump2; this.usedDouble = true; this.jbuf = 0;
+            G.Audio.sfx('djump'); Gm.feathers(this.x, this.y - 8);
+          }
+          if (P.attack) this.startAttack();
+          else if (P.dash) this.startDash(mx);
+          else if (P.parry) this.startParry();
+          else if (P.heal) this.startHeal();
+          else if (P.prayer) this.startPrayer();
+          if (!I.jump && this.vy < -110) grav *= 2.3;
+          if (this.onGround && Math.abs(this.vx) > 20) {
+            this.walkT += (dt * Math.abs(this.vx)) / 62;
+            this.stepT -= dt;
+            if (this.stepT <= 0) { this.stepT = 0.3; G.Audio.sfx('step'); }
+          }
+          break;
+        }
+        case 'attack': {
+          const d = this.atkDef;
+          if (this.onGround) this.vx = G.approach(this.vx, 0, 700 * dt);
+          else this.vx = G.approach(this.vx, mx * PC.speed, PC.accA * dt);
+          if (this.st >= d.a0 && !this.slashed) { this.slashed = true; Gm.slash(this, d); G.Audio.sfx(d.big ? 'swing2' : 'swing'); }
+          if (this.st >= d.a0 && this.st < d.a1) this.attackHit(d);
+          if (P.attack && this.st > d.a0 * 0.5) this.queued = true;
+          if (P.dash && this.st > d.a1) { this.startDash(mx); break; }
+          if (d.air && this.onGround && this.st > d.a1) { this.state = 'normal'; break; }
+          if (this.st >= d.dur) {
+            if (this.queued && !d.air && this.combo < 2 && this.onGround && this.useStam(ATK[this.combo + 1].cost)) {
+              this.combo++;
+              if (mx) this.face = mx;
+              this.beginAtk(ATK[this.combo]);
+            } else this.state = 'normal';
+          }
+          break;
+        }
+        case 'dash': {
+          const k = this.st < 0.16 ? 1 : 0.55;
+          this.vx = this.face * PC.dashV * k;
+          if (this.st < 0.18) { grav = 0; this.vy = Math.min(this.vy, 0) * 0.5; }
+          this.ghostT -= dt;
+          if (this.ghostT <= 0) { this.ghostT = 0.035; Gm.ghost(this); }
+          if (this.st >= PC.dashT) { this.state = 'normal'; this.vx = this.face * PC.speed * 0.8; }
+          break;
+        }
+        case 'parry':
+          this.vx = G.approach(this.vx, 0, 1400 * dt);
+          if (this.st >= 0.48) this.state = 'normal';
+          break;
+        case 'parryOk':
+          this.vx = G.approach(this.vx, 0, 1400 * dt);
+          if (P.attack && this.st > 0.05) { this.state = 'normal'; this.startAttack(); break; }
+          if (this.st >= 0.35) this.state = 'normal';
+          break;
+        case 'heal':
+          this.vx = G.approach(this.vx, 0, 1400 * dt);
+          if (!this.healed && this.st >= 0.45) {
+            this.healed = true;
+            this.hp = Math.min(this.maxHp, this.hp + 50 + (this.S.maxHp - 100) * 0.25);
+            G.Audio.sfx('heal');
+            Gm.healFx(this.x, this.y);
+          }
+          if (this.st >= 0.8) this.state = 'normal';
+          break;
+        case 'prayer':
+          this.vx = 0;
+          if (!this.prayed && this.st >= 0.32) { this.prayed = true; Gm.castStakes(this); }
+          if (this.st >= 0.85) this.state = 'normal';
+          break;
+        case 'hurt':
+          this.vx = G.approach(this.vx, 0, 500 * dt);
+          if (this.st >= 0.32) this.state = 'normal';
+          break;
+        case 'dead':
+          this.vx = G.approach(this.vx, 0, 600 * dt);
+          break;
+      }
+      const vyBefore = this.vy;
+      this.vy = Math.min(PC.maxFall, this.vy + grav * dt);
+      G.moveBody(this, dt, Gm.room);
+      if (this.landed && vyBefore > 180) { G.Audio.sfx('land'); Gm.dust(this.x, this.y, 5); }
+      if (this.onGround && this.state === 'normal' && !this.nearHazard()) this.lastSafe = { x: this.x, y: this.y };
+      if (this.state !== 'dead' && this.onSpikes()) Gm.hazard();
+    }
+    nearHazard() {
+      const room = G.Game.room, ty = Math.floor(this.y / T);
+      for (let dx = -18; dx <= 18; dx += 9) {
+        const tx = Math.floor((this.x + dx) / T);
+        if (G.tileAt(room, tx, ty, true) === SPIKE || G.tileAt(room, tx, ty - 1, true) === SPIKE) return true;
+        const below = G.tileAt(room, tx, ty, false);
+        if (!isSolid(below) && below !== PLAT) return true;
+      }
+      return false;
+    }
+    onSpikes() {
+      const room = G.Game.room;
+      const tx0 = Math.floor((this.x - 3) / T), tx1 = Math.floor((this.x + 3) / T);
+      const ty = Math.floor((this.y - 2) / T);
+      for (let tx = tx0; tx <= tx1; tx++) if (G.tileAt(room, tx, ty, true) === SPIKE && this.y - 2 > ty * T + 7) return true;
+      return false;
+    }
+    startAttack() {
+      const d = this.onGround ? ATK[0] : AIR;
+      if (!this.useStam(d.cost)) return;
+      this.combo = 0;
+      this.beginAtk(d);
+    }
+    beginAtk(d) {
+      this.state = 'attack'; this.st = 0; this.atkDef = d; this.queued = false; this.hitList = []; this.slashed = false;
+      if (this.onGround) this.vx = this.face * d.lunge;
+    }
+    attackHit(d) {
+      const Gm = G.Game;
+      const box = { x: this.face > 0 ? this.x - 4 : this.x + 4 - d.w, y: this.y - 36, w: d.w, h: 38 };
+      for (const e of Gm.enemies) {
+        if (e.dead || this.hitList.includes(e)) continue;
+        if (G.overlap(box, e.box())) {
+          this.hitList.push(e);
+          const dmg = this.S.atk * d.mul;
+          const r = e.takeHit(dmg, this.x, {});
+          Gm.onPlayerHit(e, r, d);
+        }
+      }
+    }
+    startDash(mx) {
+      if (this.dashCd > 0 || (!this.onGround && this.airDashed)) return;
+      if (!this.useStam(18)) return;
+      if (mx) this.face = mx;
+      this.state = 'dash'; this.st = 0; this.dashCd = 0.38; this.ghostT = 0;
+      if (!this.onGround) this.airDashed = true;
+      this.vy = 0;
+      G.Audio.sfx('dash');
+      G.Game.dust(this.x, this.y, 3);
+    }
+    startParry() {
+      if (!this.useStam(10)) return;
+      this.state = 'parry'; this.st = 0;
+      G.Audio.sfx('swing');
+    }
+    startHeal() {
+      if (!this.onGround) return;
+      if (this.flasks <= 0) { G.Audio.sfx('nostam'); G.Game.toast('No te queda mirra.'); return; }
+      if (this.hp >= this.maxHp) return;
+      this.flasks--;
+      this.state = 'heal'; this.st = 0; this.healed = false;
+      G.Audio.sfx('drink');
+    }
+    startPrayer() {
+      if (!this.onGround) return;
+      if (this.fervor < 50) { G.Audio.sfx('nostam'); G.Game.toast('Fervor insuficiente para la plegaria.'); return; }
+      this.fervor -= 50;
+      this.state = 'prayer'; this.st = 0; this.prayed = false; this.inv = 0.55;
+      G.Audio.sfx('prayer');
+    }
+    receiveAttack(atk) {
+      const Gm = G.Game;
+      if (this.state === 'dead') return 'none';
+      const dir = Math.sign(atk.x - this.x) || this.face;
+      if (this.state === 'parry' && this.st < 0.24 && atk.parryable && dir === this.face) {
+        this.state = 'parryOk'; this.st = 0; this.inv = 0.45;
+        Gm.onParry(this, atk);
+        return 'parried';
+      }
+      if (!atk.hazard && (this.inv > 0 || (this.state === 'dash' && this.st < 0.2) || this.state === 'parryOk')) return 'none';
+      if (atk.hazard && this.inv > 0) return 'none';
+      this.hp -= atk.dmg;
+      this.inv = 0.9;
+      G.Audio.sfx('hurt');
+      Gm.shake = Math.max(Gm.shake, 4);
+      Gm.hitstop = 0.07;
+      Gm.blood(this.x, this.y - 18, 12, -dir);
+      Gm.redFlash = 0.25;
+      if (this.hp <= 0) {
+        this.hp = 0; this.state = 'dead'; this.st = 0;
+        Gm.onPlayerDeath();
+        return 'hit';
+      }
+      this.state = 'hurt'; this.st = 0;
+      this.vx = -dir * 150; this.vy = -150; this.onGround = false;
+      return 'hit';
+    }
+    pose() {
+      const p = { t: this.t, walk: this.walkT, capeExt: Math.min(1, Math.abs(this.vx) / 120), arm: 1.2, arm2: 1.45, wAng: 0.85 };
+      switch (this.state) {
+        case 'normal':
+          if (this.onGround) {
+            if (Math.abs(this.vx) > 15) {
+              p.legSwing = 4;
+              p.bob = -Math.round(Math.abs(Math.sin(this.walkT * Math.PI * 2)));
+              p.lean = 1;
+              p.arm2 = 1.4 + Math.sin(this.walkT * 6.283) * 0.5;
+              p.arm = 1.0;
+              p.wAng = 0.6;
+            } else {
+              p.bob = Math.sin(this.t * 2.2) > 0.6 ? 1 : 0;
+            }
+          } else {
+            p.legs = this.vy < 0 ? [[-3, -4], [3, -2]] : [[-3, 0], [2, -3]];
+            p.arm = -0.5; p.wAng = -1.9; p.arm2 = 0.4;
+            p.capeExt = 0.5; p.capeLift = this.vy > 0 ? -1.2 : 0.6;
+          }
+          break;
+        case 'attack': {
+          const d = this.atkDef;
+          let a;
+          if (this.st < d.a0) a = G.lerp(1.1, d.from, G.easeOut(this.st / d.a0));
+          else a = G.lerp(d.from, d.to, G.easeOut(Math.min(1, (this.st - d.a0) / (d.a1 - d.a0 + 0.02))));
+          p.arm = a; p.wAng = a - 0.1;
+          p.lean = this.st >= d.a0 ? 2 : -1;
+          p.legs = this.onGround ? [[-5, 0], [4, 0]] : [[-3, -3], [3, -2]];
+          if (d.big && this.st > d.a0) p.crouch = 2;
+          p.arm2 = 0.7;
+          break;
+        }
+        case 'dash':
+          p.lean = 3; p.crouch = 3; p.legs = [[-6, 0], [4, 0]]; p.arm = 2.4; p.wAng = 2.9; p.capeExt = 1; p.arm2 = 2.3;
+          break;
+        case 'parry': case 'parryOk':
+          p.arm = -0.9; p.wAng = -1.75; p.crouch = 1; p.legs = [[-4, 0], [3, 0]]; p.lean = -1;
+          p.glint = this.state === 'parryOk' || this.st < 0.24;
+          break;
+        case 'heal':
+          p.arm = -1.75; p.flask = true; p.arm2 = 1.3;
+          break;
+        case 'prayer':
+          p.crouch = 5; p.legs = [[-5, 0], [3, -1]]; p.arm = 1.0; p.wAng = 1.57; p.arm2 = 0.9; p.lean = 1;
+          break;
+        case 'hurt':
+          p.lean = -2; p.arm = -0.4; p.arm2 = -0.9; p.wAng = -0.8; p.legs = [[-3, 0], [3, -2]];
+          break;
+        case 'dead':
+          p.arm = 0.3; p.wAng = 0.5; p.legs = [[-2, 0], [2, 0]];
+          break;
+      }
+      return p;
+    }
+    draw(c) {
+      const p = this.pose();
+      if (this.state === 'dead') {
+        A.drawEntity(c, A.SPECS.vlad, this.x, this.y - 1, this.face, p, { rot: -this.face * Math.min(1, this.st * 2.5) * 1.5 });
+        return;
+      }
+      let alpha = 1;
+      if (this.inv > 0 && this.state === 'hurt' && Math.floor(this.t * 20) % 2 === 0) alpha = 0.5;
+      else if (this.inv > 0 && this.state === 'normal' && Math.floor(this.t * 16) % 2 === 0) alpha = 0.6;
+      A.drawEntity(c, A.SPECS.vlad, this.x, this.y, this.face, p, { alpha });
+    }
+  }
+  G.Player = Player;
+
+  // ---------- Enemigos ----------
+  const ETYPES = {
+    jen: { spec: 'jen', w: 12, h: 30, hp: 48, dmg: 18, reward: 32, speed: 72, patrolV: 30, sight: 170 },
+    arq: { spec: 'arq', w: 12, h: 30, hp: 30, dmg: 13, reward: 28, speed: 58, sight: 250 },
+    lan: { spec: 'lan', w: 14, h: 30, hp: 80, dmg: 22, reward: 50, speed: 34, sight: 180, blocks: true },
+    agha: { spec: 'agha', w: 18, h: 40, hp: 380, dmg: 24, reward: 420, speed: 62, sight: 240, heavy: true, bossName: 'Agha de los Jenízaros' },
+    bey: { spec: 'bey', w: 22, h: 60, hp: 1000, dmg: 26, reward: 1500, speed: 78, sight: 500, heavy: true, bossName: 'Hamza Bey, Halcón del Sultán', scale: 2 },
+  };
+
+  class Enemy {
+    constructor(type, x, y, id) {
+      const d = ETYPES[type];
+      Object.assign(this, d);
+      Object.assign(this, {
+        type, id, x, y, vx: 0, vy: 0, face: -1, maxHp: d.hp, state: type === 'bey' ? 'intro' : 'patrol', st: 0,
+        t: Math.random() * 5, home: x, isEnemy: true, flash: 0, cd: G.rand(0.3, 1.0), hitDone: false, flinches: 0,
+        walkT: 0, dead: false, deathT: 0, glint: 0, glintCol: '#ffffff', combo: 0, phase: 1, armorT: 0, onGround: false, turnT: 0,
+      });
+    }
+    get P() { return G.Game.player; }
+    box() { return { x: this.x - this.w / 2, y: this.y - this.h, w: this.w, h: this.h }; }
+    setState(s) { this.state = s; this.st = 0; this.hitDone = false; }
+    telegraph(red) {
+      this.glint = 0.3;
+      this.glintCol = red ? '#ff2a2a' : '#ffffff';
+      G.Audio.sfx(red ? 'redglint' : 'glint');
+      if (red) G.Game.spark(this.x + this.face * 8, this.y - this.h * 0.7, '#ff3030', 6);
+    }
+    faceP() { const dx = this.P.x - this.x; if (Math.abs(dx) > 3) this.face = Math.sign(dx); }
+    sees() {
+      const p = this.P;
+      if (p.state === 'dead') return false;
+      return Math.abs(p.x - this.x) < this.sight && Math.abs(p.y - this.y) < 64;
+    }
+    edgeAhead() {
+      const room = G.Game.room;
+      const fx = this.x + this.face * (this.w / 2 + 3);
+      const tx = Math.floor(fx / T), ty = Math.floor((this.y + 2) / T);
+      const t = G.tileAt(room, tx, ty, true);
+      const wall = isSolid(G.tileAt(room, tx, Math.floor((this.y - 8) / T), true));
+      return !(isSolid(t) || t === PLAT) || wall;
+    }
+    strikeBox(reach, top, bot) {
+      top = top || 30; bot = bot == null ? 2 : bot;
+      return { x: this.face > 0 ? this.x : this.x - reach, y: this.y - top, w: reach, h: top - bot };
+    }
+    tryHit(box, dmg, parryable) {
+      if (this.hitDone) return;
+      const p = this.P;
+      if (G.overlap(box, p.box())) {
+        this.hitDone = true;
+        const r = p.receiveAttack({ dmg, x: this.x, parryable, enemy: this });
+        if (r === 'parried') this.onParried();
+      }
+    }
+    onParried() {
+      this.setState('stagger');
+      this.staggerT = this.heavy ? 1.25 : 1.6;
+      this.vx = -this.face * 90;
+    }
+    takeHit(dmg, srcX, opt) {
+      opt = opt || {};
+      if (this.dead || this.state === 'intro' || this.state === 'phase') return 'none';
+      const fromFront = Math.sign(srcX - this.x) === this.face;
+      if (this.blocks && fromFront && !opt.unblockable && ['patrol', 'chase', 'windup'].includes(this.state)) {
+        this.faceP();
+        return 'blocked';
+      }
+      let res = 'hit';
+      if (this.state === 'stagger') { dmg *= 3; res = 'riposte'; }
+      this.hp -= dmg;
+      this.flash = 0.12;
+      if (this.state === 'patrol') this.setState('chase');
+      if (this.hp <= 0) { this.die(srcX); return 'kill'; }
+      if (res === 'riposte') { this.setState('hurt'); this.vx = Math.sign(this.x - srcX) * 170; return res; }
+      if (!this.heavy) {
+        if (this.armorT > 0) return res;
+        this.flinches++;
+        if (this.flinches >= 3) { this.flinches = 0; this.armorT = 1.6; }
+        this.setState('hurt');
+        this.vx = Math.sign(this.x - srcX) * 95;
+        this.face = Math.sign(srcX - this.x) || this.face;
+      } else {
+        this.vx += Math.sign(this.x - srcX) * 15;
+      }
+      return res;
+    }
+    die(srcX) {
+      this.dead = true; this.deathT = 0;
+      this.vx = Math.sign(this.x - srcX) * 110; this.vy = -130;
+      G.Game.onEnemyDeath(this);
+    }
+    update(dt) {
+      const Gm = G.Game;
+      this.t += dt; this.st += dt;
+      if (this.flash > 0) this.flash -= dt;
+      if (this.cd > 0) this.cd -= dt;
+      if (this.glint > 0) this.glint -= dt;
+      if (this.armorT > 0) this.armorT -= dt;
+      if (this.dead) {
+        this.deathT += dt;
+        if (this.onGround) this.vx = G.approach(this.vx, 0, 400 * dt);
+        this.vy = Math.min(500, this.vy + 950 * dt);
+        G.moveBody(this, dt, Gm.room);
+        return;
+      }
+      if (this.state === 'stagger') {
+        this.vx = G.approach(this.vx, 0, 400 * dt);
+        if (this.st >= this.staggerT) this.setState('chase');
+      } else if (this.state === 'hurt') {
+        this.vx = G.approach(this.vx, 0, 500 * dt);
+        if (this.st >= (this.heavy ? 0.15 : 0.3)) this.setState('chase');
+      } else AI[this.type].call(this, dt);
+      if (!this.noGrav) this.vy = Math.min(500, this.vy + 950 * dt);
+      G.moveBody(this, dt, Gm.room);
+      if (this.y > Gm.room.h * T + 80) { this.dead = true; this.removed = true; }
+    }
+    pose() {
+      const p = { t: this.t, walk: this.walkT, arm: 1.2, arm2: 1.4, wAng: 0.6 };
+      if (Math.abs(this.vx) > 8 && this.onGround && this.state !== 'stagger' && this.state !== 'hurt') {
+        p.legSwing = 3.5;
+        p.bob = -Math.round(Math.abs(Math.sin(this.walkT * Math.PI * 2)));
+        p.arm2 = 1.4 + Math.sin(this.walkT * 6.283) * 0.4;
+      }
+      POSE[this.type] && POSE[this.type].call(this, p);
+      if (this.state === 'stagger') {
+        p.arm = -0.8; p.arm2 = -1.2; p.lean = -3; p.wAng = -1.5; p.legs = [[-4, 0], [2, -1]]; p.shieldDown = true; p.draw = 0;
+      } else if (this.state === 'hurt') {
+        p.lean = -2; p.arm = -0.3; p.wAng = -0.6;
+      }
+      if (this.glint > 0) p.glint = this.glintCol;
+      return p;
+    }
+    draw(c) {
+      const spec = A.SPECS[this.spec];
+      const p = this.pose();
+      const sc = this.scale || 1;
+      if (this.dead) {
+        const k = Math.min(1, this.deathT * 3);
+        const alpha = this.deathT > 1.2 ? Math.max(0, 1 - (this.deathT - 1.2) / 0.8) : 1;
+        if (alpha <= 0) return;
+        A.drawEntity(c, spec, this.x, this.y - 1, this.face, p, { rot: -this.face * k * 1.5 * -1, scale: sc, alpha, flash: this.deathT < 0.1 ? '#ffffff' : null });
+        return;
+      }
+      A.drawEntity(c, spec, this.x, this.y, this.face, p, { scale: sc, flash: this.flash > 0 ? '#ffffff' : null });
+      if (this.state === 'stagger' && Math.floor(this.t * 8) % 2 === 0) {
+        const y = this.y - this.h - 10 - (sc > 1 ? 12 : 0);
+        A.R(c, this.x - 1, y - 6, 3, 6, '#f4d060');
+        A.R(c, this.x - 1, y + 2, 3, 2, '#f4d060');
+      }
+    }
+  }
+  G.Enemy = Enemy;
+
+  const AI = {
+    jen(dt) {
+      const p = this.P, dx = p.x - this.x, adx = Math.abs(dx);
+      switch (this.state) {
+        case 'patrol':
+          this.vx = this.face * this.patrolV;
+          this.walkT += dt * 0.6;
+          if (this.hitWall || this.edgeAhead() || (Math.abs(this.x - this.home) > 56 && Math.sign(this.x - this.home) === this.face)) this.face *= -1;
+          if (this.sees()) this.setState('chase');
+          break;
+        case 'chase':
+          this.faceP();
+          if (adx > 30 && !this.edgeAhead()) { this.vx = this.face * this.speed; this.walkT += dt * 1.1; } else this.vx = 0;
+          if (adx < 40 && Math.abs(p.y - this.y) < 30 && this.cd <= 0) { this.setState('windup'); this.telegraph(false); }
+          if (!this.sees() && this.st > 3) this.setState('patrol');
+          break;
+        case 'windup':
+          this.vx = 0;
+          if (this.st < 0.2) this.faceP();
+          if (this.st >= (this.combo ? 0.3 : 0.5)) this.setState('strike');
+          break;
+        case 'strike':
+          this.vx = this.st < 0.1 ? this.face * 120 : G.approach(this.vx, 0, 800 * dt);
+          if (this.st > 0.04 && this.st < 0.16) this.tryHit(this.strikeBox(32, 30, 2), this.dmg, true);
+          if (this.st >= 0.24) {
+            if (!this.combo && Math.random() < 0.4) { this.combo = 1; this.setState('windup'); this.telegraph(false); }
+            else { this.combo = 0; this.cd = G.rand(0.5, 1.1); this.setState('recover'); }
+          }
+          break;
+        case 'recover':
+          this.vx = G.approach(this.vx, 0, 800 * dt);
+          if (this.st >= 0.55) this.setState('chase');
+          break;
+      }
+    },
+    arq(dt) {
+      const p = this.P, dx = p.x - this.x, adx = Math.abs(dx);
+      switch (this.state) {
+        case 'patrol':
+          this.vx = 0;
+          if (this.st > 3) { this.face *= -1; this.st = 0; }
+          if (this.sees()) this.setState('chase');
+          break;
+        case 'chase':
+          if (adx < 72) {
+            this.face = -Math.sign(dx) || 1;
+            if (!this.edgeAhead()) { this.vx = this.face * this.speed; this.walkT += dt; } else { this.vx = 0; this.faceP(); }
+          } else { this.vx = 0; this.faceP(); }
+          if ((adx >= 72 || this.vx === 0) && this.cd <= 0 && this.sees()) { this.faceP(); this.setState('aim'); this.telegraph(false); }
+          if (!this.sees() && this.st > 3) this.setState('patrol');
+          break;
+        case 'aim':
+          this.vx = 0;
+          this.faceP();
+          if (this.st >= 0.85) {
+            G.Game.shootArrow(this);
+            G.Audio.sfx('bow');
+            this.cd = G.rand(1.3, 2.1);
+            this.setState('recover');
+          }
+          break;
+        case 'recover':
+          if (this.st > 0.45) this.setState('chase');
+          break;
+      }
+    },
+    lan(dt) {
+      const p = this.P, dx = p.x - this.x, adx = Math.abs(dx);
+      switch (this.state) {
+        case 'patrol':
+          this.vx = this.face * 22;
+          this.walkT += dt * 0.5;
+          if (this.hitWall || this.edgeAhead() || (Math.abs(this.x - this.home) > 40 && Math.sign(this.x - this.home) === this.face)) this.face *= -1;
+          if (this.sees()) this.setState('chase');
+          break;
+        case 'chase': {
+          const sd = Math.sign(dx) || this.face;
+          if (sd !== this.face) {
+            this.turnT += dt;
+            if (this.turnT > 0.5) { this.face = sd; this.turnT = 0; }
+          } else this.turnT = 0;
+          if (adx > 44 && sd === this.face && !this.edgeAhead()) { this.vx = this.face * this.speed; this.walkT += dt * 0.6; } else this.vx = 0;
+          if (adx < 56 && sd === this.face && this.cd <= 0 && Math.abs(p.y - this.y) < 30) { this.setState('windup'); this.telegraph(false); }
+          if (!this.sees() && this.st > 3) this.setState('patrol');
+          break;
+        }
+        case 'windup':
+          this.vx = 0;
+          if (this.st >= 0.6) this.setState('strike');
+          break;
+        case 'strike':
+          this.vx = this.st < 0.12 ? this.face * 90 : 0;
+          if (this.st > 0.06 && this.st < 0.22) this.tryHit(this.strikeBox(56, 26, 8), this.dmg, true);
+          if (this.st >= 0.3) { this.cd = G.rand(0.8, 1.4); this.setState('recover'); }
+          break;
+        case 'recover':
+          this.vx = 0;
+          if (this.st >= 0.9) this.setState('chase');
+          break;
+      }
+    },
+    agha(dt) {
+      const p = this.P, dx = p.x - this.x, adx = Math.abs(dx), Gm = G.Game;
+      switch (this.state) {
+        case 'patrol':
+          this.vx = 0;
+          if (adx < 230 && Math.abs(p.y - this.y) < 80 && p.state !== 'dead') {
+            this.setState('roar'); G.Audio.sfx('roar'); Gm.shake = 5; Gm.setBoss(this);
+          }
+          break;
+        case 'roar':
+          this.faceP();
+          if (this.st >= 1.0) this.setState('chase');
+          break;
+        case 'chase':
+          this.faceP();
+          if (adx > 46 && !this.edgeAhead()) { this.vx = this.face * this.speed; this.walkT += dt * 0.8; } else this.vx = 0;
+          if (this.cd <= 0) {
+            const r = Math.random();
+            if (adx < 64) { this.combo = 0; this.setState('windup'); this.telegraph(false); }
+            else if (adx < 220 && r < 0.5) { this.setState('leapPrep'); this.telegraph(true); }
+            else if (r < 0.8) { this.setState('chargePrep'); this.telegraph(true); }
+            else this.cd = 0.6;
+          }
+          break;
+        case 'windup':
+          this.vx = 0;
+          if (this.st < 0.25) this.faceP();
+          if (this.st >= (this.combo ? 0.32 : 0.5)) this.setState('strike');
+          break;
+        case 'strike':
+          this.vx = this.st < 0.1 ? this.face * 110 : G.approach(this.vx, 0, 900 * dt);
+          if (this.st > 0.05 && this.st < 0.18) this.tryHit(this.strikeBox(42, 40, 0), this.dmg, true);
+          if (this.st >= 0.3) {
+            if (this.combo < 2) { this.combo++; this.setState('windup'); this.telegraph(false); }
+            else { this.combo = 0; this.cd = G.rand(0.6, 1.0); this.setState('recover'); }
+          }
+          break;
+        case 'recover':
+          this.vx = G.approach(this.vx, 0, 900 * dt);
+          if (this.st >= 0.9) this.setState('chase');
+          break;
+        case 'leapPrep':
+          this.vx = 0; this.faceP();
+          if (this.st >= 0.5) { this.vy = -390; this.vx = G.clamp(dx / 0.8, -240, 240); this.onGround = false; this.setState('leap'); }
+          break;
+        case 'leap':
+          if (this.onGround && this.st > 0.1) { this.vx = 0; Gm.slam(this.x, this.y, 92, 26); this.cd = G.rand(0.6, 1.0); this.setState('recover'); }
+          break;
+        case 'chargePrep':
+          this.vx = 0; this.faceP();
+          if (this.st >= 0.65) this.setState('charge');
+          break;
+        case 'charge':
+          this.vx = this.face * 250;
+          this.walkT += dt * 2.5;
+          if (Math.random() < 0.5) Gm.dust(this.x - this.face * 8, this.y, 1);
+          this.tryHit({ x: this.x - this.w / 2 - 6, y: this.y - this.h, w: this.w + 12, h: this.h }, this.dmg + 4, false);
+          if (this.hitWall || this.st >= 0.75 || this.edgeAhead()) {
+            if (this.hitWall) { Gm.shake = 5; G.Audio.sfx('slam'); }
+            this.vx = 0; this.cd = G.rand(0.5, 0.9); this.setState('recover');
+          }
+          break;
+      }
+    },
+    bey(dt) {
+      const p = this.P, dx = p.x - this.x, adx = Math.abs(dx), Gm = G.Game;
+      const sp = this.phase === 2 ? 1.25 : 1;
+      switch (this.state) {
+        case 'intro':
+          this.vx = 0; this.faceP();
+          if (p.x > 9 * T && p.state !== 'dead') {
+            this.setState('roar'); G.Audio.sfx('roar'); Gm.shake = 6; Gm.setBoss(this); Gm.lockArena(true);
+          }
+          break;
+        case 'roar': case 'phase':
+          this.vx = 0; this.faceP();
+          if (this.state === 'phase' && this.st < 0.05) { G.Audio.sfx('roar'); Gm.shake = 8; }
+          if (this.st >= (this.state === 'phase' ? 1.4 : 1.2)) { this.cd = 0.4; this.setState('chase'); }
+          break;
+        case 'chase':
+          this.faceP();
+          if (adx > 60 && !this.edgeAhead()) { this.vx = this.face * this.speed * sp; this.walkT += dt * 0.7; } else this.vx = 0;
+          if (this.phase === 1 && this.hp < this.maxHp * 0.5) { this.phase = 2; this.setState('phase'); break; }
+          if (this.cd <= 0) {
+            const r = Math.random();
+            if (adx < 80 && r < 0.6) { this.combo = 0; this.setState('windup'); this.telegraph(false); }
+            else if (this.phase === 2 && r < 0.35) { this.setState('rainPrep'); this.telegraph(true); }
+            else if (r < 0.7) { this.setState('dashPrep'); this.telegraph(true); }
+            else { this.setState('leapPrep'); this.telegraph(true); }
+          }
+          break;
+        case 'windup':
+          this.vx = 0;
+          if (this.st < 0.25) this.faceP();
+          if (this.st >= (this.combo ? 0.34 : 0.55) / sp) this.setState('strike');
+          break;
+        case 'strike':
+          this.vx = this.st < 0.1 ? this.face * 150 : G.approach(this.vx, 0, 900 * dt);
+          if (this.st > 0.04 && this.st < 0.17) this.tryHit(this.strikeBox(64, 62, 0), this.dmg, true);
+          if (this.st >= 0.3) {
+            const maxC = this.phase === 2 ? 3 : 2;
+            if (this.combo < maxC - 1) { this.combo++; this.setState('windup'); this.telegraph(false); }
+            else { this.combo = 0; this.cd = G.rand(0.6, 1.0) / sp; this.setState('recover'); }
+          }
+          break;
+        case 'recover':
+          this.vx = G.approach(this.vx, 0, 900 * dt);
+          if (this.st >= 0.9 / sp) this.setState('chase');
+          break;
+        case 'dashPrep':
+          this.vx = 0; this.faceP();
+          if (this.st >= 0.7 / sp) { this.setState('dash'); G.Audio.sfx('dash'); }
+          break;
+        case 'dash':
+          this.vx = this.face * 400;
+          if (this.st % 0.05 < dt) Gm.ghost(this);
+          this.tryHit({ x: this.x - this.w / 2 - 14, y: this.y - this.h, w: this.w + 28, h: this.h }, this.dmg + 4, false);
+          if (this.hitWall || this.st >= 0.5) { this.vx = 0; this.cd = G.rand(0.4, 0.8); this.setState('recover'); }
+          break;
+        case 'leapPrep':
+          this.vx = 0; this.faceP();
+          if (this.st >= 0.55 / sp) { this.vy = -430; this.vx = G.clamp(dx / 0.9, -260, 260); this.onGround = false; this.setState('leap'); }
+          break;
+        case 'leap':
+          if (this.onGround && this.st > 0.1) {
+            this.vx = 0;
+            Gm.slam(this.x, this.y, 60, 24);
+            Gm.wave(this.x, this.y, -1);
+            Gm.wave(this.x, this.y, 1);
+            this.cd = G.rand(0.6, 1.0) / sp;
+            this.setState('recover');
+          }
+          break;
+        case 'rainPrep':
+          this.vx = 0;
+          if (this.st >= 0.6) { Gm.arrowRain(p.x); this.cd = 1.2; this.setState('recover'); }
+          break;
+      }
+    },
+  };
+
+  const POSE = {
+    jen(p) {
+      switch (this.state) {
+        case 'windup': p.arm = -2.1; p.wAng = -2.3; p.lean = -1; p.legs = [[-4, 0], [3, 0]]; break;
+        case 'strike': { const u = Math.min(1, this.st / 0.12); p.arm = G.lerp(-2.1, 1.0, G.easeOut(u)); p.wAng = p.arm - 0.1; p.lean = 2; p.legs = [[-5, 0], [4, 0]]; break; }
+        case 'recover': p.arm = 1.0; p.wAng = 0.9; p.lean = 1; break;
+        default: p.arm = 1.1; p.wAng = -0.6;
+      }
+    },
+    arq(p) {
+      p.arm = 1.3; p.wAng = 0;
+      if (this.state === 'aim') { p.arm = 0; p.arm2 = -0.1; p.draw = Math.min(1, this.st / 0.6); p.lean = -1; p.legs = [[-4, 0], [3, 0]]; }
+      if (this.state === 'recover') { p.arm = 0.1; }
+    },
+    lan(p) {
+      p.arm = 0.35; p.wAng = 0;
+      switch (this.state) {
+        case 'windup': p.arm = 0.9; p.wAng = -0.05; p.lean = -2; p.legs = [[-4, 0], [3, 0]]; break;
+        case 'strike': p.arm = 0; p.wAng = 0; p.lean = 3; p.legs = [[-6, 0], [4, 0]]; break;
+        case 'recover': p.arm = 0.6; p.wAng = 0.3; p.shieldDown = true; break;
+      }
+    },
+    agha(p) {
+      p.arm = 1.1; p.wAng = -0.9;
+      switch (this.state) {
+        case 'roar': p.arm = -1.8; p.wAng = -1.6; p.lean = -2; p.arm2 = -1.6; break;
+        case 'windup': case 'chargePrep': case 'leapPrep': p.arm = -2.2; p.wAng = -2.0; p.lean = -2; p.legs = [[-5, 0], [4, 0]]; if (this.state === 'leapPrep') p.crouch = 3; break;
+        case 'strike': { const u = Math.min(1, this.st / 0.12); p.arm = G.lerp(-2.2, 1.1, G.easeOut(u)); p.wAng = p.arm; p.lean = 3; p.legs = [[-6, 0], [5, 0]]; break; }
+        case 'charge': p.arm = 0.2; p.wAng = 0; p.lean = 4; p.legSwing = 5; break;
+        case 'leap': p.arm = -2.6; p.wAng = -2.4; p.legs = [[-4, -4], [4, -3]]; break;
+        case 'recover': p.arm = 1.2; p.wAng = 1.0; p.crouch = 1; break;
+      }
+    },
+    bey(p) {
+      p.arm = 1.0; p.wAng = 0.5;
+      switch (this.state) {
+        case 'intro': p.arm = 1.4; p.wAng = 1.55; p.arm2 = 1.0; break;
+        case 'roar': case 'phase': case 'rainPrep': p.arm = -1.9; p.wAng = -1.6; p.lean = -2; p.arm2 = -1.4; break;
+        case 'windup': case 'dashPrep': case 'leapPrep':
+          p.arm = this.combo % 2 ? 1.4 : -2.2; p.wAng = this.combo % 2 ? 1.6 : -2.1; p.lean = -2; p.legs = [[-5, 0], [4, 0]];
+          if (this.state === 'dashPrep') { p.arm = 2.6; p.wAng = 3.0; p.crouch = 3; p.lean = 2; }
+          if (this.state === 'leapPrep') p.crouch = 3;
+          break;
+        case 'strike': {
+          const u = Math.min(1, this.st / 0.12);
+          if (this.combo % 2) { p.arm = G.lerp(1.4, -1.7, G.easeOut(u)); } else { p.arm = G.lerp(-2.2, 1.1, G.easeOut(u)); }
+          p.wAng = p.arm; p.lean = 3; p.legs = [[-6, 0], [5, 0]];
+          break;
+        }
+        case 'dash': p.arm = 0.1; p.wAng = 0.05; p.lean = 4; p.crouch = 3; p.legs = [[-7, 0], [5, 0]]; break;
+        case 'leap': p.arm = -2.5; p.wAng = -2.2; p.legs = [[-4, -4], [4, -3]]; break;
+        case 'recover': p.arm = 1.1; p.wAng = 1.2; p.crouch = 1; break;
+      }
+    },
+  };
+
+  // ---------- Proyectiles ----------
+  class Proj {
+    constructor(o) { Object.assign(this, { life: 4, t: 0, grav: 0, w: 8, h: 3, owner: 'enemy', parryable: true }, o); }
+    update(dt) {
+      const Gm = G.Game;
+      this.t += dt; this.life -= dt;
+      if (this.stuck) return;
+      this.vy += this.grav * dt;
+      this.x += this.vx * dt;
+      this.y += this.vy * dt;
+      const room = Gm.room;
+      const t = G.tileAt(room, Math.floor(this.x / T), Math.floor(this.y / T), true);
+      if (this.type === 'wave') {
+        const below = G.tileAt(room, Math.floor(this.x / T), Math.floor((this.y + 2) / T), true);
+        if (isSolid(t) || !(isSolid(below) || below === PLAT)) { this.life = 0; Gm.dust(this.x, this.y, 4); return; }
+        if (Math.random() < 0.6) Gm.ember(this.x, this.y - 4);
+      } else if (isSolid(t) || (this.vy > 0 && t === PLAT && this.rain)) {
+        this.stuck = true; this.life = Math.min(this.life, 1.0); G.Audio.sfx('thud');
+        return;
+      }
+      const box = { x: this.x - this.w / 2, y: this.y - this.h / 2, w: this.w, h: this.h };
+      if (this.owner === 'enemy') {
+        const p = Gm.player;
+        if (G.overlap(box, p.box())) {
+          const r = p.receiveAttack({ dmg: this.dmg, x: this.x - Math.sign(this.vx || 1) * 6, parryable: this.parryable, proj: this });
+          if (r === 'parried') { this.owner = 'player'; this.vx = -this.vx * 1.3; this.vy = 0; this.parryable = false; }
+          else if (r === 'hit' && this.type !== 'wave') this.life = 0;
+        }
+      } else {
+        for (const e of Gm.enemies) {
+          if (!e.dead && G.overlap(box, e.box())) {
+            const r = e.takeHit(this.dmg * 2, this.x - this.vx * 0.05, { unblockable: true });
+            Gm.onPlayerHit(e, r, { mul: 1 });
+            this.life = 0;
+            break;
+          }
+        }
+      }
+    }
+    draw(c) {
+      const R = A.R;
+      if (this.type === 'arrow') {
+        const a = Math.atan2(this.vy, this.vx);
+        const cs = Math.cos(a), sn = Math.sin(a);
+        const fade = this.stuck ? Math.min(1, this.life) : 1;
+        c.globalAlpha = fade;
+        A.L(c, this.x - cs * 9, this.y - sn * 9, this.x, this.y, this.owner === 'player' ? '#f0d070' : '#a8865a', 1);
+        R(c, this.x - 1, this.y - 1, 2, 2, '#d0d4dc');
+        R(c, this.x - cs * 9 - 1, this.y - sn * 9 - 1, 2, 2, '#e8e0d0');
+        c.globalAlpha = 1;
+      } else if (this.type === 'wave') {
+        const f = Math.sin(this.t * 30) * 2;
+        const d = Math.sign(this.vx);
+        for (let i = 0; i < 4; i++) {
+          R(c, this.x - d * i * 3 - 2, this.y - 14 + i * 2 + f * 0.3, 4, 14 - i * 2, i === 0 ? '#ffd27a' : i === 1 ? '#ff8a2a' : '#b02a14');
+        }
+      }
+    }
+  }
+  G.Proj = Proj;
+
+  // ---------- Objetos recogibles ----------
+  class Pickup {
+    constructor(kind, x, y, o) { Object.assign(this, { kind, x, y, vx: 0, vy: 0, t: 0, value: 0 }, o || {}); }
+    update(dt) {
+      const Gm = G.Game, p = Gm.player;
+      this.t += dt;
+      if (this.kind === 'coin') {
+        const dx = p.x - this.x, dy = p.y - 14 - this.y, d = Math.hypot(dx, dy);
+        if (this.t > 0.45 && d < 70 && p.state !== 'dead') {
+          this.vx = G.lerp(this.vx, (dx / d) * 260, 0.15);
+          this.vy = G.lerp(this.vy, (dy / d) * 260, 0.15);
+          this.x += this.vx * dt; this.y += this.vy * dt;
+        } else {
+          this.vy += 700 * dt;
+          this.x += this.vx * dt;
+          const ny = this.y + this.vy * dt;
+          const t = G.tileAt(Gm.room, Math.floor(this.x / T), Math.floor(ny / T), true);
+          if ((isSolid(t) || t === PLAT) && this.vy > 0) {
+            this.y = Math.floor(ny / T) * T - 1;
+            this.vy *= -0.4; this.vx *= 0.6;
+            if (Math.abs(this.vy) < 30) this.vy = 0;
+          } else this.y = ny;
+          if (isSolid(G.tileAt(Gm.room, Math.floor(this.x / T), Math.floor(this.y / T), true))) this.vx = -this.vx;
+        }
+        if (d < 10 && this.t > 0.3 && p.state !== 'dead') { this.done = true; Gm.addDucats(this.value); G.Audio.sfx('coin'); }
+      } else if (this.kind === 'lost') {
+        if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - this.y) < 24) { this.done = true; Gm.recoverLost(this); }
+      } else {
+        if (Math.abs(p.x - this.x) < 12 && Math.abs(p.y - 14 - this.y) < 22 && p.state !== 'dead') { this.done = true; Gm.collectItem(this); }
+      }
+    }
+    draw(c) {
+      if (this.kind === 'coin') A.coin(c, this.x, this.y, this.t);
+      else if (this.kind === 'lost') A.bloodPool(c, this.x, this.y, this.t);
+      else A.item(c, this.kind, this.x, this.y, this.t);
+    }
+  }
+  G.Pickup = Pickup;
+})();
