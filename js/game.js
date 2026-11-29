@@ -1092,7 +1092,7 @@
     // aviso de interacción
     if (this.prompt && this.state === 'play') {
       const px = this.prompt.x - this.cam.x, py = this.prompt.y - this.cam.y;
-      const key = G.Input.lastDevice === 'pad' ? '↑' : 'E / ↑';
+      const key = G.Input.lastDevice === 'pad' ? '↑' : 'E / W';
       const label = `[${key}]  ${this.prompt.text}`;
       c.font = `7px ${F}`;
       const tw = c.measureText(label).width + 10;
@@ -1102,12 +1102,12 @@
     // ayuda inicial
     if (this.room && (this.room.id === 'capilla' || this.room.id === 'patio') && this.hintT != null && this.hintT < 60 && !this.isTouch) {
       const lines = [
-        '← →  Moverse     ESPACIO  Saltar     J  Atacar (combo)     K  Esquivar',
-        'L  Parar (justo antes del golpe)     F  Beber mirra     Q  Plegaria     ESC  Pausa',
+        '← →  Moverse     ↑ / ESPACIO  Saltar     Z / J  Atacar (combo)     C / K  Esquivar',
+        'X / L  Parar (justo antes del golpe)     F  Beber mirra     Q  Plegaria     E  Rezar     ESC  Pausa',
       ];
       const a = Math.min(1, this.hintT / 1.5) * (this.hintT > 55 ? (60 - this.hintT) / 5 : 1);
       c.globalAlpha = a * 0.9;
-      c.fillStyle = 'rgba(8,3,6,0.7)'; c.fillRect(70, H - 30, W - 140, 24);
+      c.fillStyle = 'rgba(8,3,6,0.7)'; c.fillRect(30, H - 30, W - 60, 24);
       c.globalAlpha = a;
       lines.forEach((l, i) => text(c, l, W / 2, H - 20 + i * 10, 6.5, '#d8c8a0', 'center', F, false));
       c.globalAlpha = 1;
@@ -1211,13 +1211,13 @@
     });
     const ctl = [
       ['Moverse', '← → / A D', 'Cruceta / stick'],
-      ['Saltar (doble con reliquia)', 'ESPACIO / Z', 'A'],
-      ['Atacar (combo de 3)', 'J / X', 'X'],
-      ['Esquivar (invulnerable)', 'K / SHIFT', 'B'],
-      ['Parar en el instante justo', 'L / V', 'LB / RB'],
+      ['Saltar (doble con reliquia)', '↑ / ESPACIO', 'A'],
+      ['Atacar (combo de 3)', 'Z / J', 'X'],
+      ['Esquivar (invulnerable)', 'C / K / SHIFT', 'B'],
+      ['Parar en el instante justo', 'X / L', 'LB / RB'],
       ['Beber mirra (curar)', 'F', 'Y'],
       ['Plegaria: Estacas (50 fervor)', 'Q', 'LT / RT'],
-      ['Rezar / hablar', 'E / ↑', '↑'],
+      ['Rezar / hablar', 'E / W', '↑'],
     ];
     let y = 128;
     text(c, 'Acción', 110, y, 7, '#8a7a60', 'left', F, false);

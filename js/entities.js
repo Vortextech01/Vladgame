@@ -96,7 +96,7 @@
       if (this.dropT > 0) this.dropT -= dt;
       if (this.stamDelay > 0) this.stamDelay -= dt; else this.stam = Math.min(100, this.stam + 55 * dt);
       if (this.hpTrail > this.hp) this.hpTrail = Math.max(this.hp, this.hpTrail - 35 * dt); else this.hpTrail = this.hp;
-      if (P.jump) this.jbuf = 0.13; else if (this.jbuf > 0) this.jbuf -= dt;
+      if (P.jump || P.upjump) this.jbuf = 0.13; else if (this.jbuf > 0) this.jbuf -= dt;
       if (this.onGround) { this.coyote = 0.09; this.usedDouble = false; this.airDashed = false; } else if (this.coyote > 0) this.coyote -= dt;
       const mx = (I.right ? 1 : 0) - (I.left ? 1 : 0);
       let grav = PC.grav;
@@ -119,7 +119,7 @@
           else if (P.parry) this.startParry();
           else if (P.heal) this.startHeal();
           else if (P.prayer) this.startPrayer();
-          if (!I.jump && this.vy < -110) grav *= 2.3;
+          if (!I.jump && !I.upjump && this.vy < -110) grav *= 2.3;
           if (this.onGround && Math.abs(this.vx) > 20) {
             this.walkT += (dt * Math.abs(this.vx)) / 62;
             this.stepT -= dt;

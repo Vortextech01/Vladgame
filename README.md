@@ -15,13 +15,13 @@ Funciona con teclado, mando y pantalla táctil (los botones aparecen solos en m�
 | Acción | Teclado | Mando |
 |---|---|---|
 | Moverse | ← → / A D | Cruceta / stick |
-| Saltar (doble salto con la reliquia) | ESPACIO / Z | A |
-| Atacar (combo de 3 golpes) | J / X | X |
-| Esquivar (con invulnerabilidad) | K / SHIFT | B |
-| Parar (en el instante justo) | L / V | LB / RB |
+| Saltar (doble salto con la reliquia) | ↑ / ESPACIO | A |
+| Atacar (combo de 3 golpes) | Z / J | X |
+| Esquivar (con invulnerabilidad) | C / K / SHIFT | B |
+| Parar (en el instante justo) | X / L | LB / RB |
 | Beber mirra (curarse) | F | Y |
 | Plegaria: *Estacas del Voivoda* | Q | LT / RT |
-| Rezar en la troiță / hablar | E / ↑ | ↑ |
+| Rezar en la troiță / hablar | E / W | ↑ |
 | Pausa | ESC / ENTER | Start |
 
 ## Mecánicas souls-like

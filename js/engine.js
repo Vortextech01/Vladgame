@@ -30,16 +30,16 @@
   G.easeOut = (t) => 1 - (1 - t) * (1 - t);
 
   // ---------- Entrada ----------
-  const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'parry', 'heal', 'prayer', 'interact', 'pause', 'confirm', 'back'];
+  const ACTIONS = ['left', 'right', 'up', 'down', 'jump', 'upjump', 'attack', 'dash', 'parry', 'heal', 'prayer', 'interact', 'pause', 'confirm', 'back'];
   const KEYMAP = {
     ArrowLeft: 'left', KeyA: 'left',
     ArrowRight: 'right', KeyD: 'right',
-    ArrowUp: 'up', KeyW: 'up',
+    ArrowUp: ['up', 'upjump'], KeyW: 'up',
     ArrowDown: 'down', KeyS: 'down',
-    Space: 'jump', KeyZ: 'jump',
-    KeyJ: 'attack', KeyX: 'attack',
+    Space: 'jump',
+    KeyJ: 'attack', KeyZ: 'attack',
     KeyK: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash', KeyC: 'dash',
-    KeyL: 'parry', KeyV: 'parry',
+    KeyL: 'parry', KeyX: 'parry', KeyV: 'parry',
     KeyF: 'heal', KeyH: 'heal',
     KeyQ: 'prayer',
     KeyE: 'interact',
@@ -58,7 +58,7 @@
       Input.lastDevice = 'kb';
       if (e.repeat) return;
       Input.keys[e.code] = true;
-      if (a) Input.latch[a] = true;
+      if (a) for (const x of [].concat(a)) Input.latch[x] = true;
     });
     addEventListener('keyup', (e) => {
       Input.keys[e.code] = false;
@@ -96,7 +96,7 @@
   Input.update = function () {
     const pad = Input.pollPad();
     const keyAct = {};
-    for (const code in Input.keys) if (Input.keys[code] && KEYMAP[code]) keyAct[KEYMAP[code]] = true;
+    for (const code in Input.keys) if (Input.keys[code] && KEYMAP[code]) for (const x of [].concat(KEYMAP[code])) keyAct[x] = true;
     for (const a of ACTIONS) {
       const d = !!(keyAct[a] || Input.touch[a] || pad[a]);
       Input.pressed[a] = (d && !Input.prev[a]) || !!Input.latch[a];
