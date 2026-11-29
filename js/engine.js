@@ -299,6 +299,19 @@
       case 'glint': this.tone({ f: 2600, type: 'sine', dur: 0.15, vol: 0.05 }); break;
       case 'redglint': this.tone({ f: 520, f2: 760, type: 'sawtooth', dur: 0.25, vol: 0.06, lp: 2000 }); break;
       case 'buy': this.bell(440, 0.08); this.sfx('coin'); break;
+      case 'gun':
+        this.noise({ dur: 0.35, vol: 0.6, ft: 'lowpass', f: 2400, f2: 200 });
+        this.tone({ f: 120, f2: 40, type: 'square', dur: 0.2, vol: 0.2, lp: 600, rev: 1 }); break;
+      case 'explode':
+        this.noise({ dur: 0.7, vol: 0.8, ft: 'lowpass', f: 1600, f2: 60, rev: 1 });
+        this.tone({ f: 70, f2: 25, type: 'sine', dur: 0.6, vol: 0.5 }); break;
+      case 'thunder':
+        this.noise({ dur: 1.2, vol: 0.8, ft: 'lowpass', f: 3000, f2: 80, rev: 1 });
+        this.noise({ dur: 0.1, vol: 0.5, ft: 'highpass', f: 4000 });
+        this.tone({ f: 55, f2: 30, type: 'sawtooth', dur: 1.0, vol: 0.2, lp: 300 }); break;
+      case 'break':
+        this.noise({ dur: 0.8, vol: 0.7, ft: 'lowpass', f: 1200, f2: 80 });
+        this.tone({ f: 90, f2: 35, type: 'square', dur: 0.5, vol: 0.15, lp: 400 }); break;
     }
   };
   // voz coral (canto bizantino aproximado)
@@ -358,6 +371,11 @@
     tent: { root: 50, sc: SC.byz, beat: 0.5, choir: 0, zurna: 0.02, drums: 0, drone: 0.06 },
     boss: { root: 50, sc: SC.byz, beat: 0.28, choir: 0.04, zurna: 0.035, drums: 2, drone: 0.07, low: true },
     victory: { root: 50, sc: SC.aeolian, beat: 0.8, choir: 0.055, bells: 8, drone: 0.06 },
+    marsh: { root: 45, sc: SC.phryg, beat: 0.75, choir: 0.035, bells: 0, drone: 0.07, low: true },
+    city: { root: 48, sc: SC.aeolian, beat: 0.6, choir: 0.045, bells: 12, drone: 0.07 },
+    mountain: { root: 43, sc: SC.dorian, beat: 0.7, choir: 0.05, bells: 20, drone: 0.06 },
+    pavilion: { root: 50, sc: SC.byz, beat: 0.45, choir: 0, zurna: 0.025, drums: 1, drone: 0.06 },
+    mehmed: { root: 50, sc: SC.byz, beat: 0.25, choir: 0.05, zurna: 0.04, drums: 2, drone: 0.08, bells: 16, low: true },
   };
   Au.music = function (name) {
     if (this.cur === name) return;

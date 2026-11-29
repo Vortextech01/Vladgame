@@ -1,5 +1,7 @@
 # VOIVODA — La Cruz y el Dragón
 
+**Creado por: Carlos Davila**
+
 Metroidvania *souls-like* en 2D con estética oscura y gótica. Eres **Vlad III Drăculea**, Voivoda de Valaquia y cristiano ortodoxo, con la **cruz ortodoxa de tres travesaños** bordada en oro sobre el pecho. Defiendes el castillo de Poenari, sus murallas y los caminos de los Cárpatos frente a la invasión otomana de 1462.
 
 ## Cómo jugar
@@ -17,10 +19,15 @@ Funciona con teclado, mando y pantalla táctil (los botones aparecen solos en m�
 | Moverse | ← → / A D | Cruceta / stick |
 | Saltar (doble salto con la reliquia) | ↑ / ESPACIO | A |
 | Atacar (combo de 3 golpes) | Z / J | X |
+| Golpe hacia arriba | ↑ + ataque | ↑ + X |
+| Golpe hacia abajo en el aire (rebota en enemigos y estacas) / barrido bajo en el suelo | ↓ + ataque | ↓ + X |
 | Esquivar (con invulnerabilidad) | C / K / SHIFT | B |
 | Parar (en el instante justo) | X / L | LB / RB |
 | Beber mirra (curarse) | F | Y |
 | Plegaria: *Estacas del Voivoda* | Q | LT / RT |
+| Embestida (con la Lanza de San Jorge) | ataque mientras esquivas | X al esquivar |
+| Salto de pared (con el Medallón del Dragón) | contra el muro + saltar | igual |
+| Rayo de San Ilie (50 fervor) | ↑ + Q | ↑ + LT |
 | Rezar en la troiță / hablar | E / W | ↑ |
 | Pausa | ESC / ENTER | Start |
 
@@ -32,15 +39,32 @@ Funciona con teclado, mando y pantalla táctil (los botones aparecen solos en m�
 - **Troițe**: son las cruces-santuario rumanas y hacen de hoguera. Al rezar en una recuperas vida y mirra y se guarda la partida, pero los enemigos reaparecen. Ahí también puedes gastar ducados para mejorar la vida y el daño.
 - **Muerte**: al caer pierdes los ducados, que se quedan donde moriste. Si vuelves a por ellos, los recuperas. Si mueres antes de llegar, los pierdes para siempre.
 - **Fervor**: se gana golpeando. Con 50 puntos haces brotar estacas del suelo.
+- **Al caer** aparece un versículo bíblico distinto cada vez, para animarte a levantarte y seguir luchando.
 
 ## Mundo
 
-Capilla de Poenari → Patio → Murallas → Puerta del Voivoda → Camino de los Cárpatos → (Cripta de Snagov) → Aldea Quemada → Campamento Otomano → Tienda de Hamza Bey.
+**Primera parte:** Capilla de Poenari → Patio → Murallas → Puerta del Voivoda → Camino de los Cárpatos → (Cripta de Snagov) → Aldea Quemada → Campamento Otomano → Tienda de Hamza Bey.
 
-- La **empalizada** de la aldea solo se supera con las *Alas del Arcángel Mihail* (doble salto). Están escondidas en la cripta, bajo el pozo del camino.
-- El **Agha de los Jenízaros** guarda la llave del campamento.
-- **Hamza Bey** es el jefe final y tiene dos fases.
-- Secretos: *Corazón de Argeș* (+vida), *Frasco de Mirra* (+1 curación) y bolsas de ducados.
+**Segunda parte:** Pantanos de Giurgiu → (Ermita de San Jorge) → Ruinas de Târgoviște → (Curtea Domnească) → Paso de los Cárpatos → Campamento del Sultán → Pabellón del Sultán.
+
+### Reliquias (habilidades que se consiguen)
+
+| Reliquia | Dónde | Qué hace |
+|---|---|---|
+| Alas del Arcángel Mihail | Cripta de Snagov | Doble salto. Permite cruzar la empalizada de la aldea. |
+| Lanza de San Jorge | La suelta Deli Hasan en la Ermita de San Jorge | Embestida: atraviesa escudos y derriba muros agrietados. |
+| Medallón de la Orden del Dragón | Lo suelta Radu en la Curtea Domnească | Deslizarse y saltar entre paredes. Permite escalar la torre de Târgoviște y el paso de montaña. |
+| Trueno de San Ilie | Santuario en lo alto del Paso de los Cárpatos | Rayos sobre los enemigos cercanos. |
+
+### Jefes
+
+1. **Agha de los Jenízaros**: combos con maza, salto aplastante y carga. Suelta la llave del campamento.
+2. **Hamza Bey, Halcón del Sultán**: dos fases, con lluvia de flechas y ondas de fuego.
+3. **Deli Hasan, el Loco de la Frontera**: combos rápidos, salto con ondas y torbellino.
+4. **Radu cel Frumos, el Hermano Traidor**: es el hermano de Vlad. Tiene combos veloces, dagas y estocadas. Su **guardia azul** contraataca si le golpeas: espera a que la baje.
+5. **Mehmed II, el Conquistador** (jefe final): tres fases. Invoca jenízaros, bombardea con cañones y lanza una bala rodante de bombarda.
+
+Secretos: *Corazón de Argeș* (+vida), *Frasco de Mirra* (+1 curación) y bolsas de ducados en varias zonas.
 
 ## Técnica
 

@@ -143,15 +143,128 @@
     g.set(23, 12, '$');
   });
 
+  const lockRect = (x, y, w, h) => { const a = []; for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) a.push([i, j]); return a; };
+
   room('tienda', {
     w: 36, h: 17, theme: 'tent', music: 'tent', name: 'Tienda de Hamza Bey',
-    exits: { left: { to: 'campamento', at: '2' } },
+    exits: { left: { to: 'campamento', at: '2' }, right: { to: 'pantano', at: '1' } },
+    lock: lockRect(0, 11, 2, 4).concat(lockRect(34, 11, 2, 4)), bossTrigger: 9,
   }, (g) => {
-    g.rect(0, 0, 36, 2); g.rect(0, 15, 36, 2); g.rect(0, 0, 2, 11); g.rect(34, 0, 2, 15);
+    g.rect(0, 0, 36, 2); g.rect(0, 15, 36, 2); g.rect(0, 0, 2, 11); g.rect(34, 0, 2, 11);
     g.plat(8, 10, 4); g.plat(24, 10, 4);
-    g.set(2, 14, '1');
+    g.set(2, 14, '1'); g.set(33, 14, '2');
     g.set(27, 14, 'Z');
     g.set(6, 14, 'T'); g.set(30, 14, 'T'); g.set(18, 14, 'T');
+  });
+
+  // ===== Segunda parte: hacia Târgoviște y el sultán =====
+  room('pantano', {
+    w: 90, h: 17, theme: 'marsh', music: 'marsh', name: 'Pantanos de Giurgiu',
+    exits: { left: { to: 'tienda', at: '2' }, right: { to: 'targoviste', at: '1' }, up: { to: 'ermita', at: '1' } },
+  }, (g) => {
+    g.rect(0, 15, 90, 2);
+    g.rect(18, 15, 4, 2, '.'); g.rect(18, 15, 4, 1, '~');
+    g.rect(38, 15, 6, 2, '.'); g.rect(38, 15, 6, 1, '~');
+    g.rect(58, 15, 5, 2, '.'); g.rect(58, 15, 5, 1, '~'); g.plat(59, 12, 3);
+    g.rect(47, 13, 5, 2);
+    g.plat(66, 12, 4);
+    g.plat(76, 12, 3); g.plat(80, 9, 3); g.plat(76, 6, 3); g.plat(80, 3, 3);
+    g.set(6, 14, 'C');
+    g.set(27, 14, 'k'); g.set(34, 14, 'j'); g.set(49, 12, 'm'); g.set(67, 11, 'a'); g.set(73, 14, 'j');
+    g.set(4, 14, 'T'); g.set(10, 14, 'T'); g.set(30, 14, 'T'); g.set(54, 14, 'T'); g.set(71, 14, 'T');
+    g.set(60, 11, '$');
+    g.set(1, 14, '1'); g.set(88, 14, '2'); g.set(81, 2, '3');
+  });
+
+  room('ermita', {
+    w: 40, h: 20, theme: 'chapel', music: 'crypt', name: 'Ermita de San Jorge',
+    exits: { down: { to: 'pantano', at: '3' } },
+    lock: lockRect(3, 18, 3, 1), bossTrigger: 12,
+  }, (g) => {
+    g.rect(0, 0, 40, 2); g.rect(0, 18, 40, 2); g.rect(0, 0, 2, 20); g.rect(38, 0, 2, 20);
+    g.rect(3, 18, 3, 2, '.');
+    g.plat(10, 14, 4); g.plat(26, 14, 4); g.plat(18, 11, 4);
+    g.set(8, 17, '1');
+    g.set(30, 17, 'Y');
+    g.set(12, 17, 'T'); g.set(24, 17, 'T'); g.set(35, 17, 'T');
+  });
+
+  room('targoviste', {
+    w: 100, h: 24, theme: 'city', music: 'city', name: 'Ruinas de Târgoviște',
+    exits: { left: { to: 'pantano', at: '2' }, right: { to: 'corte', at: '1' }, up: { to: 'paso', at: '1' } },
+    npc: { id: 'macarie', spec: 'priest', name: 'Fratele Macarie' },
+  }, (g) => {
+    g.rect(0, 22, 100, 2);
+    g.rect(14, 20, 4, 2); g.rect(30, 19, 6, 3);
+    g.plat(40, 17, 4);
+    g.rect(60, 3, 2, 17); g.rect(66, 3, 2, 17);
+    g.plat(63, 17, 2); g.plat(62, 7, 2);
+    g.rect(92, 0, 2, 18); g.rect(92, 18, 2, 4, 'X');
+    g.set(22, 21, 'C'); g.set(26, 21, 'N');
+    g.set(10, 21, 'j'); g.set(33, 18, 'm'); g.set(41, 16, 'a'); g.set(46, 21, 'k'); g.set(53, 21, 'l');
+    g.set(74, 21, 'j'); g.set(81, 21, 'k'); g.set(88, 21, 'm');
+    g.set(6, 21, 'T'); g.set(19, 21, 'T'); g.set(38, 21, 'T'); g.set(57, 21, 'T'); g.set(70, 21, 'T'); g.set(86, 21, 'T');
+    g.set(64, 21, '$'); g.set(62, 6, 'V');
+    g.set(1, 21, '1'); g.set(98, 21, '2'); g.set(67, 2, '3');
+  });
+
+  room('corte', {
+    w: 50, h: 17, theme: 'palace', music: 'chapel', name: 'Curtea Domnească',
+    exits: { left: { to: 'targoviste', at: '2' } },
+    lock: lockRect(0, 11, 2, 4), bossTrigger: 14,
+  }, (g) => {
+    g.rect(0, 0, 50, 2); g.rect(0, 15, 50, 2); g.rect(0, 0, 2, 11); g.rect(48, 0, 2, 17);
+    g.plat(12, 10, 4); g.plat(34, 10, 4); g.plat(23, 7, 4);
+    g.set(2, 14, '1'); g.set(6, 14, 'C');
+    g.set(38, 14, 'U');
+    g.set(10, 14, 'T'); g.set(20, 14, 'T'); g.set(30, 14, 'T'); g.set(44, 14, 'T');
+  });
+
+  room('paso', {
+    w: 40, h: 40, theme: 'mountain', music: 'mountain', name: 'Paso de los Cárpatos',
+    exits: { down: { to: 'targoviste', at: '3' }, right: { to: 'campo', at: '1' } },
+  }, (g) => {
+    g.rect(0, 0, 40, 40);
+    g.rect(4, 4, 32, 34, '.');
+    g.rect(16, 38, 4, 2, '.');
+    g.plat(24, 35, 4);
+    g.rect(30, 32, 6, 1);
+    g.rect(31, 10, 2, 20);
+    g.plat(24, 8, 3); g.plat(16, 8, 3); g.rect(4, 8, 8, 1);
+    g.rect(36, 4, 4, 5, '.');
+    g.set(6, 7, 'C'); g.set(9, 7, 'I'); g.set(17, 7, 'V'); g.set(6, 37, 'F');
+    g.set(31, 9, 'a'); g.set(10, 37, 'k'); g.set(28, 37, 'j');
+    g.set(25, 37, 'T'); g.set(12, 37, 'T'); g.set(4, 7, 'T');
+    g.set(22, 37, '1'); g.set(38, 8, '2');
+  });
+
+  room('campo', {
+    w: 110, h: 17, theme: 'nightcamp', music: 'camp', name: 'Campamento del Sultán',
+    exits: { left: { to: 'paso', at: '2' }, right: { to: 'pabellon', at: '1' } },
+  }, (g) => {
+    g.rect(0, 15, 110, 2);
+    g.rect(20, 15, 3, 1, '^'); g.rect(64, 15, 4, 1, '^');
+    g.rect(30, 13, 3, 2); g.plat(36, 11, 4);
+    g.rect(52, 12, 4, 3); g.plat(58, 9, 4);
+    g.rect(96, 0, 2, 11); g.rect(96, 11, 2, 4, 'X');
+    g.set(104, 14, 'C');
+    g.set(10, 14, 'j'); g.set(16, 14, 'k'); g.set(37, 10, 'a'); g.set(46, 14, 'l'); g.set(53, 11, 'm');
+    g.set(59, 8, 'a'); g.set(72, 14, 'j'); g.set(78, 14, 'k'); g.set(84, 14, 'm'); g.set(90, 14, 'l');
+    g.set(5, 14, 'T'); g.set(26, 14, 'T'); g.set(44, 14, 'T'); g.set(62, 14, 'T'); g.set(75, 14, 'T'); g.set(94, 14, 'T'); g.set(100, 14, 'T');
+    g.set(31, 12, '$'); g.set(61, 8, 'F');
+    g.set(1, 14, '1'); g.set(108, 14, '2');
+  });
+
+  room('pabellon', {
+    w: 44, h: 17, theme: 'pavilion', music: 'pavilion', name: 'Pabellón del Sultán',
+    exits: { left: { to: 'campo', at: '2' } },
+    lock: lockRect(0, 11, 2, 4), bossTrigger: 10,
+  }, (g) => {
+    g.rect(0, 0, 44, 2); g.rect(0, 15, 44, 2); g.rect(0, 0, 2, 11); g.rect(42, 0, 2, 17);
+    g.plat(8, 10, 4); g.plat(32, 10, 4); g.plat(19, 7, 6);
+    g.set(2, 14, '1');
+    g.set(34, 14, 'W');
+    g.set(6, 14, 'T'); g.set(22, 14, 'T'); g.set(38, 14, 'T');
   });
 
   // Diálogos
@@ -175,6 +288,15 @@
     ana2: [
       ['Ana, la viuda', 'Con las alas del Arcángel, la empalizada no te detendrá. ¡Vénganos, Voivoda!'],
     ],
+    macarie: [
+      ['Fratele Macarie', '¡Voivoda! Gracias a Dios que vives. Târgoviște arde, y el sultán acampa al otro lado de los montes.'],
+      ['Fratele Macarie', 'Y hay algo peor: tu hermano Radu cabalga con los turcos. Se ha adueñado de la Curtea Domnească, el palacio de tu padre.'],
+      ['Fratele Macarie', 'Han tapiado la entrada con piedra. Pero los muros agrietados ceden ante una embestida digna de San Jorge.'],
+      ['Fratele Macarie', 'En el palacio, tu padre guardaba el medallón de la Orden del Dragón. Con él podrías escalar la torre en ruinas y cruzar los Cárpatos hasta el pabellón del sultán.'],
+    ],
+    macarie2: [
+      ['Fratele Macarie', 'Escala la torre, Voivoda. Al otro lado de los montes duerme Mehmed. Esta noche, Valaquia despierta.'],
+    ],
   };
 
   G.ITEMS = {
@@ -183,5 +305,45 @@
     vida: { name: 'Corazón de Argeș', desc: 'Una reliquia de los voivodas antiguos. Tu vida máxima aumenta.' },
     key: { name: 'Llave del Agha', desc: 'Llave de hierro arrebatada al Agha de los jenízaros. Abre la empalizada de la tienda de Hamza Bey.' },
     bag: { name: 'Bolsa de ducados', desc: '' },
+    lunge: { name: 'Lanza de San Jorge', desc: 'La lanza del santo que venció al dragón. Pulsa ATACAR mientras esquivas para lanzar una Embestida que atraviesa escudos y derriba muros agrietados.' },
+    medal: { name: 'Medallón de la Orden del Dragón', desc: 'El emblema de tu padre, Vlad Dracul. Mantén la dirección contra un muro para deslizarte y pulsa SALTAR para impulsarte desde él.' },
+    ilie: { name: 'Trueno de San Ilie', desc: 'El profeta que subió al cielo en un carro de fuego. Mantén ARRIBA y pulsa PLEGARIA para que caigan rayos sobre tus enemigos (50 de fervor).' },
   };
+
+  G.BOSS_LINES = {
+    bey: '«Tu cabeza adornará la tienda del sultán, Kazıklı.»',
+    deli: '«¡Ja! ¡La lanza del santo no es para ti, valaco!»',
+    radu: '«Hermano... el sultán te ofrece la paz. Arrodíllate, como hice yo.»',
+    mehmed: '«Tomé Constantinopla. Valaquia no será más que otra provincia.»',
+  };
+
+  // Versículos para animarte al caer (Reina-Valera 1960)
+  G.VERSES = [
+    ['Porque siete veces cae el justo, y vuelve a levantarse.', 'Proverbios 24:16'],
+    ['Mira que te mando que te esfuerces y seas valiente; no temas ni desmayes, porque Jehová tu Dios estará contigo en dondequiera que vayas.', 'Josué 1:9'],
+    ['Velad, estad firmes en la fe; portaos varonilmente, y esforzaos.', '1 Corintios 16:13'],
+    ['Todo lo puedo en Cristo que me fortalece.', 'Filipenses 4:13'],
+    ['Pero los que esperan a Jehová tendrán nuevas fuerzas; levantarán alas como las águilas; correrán, y no se cansarán; caminarán, y no se fatigarán.', 'Isaías 40:31'],
+    ['Bendito sea Jehová, mi roca, quien adiestra mis manos para la batalla, y mis dedos para la guerra.', 'Salmo 144:1'],
+    ['Esforzaos y cobrad ánimo; no temáis, ni tengáis miedo de ellos, porque Jehová tu Dios es el que va contigo; no te dejará, ni te desamparará.', 'Deuteronomio 31:6'],
+    ['He peleado la buena batalla, he acabado la carrera, he guardado la fe.', '2 Timoteo 4:7'],
+    ['Por lo demás, hermanos míos, fortaleceos en el Señor, y en el poder de su fuerza.', 'Efesios 6:10'],
+    ['Esfuérzate, y sé hombre.', '1 Reyes 2:2'],
+    ['Tú, enemiga mía, no te alegres de mí, porque aunque caí, me levantaré; aunque more en tinieblas, Jehová será mi luz.', 'Miqueas 7:8'],
+    ['Que estamos atribulados en todo, mas no angustiados; en apuros, mas no desesperados; perseguidos, mas no desamparados; derribados, pero no destruidos.', '2 Corintios 4:8-9'],
+    ['No temas, porque yo estoy contigo; no desmayes, porque yo soy tu Dios que te esfuerzo; siempre te ayudaré, siempre te sustentaré con la diestra de mi justicia.', 'Isaías 41:10'],
+    ['Pues me ceñiste de fuerzas para la pelea; has humillado a mis enemigos debajo de mí.', 'Salmo 18:39'],
+    ['No nos cansemos, pues, de hacer bien; porque a su tiempo segaremos, si no desmayamos.', 'Gálatas 6:9'],
+    ['Pero esforzaos vosotros, y no desfallezcan vuestras manos, pues hay recompensa para vuestra obra.', '2 Crónicas 15:7'],
+    ['Jehová es mi luz y mi salvación; ¿de quién temeré? Jehová es la fortaleza de mi vida; ¿de quién he de atemorizarme?', 'Salmo 27:1'],
+    ['No temáis delante de ellos; acordaos del Señor, grande y temible, y pelead por vuestros hermanos, por vuestros hijos y por vuestras hijas.', 'Nehemías 4:14'],
+    ['Antes, en todas estas cosas somos más que vencedores por medio de aquel que nos amó.', 'Romanos 8:37'],
+    ['Corramos con paciencia la carrera que tenemos por delante, puestos los ojos en Jesús, el autor y consumador de la fe.', 'Hebreos 12:1-2'],
+    ['Bienaventurado el varón que soporta la tentación; porque cuando haya resistido la prueba, recibirá la corona de vida.', 'Santiago 1:12'],
+    ['Pelea la buena batalla de la fe, echa mano de la vida eterna.', '1 Timoteo 6:12'],
+    ['Jehová es mi fortaleza y mi escudo; en él confió mi corazón, y fui ayudado.', 'Salmo 28:7'],
+    ['Sé fiel hasta la muerte, y yo te daré la corona de la vida.', 'Apocalipsis 2:10'],
+    ['Aguarda a Jehová; esfuérzate, y aliéntese tu corazón; sí, espera a Jehová.', 'Salmo 27:14'],
+    ['Con Dios haremos proezas, y él hollará a nuestros enemigos.', 'Salmo 60:12'],
+  ];
 })();

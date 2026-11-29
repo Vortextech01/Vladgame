@@ -81,16 +81,23 @@
     village: { sky: ['#0b0305', '#3a0d0a', '#962f12'], st: ['#3a2a20', '#291d16', '#4b372a', '#110a07'], top: '#463a30', amb: 0.3 },
     camp: { sky: ['#0e0406', '#3a0e0d', '#7a311a'], st: ['#3e3226', '#2c231a', '#504031', '#130e0a'], top: '#7a6440', amb: 0.34 },
     tent: { sky: ['#1a0607', '#2c0b0c', '#3e1111'], st: ['#3a2018', '#2a1610', '#4a2c20', '#130905'], top: '#8a1c1c', amb: 0.45 },
+    marsh: { sky: ['#03070a', '#0c1a1e', '#21363a'], st: ['#2e2b20', '#201e16', '#3c3828', '#0e0d09'], top: '#3a5236', amb: 0.42 },
+    city: { sky: ['#05040a', '#1c1022', '#5a2418'], st: ['#453b36', '#312a27', '#564943', '#151110'], top: '#6a5e56', amb: 0.36 },
+    mountain: { sky: ['#050916', '#16223e', '#5a5470'], st: ['#4a4c58', '#363844', '#5e606c', '#1a1b22'], top: '#e6ecf4', amb: 0.34 },
+    nightcamp: { sky: ['#02030a', '#0c1230', '#3a1c2a'], st: ['#3a3024', '#2a2219', '#4c3e30', '#120e0a'], top: '#6a5a40', amb: 0.4 },
+    palace: { sky: ['#0a0608', '#170c10', '#22121a'], st: ['#4a3c34', '#362c27', '#5a4a40', '#181210'], top: '#8a7460', amb: 0.5 },
+    pavilion: { sky: ['#03100a', '#06180f', '#0c2416'], st: ['#3a2c18', '#2a2010', '#4a3a20', '#120c06'], top: '#1a5a3a', amb: 0.42 },
   });
-  const EARTH = { forest: 1, village: 1, camp: 1, tent: 1 };
+  const EARTH = { forest: 1, village: 1, camp: 1, tent: 1, marsh: 1, nightcamp: 1, pavilion: 1, mountain: 1 };
 
   // ---------- Tiles ----------
   const tileCache = {};
   A.tiles = function (theme) {
     if (tileCache[theme]) return tileCache[theme];
     const P = PAL[theme];
-    const set = { solid: [], top: [], plat: makePlat(theme), spike: makeSpike(), door: makeDoor(), gate: makeGate() };
+    const set = { solid: [], top: [], plat: makePlat(theme), spike: makeSpike(), door: makeDoor(), gate: makeGate(), water: makeWater() };
     for (let v = 0; v < 4; v++) set.solid.push(makeSolid(P, theme, v));
+    set.crack = makeCrack(set.solid[0]);
     for (let v = 0; v < 3; v++) set.top.push(makeTop(P, theme, v));
     tileCache[theme] = set;
     return set;
@@ -126,10 +133,34 @@
     }
     return cv;
   }
+  function makeCrack(base) {
+    const cv = mk(16, 16), c = cv.getContext('2d');
+    c.drawImage(base, 0, 0);
+    c.fillStyle = 'rgba(30,20,10,0.25)';
+    c.fillRect(0, 0, 16, 16);
+    L(c, 3, 0, 7, 6, '#0a0606', 1); L(c, 7, 6, 5, 11, '#0a0606', 1); L(c, 5, 11, 9, 16, '#0a0606', 1);
+    L(c, 7, 6, 13, 8, '#0a0606', 1); L(c, 13, 8, 15, 13, '#0a0606', 1);
+    R(c, 8, 5, 1, 1, '#a89878'); R(c, 6, 12, 1, 1, '#a89878'); R(c, 14, 9, 1, 1, '#a89878');
+    return cv;
+  }
+  function makeWater() {
+    const cv = mk(16, 16), c = cv.getContext('2d');
+    c.fillStyle = 'rgba(10,28,34,0.92)';
+    c.fillRect(0, 3, 16, 13);
+    R(c, 0, 3, 16, 1, '#4a7a80');
+    R(c, 2, 4, 5, 1, '#2a4a52');
+    R(c, 10, 6, 4, 1, '#1e3a40');
+    return cv;
+  }
   function makeTop(P, theme, v) {
     const cv = mk(16, 21), c = cv.getContext('2d'), r = G.rng(v * 331 + theme.length * 17);
     const y0 = 5;
-    if (theme === 'forest') {
+    if (theme === 'mountain') {
+      R(c, 0, y0 - 1, 16, 4, '#e6ecf4');
+      R(c, 0, y0 + 3, 16, 1, '#9aa4b8');
+      for (let x = 0; x < 16; x++) if (r() < 0.35) R(c, x, y0 + 3, 1, 1 + ((r() * 3) | 0), '#c8d0e0');
+      for (let x = 0; x < 16; x++) if (r() < 0.3) R(c, x, y0 - 2, 1, 1, '#ffffff');
+    } else if (theme === 'forest' || theme === 'marsh') {
       R(c, 0, y0, 16, 3, P.top);
       R(c, 0, y0 + 3, 16, 1, shade(P.top, 0.6));
       for (let x = 0; x < 16; x++) {
@@ -142,14 +173,15 @@
       R(c, 0, y0 + 2, 16, 1, '#2a201a');
       for (let x = 0; x < 16; x += 1 + ((r() * 3) | 0)) R(c, x, y0 - 1, 1, 1, '#6a625a');
       if (v === 2) { R(c, 3, y0 - 2, 6, 2, '#1a120c'); R(c, 4, y0 - 2, 1, 1, '#c05020'); }
-    } else if (theme === 'camp') {
+    } else if (theme === 'camp' || theme === 'nightcamp') {
       R(c, 0, y0, 16, 3, P.top);
       R(c, 0, y0 + 3, 16, 1, shade(P.top, 0.6));
       for (let i = 0; i < 6; i++) R(c, (r() * 16) | 0, y0 + ((r() * 3) | 0), 1, 1, shade(P.top, 1.3));
-    } else if (theme === 'tent') {
-      R(c, 0, y0, 16, 4, '#7a1418');
-      R(c, 0, y0, 16, 1, '#a82a22');
-      R(c, 0, y0 + 4, 16, 1, '#3a0808');
+    } else if (theme === 'tent' || theme === 'pavilion') {
+      const pv = theme === 'pavilion';
+      R(c, 0, y0, 16, 4, pv ? '#14502e' : '#7a1418');
+      R(c, 0, y0, 16, 1, pv ? '#2a7a4a' : '#a82a22');
+      R(c, 0, y0 + 4, 16, 1, pv ? '#06200f' : '#3a0808');
       for (let x = (v * 3) % 4; x < 16; x += 4) { R(c, x, y0 + 2, 2, 1, '#d0a040'); R(c, x + 1, y0 + 1, 1, 1, '#d0a040'); }
     } else {
       R(c, 0, y0, 16, 2, P.top);
@@ -158,13 +190,14 @@
         for (let x = 0; x < 16; x++) if (r() < 0.22) R(c, x, y0 - 1, 1, 1, '#cfd4e0');
         if (v === 0) { R(c, 2, y0 - 1, 5, 1, '#cfd4e0'); }
       }
+      if (theme === 'city' && v === 2) { R(c, 4, y0 - 2, 4, 2, '#5a4e46'); R(c, 9, y0 - 1, 2, 1, '#4a3e38'); }
       if (theme === 'crypt' && v === 1) { R(c, 9, y0 - 2, 3, 2, '#b8ae98'); R(c, 10, y0 - 1, 1, 1, '#2a2020'); }
     }
     return cv;
   }
   function makePlat(theme) {
     const cv = mk(16, 8), c = cv.getContext('2d');
-    const stone = theme === 'chapel' || theme === 'crypt';
+    const stone = theme === 'chapel' || theme === 'crypt' || theme === 'palace' || theme === 'city' || theme === 'mountain';
     if (stone) {
       R(c, 0, 0, 16, 5, '#4c423c');
       R(c, 0, 0, 16, 1, '#6a5e54');
@@ -216,7 +249,7 @@
 
   // ---------- Fondos con parallax ----------
   const bgCache = {};
-  function ridge(c, W, H, base, amp, seed, col, ks, cap) {
+  function ridge(c, W, H, base, amp, seed, col, ks, cap, capH) {
     const r = G.rng(seed);
     const hs = ks.map((k) => ({ k, a: (0.5 + r() * 0.5) / Math.pow(k, 0.75), p: r() * 6.283 }));
     const ys = [];
@@ -226,7 +259,7 @@
       const y = Math.round(base - amp * v);
       ys.push(y);
       R(c, x, y, 1, H - y, col);
-      if (cap && v > 0.45) R(c, x, y, 1, 2, cap);
+      if (cap && v > 0.45) R(c, x, y, 1, capH ? Math.round(capH * (v - 0.3)) : 2, cap);
     }
     return ys;
   }
@@ -353,6 +386,22 @@
       fn(cv.getContext('2d'), G.rng(par * 1000 + theme.length));
       layers.push({ cv, par, tileY });
     };
+    if (theme === 'marsh' || theme === 'mountain' || theme === 'nightcamp' || theme === 'city') {
+      stars(s, 480, 160, theme === 'mountain' ? 200 : 90, 17);
+      if (theme === 'marsh') moon(s, 320, 70, 17, '#d8dcc8', 'rgba(170,200,190,0.18)');
+      if (theme === 'mountain') {
+        moon(s, 90, 46, 12, '#f0ece0', 'rgba(200,210,240,0.2)');
+        const g = s.createLinearGradient(0, 150, 0, 270);
+        g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(255,170,120,0.25)');
+        s.fillStyle = g; s.fillRect(0, 150, 480, 120);
+      }
+      if (theme === 'nightcamp' || theme === 'city') {
+        const g = s.createRadialGradient(240, 320, 40, 240, 320, 320);
+        g.addColorStop(0, theme === 'city' ? 'rgba(255,110,40,0.35)' : 'rgba(255,120,50,0.2)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        s.fillStyle = g; s.fillRect(0, 0, 480, 270);
+      }
+    }
     if (theme === 'castle' || theme === 'forest') {
       stars(s, 480, 170, theme === 'castle' ? 160 : 70, 3);
       if (theme === 'castle') moon(s, 370, 58, 20, '#e8dfc6', 'rgba(220,200,170,0.22)');
@@ -572,6 +621,177 @@
           }
         });
         break;
+      case 'marsh':
+        layer(0.05, (c) => {
+          ridge(c, W, H, 200, 14, 51, '#0b1514', [1, 2, 3, 5]);
+          for (let y = 206; y < 270; y += 5) for (let x = (y * 7) % 23; x < W; x += 31) R(c, x, y, 8 + (x % 5), 1, 'rgba(120,160,160,0.12)');
+        });
+        layer(0.22, (c, r) => {
+          for (let i = 0; i < 9; i++) {
+            const x = r() * W, h = 50 + r() * 40, col = '#071010';
+            L(c, x, 270, x + 2, 270 - h, col, 4);
+            for (let k = 0; k < 14; k++) {
+              const bx = x + 2 + (r() - 0.5) * 30, by = 270 - h + r() * 14;
+              L(c, x + 2, 270 - h + 4, bx, by, col, 1);
+              L(c, bx, by, bx + (r() - 0.5) * 4, by + 20 + r() * 26, col, 1);
+            }
+          }
+          R(c, 0, 248, W, 22, '#071010');
+        });
+        layer(0.55, (c, r) => {
+          for (let x = 0; x < W; x += 2 + r() * 4) {
+            const h = 20 + r() * 40;
+            L(c, x, 270, x + (r() - 0.5) * 6, 270 - h, '#030706', 1);
+            if (r() < 0.2) R(c, x - 1, 270 - h - 4, 2, 6, '#05100c');
+          }
+          const g = c.createLinearGradient(0, 160, 0, 270);
+          g.addColorStop(0, 'rgba(120,150,150,0)'); g.addColorStop(1, 'rgba(120,150,150,0.16)');
+          c.fillStyle = g; c.fillRect(0, 160, W, 110);
+        });
+        break;
+      case 'city':
+        layer(0.05, (c, r) => {
+          for (let i = 0; i < 7; i++) {
+            const x = r() * W, y = 40 + r() * 70;
+            const g = c.createRadialGradient(x, y, 4, x, y, 50);
+            g.addColorStop(0, 'rgba(18,8,10,0.55)'); g.addColorStop(1, 'rgba(18,8,10,0)');
+            c.fillStyle = g; c.fillRect(x - 60, y - 60, 120, 120);
+          }
+          ridge(c, W, H, 215, 12, 61, '#1a0c10', [1, 2, 3]);
+        });
+        layer(0.2, (c, r) => {
+          const col = '#100709';
+          R(c, 0, 222, W, 48, col);
+          for (let x = 0; x < W; x += 10) R(c, x, 216, 6, 6, col);
+          // Torre Chindia
+          const tx = 200;
+          R(c, tx, 92, 26, 140, col);
+          for (let k = 0; k < 18; k++) R(c, tx + 13 - (28 - k * 1.5) / 2, 92 - k, 28 - k * 1.5, 1, col);
+          for (let x = tx - 2; x < tx + 28; x += 4) R(c, x, 88, 2, 4, col);
+          R(c, tx - 2, 92, 30, 3, col);
+          R(c, tx + 11, 120, 3, 5, '#d07028'); R(c, tx + 11, 150, 3, 5, '#d07028');
+          crossPx(c, tx + 10, 62, '#3a2418', false, true);
+          // Mitropolia: iglesia con torres
+          const cx = 420;
+          R(c, cx, 170, 80, 60, col);
+          for (const [ox, h] of [[6, 40], [34, 56], [62, 40]]) {
+            R(c, cx + ox, 170 - h, 12, h, col);
+            for (let k = 0; k < 10; k++) R(c, cx + ox + 6 - (14 - k * 1.3) / 2, 170 - h - k, 14 - k * 1.3, 1, col);
+            crossPx(c, cx + ox + 3, 170 - h - 22, '#c8a040', false, true);
+          }
+          for (let x = 20; x < W; x += 90) if (x < 190 || x > 240) {
+            house(c, x, 222, 34, 14 + r() * 10, col, r() < 0.5 ? '#d06020' : null, r, true);
+          }
+        });
+        layer(0.5, (c, r) => {
+          for (let x = 0; x < W; x += 80 + r() * 60) {
+            const h = 40 + r() * 50;
+            R(c, x, 270 - h, 14, h, '#080405');
+            R(c, x + 14, 270 - h + 20, 30, 6, '#080405');
+            for (let k = 0; k < 6; k++) R(c, x + 14 + k * 5, 270 - h + 26, 4, 3 + r() * 6, '#080405');
+          }
+        });
+        break;
+      case 'mountain':
+        layer(0.05, (c) => ridge(c, W, H, 150, 80, 71, '#1c2036', [1, 2, 3, 5, 8, 13], '#b8c2d8', 22));
+        layer(0.18, (c, r) => {
+          ridge(c, W, H, 205, 40, 72, '#10131f', [1, 2, 3, 6, 10], '#7a849c', 10);
+          for (let i = 0; i < 40; i++) {
+            const x = r() * W, b = 240 + r() * 20, h = 26 + r() * 30;
+            pine(c, x, b, h, '#0c101c');
+            R(c, x - h * 0.2, b - h * 0.5, h * 0.4, 1, '#8a94a8');
+          }
+        });
+        layer(0.5, (c, r) => {
+          for (let x = 0; x < W; x += 60 + r() * 80) {
+            const w = 30 + r() * 40, h = 20 + r() * 40;
+            for (let k = 0; k < h; k++) R(c, x + k * 0.3, 270 - k, w - k * 0.6, 1, '#070a12');
+            R(c, x + h * 0.3, 270 - h, w - h * 0.6, 2, '#9aa4b8');
+          }
+        });
+        break;
+      case 'nightcamp':
+        layer(0.05, (c) => ridge(c, W, H, 195, 28, 81, '#0c1024', [1, 2, 3, 5]));
+        layer(0.2, (c, r) => {
+          const col = '#0a0a16';
+          R(c, 0, 228, W, 42, col);
+          // pabellón del sultán al fondo
+          const px = 300;
+          tent(c, px, 232, 110, 34, col, '#a8822c');
+          R(c, px + 54, 160, 2, 30, col);
+          R(c, px + 50, 156, 10, 6, '#c8a040');
+          let x = 6;
+          while (x < W - 30) {
+            if (x > px - 40 && x < px + 120) { x = px + 125; continue; }
+            const w = 26 + r() * 22;
+            tent(c, x, 232, w, 12 + r() * 8, col, null);
+            if (r() < 0.6) R(c, x + w / 2 - 2, 226, 4, 5, '#e0802a');
+            if (r() < 0.3) tug(c, x + w + 4, 232, col);
+            x += w + 8 + r() * 14;
+          }
+          for (let i = 0; i < 9; i++) {
+            const fx = r() * W;
+            const g = c.createRadialGradient(fx, 234, 2, fx, 234, 30);
+            g.addColorStop(0, 'rgba(255,140,50,0.5)'); g.addColorStop(1, 'rgba(255,80,20,0)');
+            c.fillStyle = g; c.fillRect(fx - 32, 200, 64, 50);
+          }
+        });
+        layer(0.5, (c, r) => {
+          for (let x = 0; x < W; x += 7) {
+            const h = 30 + Math.sin(x * 0.27) * 5 + r() * 6;
+            R(c, x, 270 - h, 5, h, '#05050a');
+            R(c, x + 1, 270 - h - 3, 3, 3, '#05050a');
+          }
+        });
+        break;
+      case 'palace':
+        layer(0.1, (c) => {
+          arches(c, W, H, '#1a1014', '#0c0709', 106, 22, 50);
+          for (let x = 0; x < W; x += 106) { R(c, x, 0, 22, H, '#22161a'); R(c, x + 3, 0, 2, H, '#2e1e22'); R(c, x - 2, 44, 26, 6, '#2e1e22'); }
+        });
+        layer(0.3, (c) => {
+          // estandartes de Valaquia: el águila con la cruz en el pico
+          for (let x = 70; x < W; x += 160) {
+            R(c, x, 20, 1, 30, '#5a4a2a');
+            R(c, x - 14, 50, 30, 70, '#6a1420');
+            R(c, x - 14, 50, 30, 2, '#c8a040');
+            for (let k = 0; k < 6; k++) R(c, x - 14 + k * 5, 120, 4, 4 + (k % 2) * 3, '#6a1420');
+            R(c, x - 6, 76, 14, 10, '#c8a040');
+            R(c, x - 10, 72, 6, 4, '#c8a040'); R(c, x + 6, 72, 6, 4, '#c8a040');
+            R(c, x - 1, 66, 4, 7, '#c8a040');
+            crossPx(c, x + 3, 58, '#f0d070', false, false);
+            R(c, x - 2, 86, 6, 10, '#c8a040');
+          }
+          R(c, 0, 238, W, 32, '#2a0c10');
+          for (let x = 0; x < W; x += 8) R(c, x, 238, 4, 2, '#8a6a2a');
+        });
+        break;
+      case 'pavilion':
+        layer(0.1, (c) => {
+          for (let x = 0; x < W; x += 16) {
+            R(c, x, 0, 8, H, '#0e3a24');
+            R(c, x + 8, 0, 8, H, '#082a18');
+            R(c, x + 7, 0, 1, H, '#145a34');
+          }
+          R(c, 0, 22, W, 8, '#8a6a1e');
+          for (let x = 0; x < W; x += 12) for (let k = 0; k < 6; k++) R(c, x + k, 30 + Math.round(Math.sin((k / 6) * Math.PI) * 7), 2, 2, '#d0a840');
+          for (let x = 8; x < W; x += 32) {
+            R(c, x, 70, 6, 6, '#c8a040'); R(c, x + 1, 71, 4, 4, '#8a1420');
+            R(c, x + 2, 140, 2, 2, '#c8a040');
+          }
+        });
+        layer(0.3, (c) => {
+          for (let x = 30; x < W; x += 100) {
+            R(c, x, 0, 1, 70, '#3a2a0a');
+            R(c, x - 6, 70, 13, 9, '#b08a30'); R(c, x - 4, 79, 9, 5, '#7a5a1a'); R(c, x - 5, 71, 11, 2, '#ffd070');
+          }
+          // trono
+          const tx = 300;
+          R(c, tx, 150, 60, 80, '#4a3410'); R(c, tx + 4, 154, 52, 72, '#7a1420');
+          R(c, tx - 6, 140, 72, 12, '#c8a040'); R(c, tx + 26, 124, 8, 16, '#c8a040');
+          R(c, 0, 230, W, 40, '#0a2414');
+        });
+        break;
     }
     const res = { sky, layers };
     bgCache[theme] = res;
@@ -596,16 +816,23 @@
       A.flame(c, x + 3, y - 3, t + 1.3, 1.5);
       return;
     }
-    if (theme === 'camp') {
+    if (theme === 'camp' || theme === 'nightcamp' || theme === 'mountain') {
       R(c, x - 1, y - 14, 2, 14, '#2a1a0e');
       R(c, x - 4, y - 16, 8, 3, '#3a3036');
       R(c, x - 3, y - 13, 6, 1, '#2a2026');
       A.flame(c, x, y - 16, t, 1.5);
       return;
     }
-    const indoor = theme === 'chapel' || theme === 'crypt' || theme === 'tent';
+    const indoor = theme === 'chapel' || theme === 'crypt' || theme === 'tent' || theme === 'palace' || theme === 'pavilion';
     if (indoor) {
-      if (theme === 'chapel') {
+      if (theme === 'pavilion') {
+        R(c, x - 1, y - 16, 2, 16, '#8a6a2a');
+        R(c, x - 3, y - 2, 6, 2, '#8a6a2a');
+        R(c, x - 3, y - 20, 6, 4, '#c8a040');
+        A.flame(c, x, y - 20, t, 1);
+        return;
+      }
+      if (theme === 'chapel' || theme === 'palace') {
         // candelabro alto de iglesia
         R(c, x - 1, y - 14, 2, 14, '#8a6a2a');
         R(c, x - 4, y - 2, 8, 2, '#8a6a2a');
@@ -687,6 +914,25 @@
         R(c, x + 4, y + 1, 1, 2, '#e6c25a');
         R(c, x + 2, y + 1, 1, 2, '#e6c25a');
         break;
+      case 'lunge':
+        L(c, x - 6, y + 6, x + 4, y - 4, '#8a6a3a', 1);
+        L(c, x + 3, y - 3, x + 6, y - 6, '#e8ecf4', 2);
+        R(c, x + 6, y - 7, 1, 1, '#ffffff');
+        R(c, x + 1, y - 3, 3, 2, '#b01828');
+        R(c, x - 2, y + 1, 2, 2, '#e6c25a');
+        break;
+      case 'medal':
+        for (let dy = -5; dy <= 5; dy++) { const w = Math.round(Math.sqrt(25 - dy * dy)); R(c, x - w, y + dy, w * 2 + 1, 1, '#e6c25a'); }
+        for (let dy = -4; dy <= 4; dy++) { const w = Math.round(Math.sqrt(16 - dy * dy)); R(c, x - w, y + dy, w * 2 + 1, 1, '#3a2a10'); }
+        R(c, x - 3, y + 1, 5, 1, '#3a9a4a'); R(c, x + 1, y - 2, 2, 3, '#3a9a4a'); R(c, x - 3, y - 1, 1, 2, '#3a9a4a'); R(c, x + 2, y - 3, 2, 1, '#3a9a4a');
+        R(c, x - 1, y - 3, 1, 3, '#c02030'); R(c, x - 2, y - 2, 3, 1, '#c02030');
+        break;
+      case 'ilie':
+        L(c, x + 3, y - 7, x - 2, y, '#fff6c0', 2);
+        L(c, x - 2, y, x + 2, y, '#fff6c0', 2);
+        L(c, x + 2, y, x - 3, y + 7, '#fff6c0', 2);
+        R(c, x + 2, y - 7, 1, 1, '#8ab8ff'); R(c, x - 3, y + 6, 1, 1, '#8ab8ff');
+        break;
       case 'bag':
         R(c, x - 4, y - 3, 8, 6, '#6a4224');
         R(c, x - 2, y - 5, 4, 2, '#6a4224');
@@ -747,6 +993,32 @@
       torso: '#141216', torsoD: '#0a090c', sleeve: '#141216', sleeveD: '#0a090c', belt: '#141216', kaftan: 10,
       hat: 'kamilavka', face: 'longbeard', hair: '#9a968e', skin: '#d8b49a', weapon: 'cross', boots: '#141216', bootsD: '#0a090c', pants: '#141216',
     }),
+    akinci: Object.assign({}, base, {
+      torso: '#8a2a1a', torsoD: '#5a1a10', under: '#c8a040', sleeve: '#8a2a1a', sleeveD: '#5a1a10', belt: '#3a2418', kaftan: 5,
+      hat: 'kalpak', hatCol: '#4a3020', face: 'mustache', weapon: 'kilij', pants: '#3a3a5a', boots: '#2a1a10',
+    }),
+    tufek: Object.assign({}, base, {
+      torso: '#3a4a7a', torsoD: '#24305a', under: '#8c2424', sleeve: '#3a4a7a', sleeveD: '#24305a', belt: '#c29632', kaftan: 7,
+      hat: 'bork', hatCol: '#ece6d6', hatD: '#b6b0a2', face: 'beard', weapon: 'gun', pants: '#7a2020', boots: '#7a4a1e',
+    }),
+    deli: Object.assign({}, base, {
+      legH: 11, torsoH: 13, torsoW: 12,
+      torso: '#6a3a1a', torsoD: '#40220e', under: '#c8a040', sleeve: '#6a3a1a', sleeveD: '#40220e', belt: '#a01818', kaftan: 6,
+      hat: 'wings', hatCol: '#2a1a10', face: 'beard', hair: '#1a0e08', weapon: 'kilij', cape: '#c8962a', capeIn: '#7a5414', capeSpots: true,
+      pants: '#2a2a2a', boots: '#4a2410',
+    }),
+    radu: Object.assign({}, base, {
+      skin: '#ead0b4', skinD: '#c0a088', hair: '#4a2c18',
+      torso: '#1e4a3a', torsoD: '#123024', under: '#d8b050', sleeve: '#1e4a3a', sleeveD: '#123024', trim: '#d8b050', belt: '#d8b050', kaftan: 7,
+      hat: 'kalpak', hatCol: '#2a1a12', jewel: true, plume: true, face: 'mustache', weapon: 'kilij', cape: '#3a1440', capeIn: '#140610',
+      pants: '#2a1a2a', boots: '#3a2416',
+    }),
+    mehmed: Object.assign({}, base, {
+      torsoH: 13, torsoW: 12,
+      torso: '#e2d0a4', torsoD: '#a8946a', under: '#8a1420', sleeve: '#e2d0a4', sleeveD: '#a8946a', trim: '#e0b84a', belt: '#1a6a3a', kaftan: 9,
+      hat: 'turbanBig', hatCol: '#f8f2e4', hatD: '#c0b8a4', hatTop: '#8a1420', face: 'beard', hair: '#2a1a10', weapon: 'kilij',
+      cape: '#6a1020', capeIn: '#d8b050', pants: '#3a1a4a', boots: '#7a2a1a',
+    }),
     widow: Object.assign({}, base, {
       torso: '#3a1a1a', torsoD: '#281010', sleeve: '#3a1a1a', sleeveD: '#281010', belt: '#7a1a1a', kaftan: 10, torsoW: 9,
       hat: 'scarf', hatCol: '#d8d0c0', face: 'none', weapon: 'none', skin: '#d4a888', boots: '#2a1a10', pants: '#3a1a1a',
@@ -762,6 +1034,7 @@
       const top = yTop + Math.round(k * (0.7 - ext * 0.45));
       const bot = Math.round(-2 - ext * k * 1.5 + Math.sin(t * 8 + k * 0.8) * (0.4 + ext * 1.3) + (p.capeLift || 0) * k * 0.6);
       if (bot > top) R(c, x, top, 1, bot - top, k >= n - 1 ? s.capeIn : k === 0 ? s.capeIn : s.cape);
+      if (s.capeSpots && bot > top) for (let yy = top + ((k * 3) % 4); yy < bot - 1; yy += 4) R(c, x, yy, 1, 1, '#3a2410');
     }
   }
   function head(c, s, x, y, p) {
@@ -849,6 +1122,20 @@
         R(c, l - 2, y - 7, w + 4, 1, '#1e1a1e');
         R(c, l - 2, y - 6, 1, 8, '#0c0a0c');
         break;
+      case 'kalpak':
+      case 'wings':
+        R(c, l - 1, y - 6, w + 2, 7, s.hatCol);
+        R(c, l - 1, y - 1, w + 2, 1, shade(s.hatCol, 0.6));
+        R(c, l, y - 7, w, 1, shade(s.hatCol, 1.3));
+        if (s.jewel) { R(c, l + w - 3, y - 5, 2, 2, '#d02020'); R(c, l + w - 3, y - 5, 1, 1, '#ff9090'); }
+        if (s.plume) L(c, l + w - 2, y - 6, l + w - 5, y - 15, '#f0ece0', 1);
+        if (s.hat === 'wings') {
+          for (let k = 0; k < 3; k++) {
+            L(c, l + 1 - k, y - 6, l - 7 - k * 2, y - 20 + k * 3, k % 2 ? '#c8b890' : '#f0e8d0', 2);
+            L(c, l + 3 + k, y - 6, l + 8 + k * 2, y - 21 + k * 3, k % 2 ? '#c8b890' : '#f0e8d0', 2);
+          }
+        }
+        break;
       case 'scarf':
         R(c, l - 1, y - 1, w + 1, 3, s.hatCol);
         R(c, l - 2, y + 1, 3, h + 2, s.hatCol);
@@ -921,6 +1208,13 @@
         R(c, hx - 5, hy - 1, 10, 2, '#7a7e88');
         R(c, hx - 2, hy - 2, 2, 2, '#a8acb4');
         if (p.glint) R(c, hx - 3, hy - 3, 6, 6, p.glint);
+        break;
+      }
+      case 'gun': {
+        L(c, x - cs * 6, y - sn * 6, x + cs * 6, y + sn * 6, '#5a3a20', 2);
+        L(c, x + cs * 4 + px, y + sn * 4 + py, x + cs * 20 + px, y + sn * 20 + py, '#3e4048', 1);
+        R(c, x + cs * 20 + px - 1, y + sn * 20 + py - 1, 2, 2, '#6a6c74');
+        if (p.glint) R(c, x + cs * 21 + px - 2, y + sn * 21 + py - 2, 4, 4, p.glint);
         break;
       }
       case 'cross':

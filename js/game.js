@@ -2,22 +2,32 @@
 'use strict';
 (function () {
   const G = window.G, A = G.Art, T = 16, W = G.W, H = G.H, S = 3;
-  const { SOLID, PLAT, SPIKE, DOOR, GATE } = G.TL;
+  const { SOLID, PLAT, SPIKE, DOOR, GATE, CRACK, WATER } = G.TL;
+  const CREDIT = 'Creado por: Carlos Davila';
   const F = '"EB Garamond", Georgia, "Times New Roman", serif';
   const FT = '"Pirata One", "UnifrakturMaguntia", Georgia, serif';
   const SAVE_KEY = 'voivoda_save_v1';
-  const CODES = { j: 'jen', a: 'arq', l: 'lan', G: 'agha', Z: 'bey' };
+  const CODES = { j: 'jen', a: 'arq', l: 'lan', G: 'agha', Z: 'bey', k: 'akinci', m: 'tufek', Y: 'deli', U: 'radu', W: 'mehmed' };
+  // Jefes: bandera de guardado, objeto que sueltan y nombre corto
+  const BOSSES = {
+    agha: { flag: 'aghaDead', drop: 'key', name: 'El Agha ha caído' },
+    bey: { flag: 'beyDead', name: 'Hamza Bey ha caído' },
+    deli: { flag: 'deliDead', drop: 'lunge', name: 'Deli Hasan ha caído' },
+    radu: { flag: 'raduDead', drop: 'medal', name: 'Radu ha caído' },
+    mehmed: { flag: 'mehmedDead', name: 'El sultán huye', final: true },
+  };
 
   const INTRO = [
+    'Carlos Davila presenta…',
     'Valaquia. Año del Señor de 1462.',
     'El sultán Mehmed II, conquistador de Constantinopla, ha cruzado el Danubio con el mayor ejército que estas tierras han visto jamás.',
     'Frente a él se alza un solo hombre: Vlad III Drăculea, Voivoda de Valaquia, hijo del Dragón, defensor de la fe ortodoxa.',
     'Defiende tu castillo. Defiende los caminos. Defiende tu pueblo y tu Cruz.',
   ];
   const ENDING = [
-    'Hamza Bey, el halcón del sultán, ha caído.',
-    'Esa misma noche, el Voivoda y sus hombres cayeron sobre el campamento otomano como una tormenta de hierro y fuego.',
-    'Mehmed, el conquistador de Constantinopla, ordenó la retirada hacia el Danubio.',
+    'En la noche del 17 de junio de 1462, el Voivoda y sus hombres cayeron sobre el campamento del sultán como una tormenta de hierro y fuego.',
+    'Herido y humillado, Mehmed II, el conquistador de Constantinopla, huyó de su propio pabellón en la oscuridad.',
+    'Al amanecer, el ejército otomano emprendió la retirada hacia el Danubio. El ataque nocturno de Târgoviște se recordaría durante siglos.',
     'Mientras quede un valaco en pie, la Cruz seguirá alzada sobre Valaquia.',
   ];
 
@@ -102,6 +112,7 @@
   Gm.newSave = () => ({
     maxHp: 100, atk: 14, flasksMax: 2, ducats: 0, hpLvl: 0, atkLvl: 0, hasDouble: false, hasKey: false, doorOpen: false,
     aghaDead: false, beyDead: false, items: {}, altar: { room: 'capilla' }, visited: {}, lost: null, talked: {}, playTime: 0, deaths: 0,
+    hasLunge: false, hasWall: false, hasIlie: false, deliDead: false, raduDead: false, mehmedDead: false, broken: {},
   });
   Gm.readSave = function () {
     try {
@@ -160,6 +171,9 @@
           case 'C': room.altar = { x: px, y: py }; break;
           case 'N': room.npc = Object.assign({ x: px, y: py, face: -1, t: 0 }, def.npc); break;
           case 'R': room.items.push({ kind: 'relic', x: px, y: py - 10, id: 'relic' }); break;
+          case 'I': room.items.push({ kind: 'ilie', x: px, y: py - 10, id: 'ilie' }); break;
+          case '~': t = WATER; break;
+          case 'X': t = (this.save.broken[id] || []).includes(x + ',' + y) ? 0 : CRACK; break;
           case 'F': room.items.push({ kind: 'flask', x: px, y: py - 8, id: 'flask:' + id }); break;
           case 'V': room.items.push({ kind: 'vida', x: px, y: py - 8, id: 'vida:' + id }); break;
           case '$': room.items.push({ kind: 'bag', x: px, y: py - 6, id: 'bag:' + id + ':' + x + ',' + y }); break;
@@ -180,9 +194,9 @@
     this.spawnEnemies();
     this.pickups = [];
     for (const it of room.items) if (!this.save.items[it.id]) this.pickups.push(new G.Pickup(it.kind, it.x, it.y, { id: it.id }));
-    if (id === 'campamento' && this.save.aghaDead && !this.save.hasKey) {
-      const s = room.spawns.find((s) => s.type === 'agha');
-      this.pickups.push(new G.Pickup('key', s.x, s.y - 14, { id: 'key' }));
+    for (const sp of room.spawns) {
+      const b = BOSSES[sp.type];
+      if (b && b.drop && this.save[b.flag] && !this.save.items[b.drop]) this.pickups.push(new G.Pickup(b.drop, sp.x, sp.y - 14, { id: b.drop }));
     }
     const L = this.save.lost;
     if (L && L.room === id) this.pickups.push(new G.Pickup('lost', L.x, L.y, { value: L.amount }));
@@ -205,8 +219,7 @@
     this.enemies = [];
     for (const s of this.room.spawns) {
       if (this.killed.has(s.id)) continue;
-      if (s.type === 'agha' && this.save.aghaDead) continue;
-      if (s.type === 'bey' && this.save.beyDead) continue;
+      if (BOSSES[s.type] && this.save[BOSSES[s.type].flag]) continue;
       const e = new G.Enemy(s.type, s.x, s.y, s.id);
       e.face = s.x > this.player.x ? -1 : 1;
       this.enemies.push(e);
@@ -234,16 +247,33 @@
   };
   Gm.lockArena = function (on) {
     const r = this.room;
-    for (let y = 11; y <= 14; y++) {
-      r.tiles[y * r.w + 0] = on ? GATE : 0;
-      r.tiles[y * r.w + 1] = on ? GATE : 0;
-    }
+    for (const [x, y] of r.def.lock || []) r.tiles[y * r.w + x] = on ? GATE : 0;
     if (on) G.Audio.sfx('door');
+  };
+  Gm.bossLine = function (type) {
+    const l = G.BOSS_LINES[type];
+    if (l) this.toastObj = { text: l, t: -2.5 };
+  };
+  Gm.breakWall = function (tx, ty) {
+    const r = this.room, stack = [[tx, ty]], list = this.save.broken[r.id] || (this.save.broken[r.id] = []);
+    while (stack.length) {
+      const [x, y] = stack.pop();
+      if (x < 0 || y < 0 || x >= r.w || y >= r.h || r.tiles[y * r.w + x] !== CRACK) continue;
+      r.tiles[y * r.w + x] = 0;
+      list.push(x + ',' + y);
+      for (let i = 0; i < 5; i++) this.part({ x: x * T + G.rand(0, 16), y: y * T + G.rand(0, 16), vx: G.rand(-90, 90), vy: G.rand(-160, -20), life: G.rand(0.5, 1), col: G.pick(['#5a4c44', '#3a302a', '#7a6a5a']), sz: 2, grav: 600 });
+      stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+    }
+    G.Audio.sfx('break');
+    this.shake = 7;
+    this.hitstop = 0.08;
+    this.toast('¡El muro se derrumba!');
+    this.writeSave();
   };
   Gm.setBoss = function (e) {
     this.boss = e;
     e.hpTrail = e.hp;
-    G.Audio.music('boss');
+    G.Audio.music(e.type === 'mehmed' ? 'mehmed' : 'boss');
   };
 
   // ---------- Efectos ----------
@@ -332,26 +362,19 @@
       left -= v;
       this.pickups.push(new G.Pickup('coin', e.x + G.rand(-4, 4), e.y - e.h * 0.5, { vx: G.rand(-90, 90), vy: G.rand(-220, -90), value: v }));
     }
-    if (!e.bossName) this.killed.add(e.id);
-    if (e.type === 'agha') {
-      this.save.aghaDead = true;
+    if (!e.bossName && !e.isSummon) this.killed.add(e.id);
+    const b = BOSSES[e.type];
+    if (b) {
+      this.save[b.flag] = true;
       this.boss = null;
-      this.pickups.push(new G.Pickup('key', e.x, e.y - 16, { id: 'key' }));
-      G.Audio.music(this.room.def.music);
-      this.banner = { text: 'Enemigo abatido', t: 0, gold: true };
-      this.slow(0.8);
-      this.writeSave();
-    }
-    if (e.type === 'bey') {
-      this.save.beyDead = true;
-      this.boss = null;
+      if (b.drop) this.pickups.push(new G.Pickup(b.drop, e.x, e.y - 16, { id: b.drop }));
       this.lockArena(false);
-      this.slow(1.6);
+      this.slow(b.final ? 2.0 : 1.4);
       this.shake = 10;
-      this.victoryT = 0;
-      G.Audio.stopMusic();
-      G.Audio.sfx('death');
-      this.banner = { text: 'Hamza Bey ha caído', t: 0, gold: true };
+      this.banner = { text: b.name, t: 0, gold: true };
+      this.enemies.forEach((o) => { if (o.isSummon && !o.dead) o.die(o.x - 1); });
+      if (b.final) { this.victoryT = 0; G.Audio.stopMusic(); G.Audio.sfx('death'); }
+      else { G.Audio.sfx('roar'); G.Audio.music(this.room.def.music); }
       this.writeSave();
     }
   };
@@ -368,6 +391,9 @@
     this.slow(1.2);
     this.state = 'dead';
     this.deadT = 0;
+    let i;
+    do { i = Math.floor(Math.random() * G.VERSES.length); } while (G.VERSES.length > 1 && i === this.lastVerse);
+    this.lastVerse = i;
   };
   Gm.respawn = function () {
     this.killed.clear();
@@ -402,6 +428,76 @@
       if (G.isSolid(G.tileAt(this.room, Math.floor(x / T), Math.floor((p.y - 10) / T), true))) break;
       this.stakes.push({ x, y: gy, delay: 0.04 + i * 0.07, t: -1, hit: [], dir });
     }
+  };
+  Gm.shootBullet = function (e) {
+    const sx = e.x + e.face * 20, sy = e.y - 20;
+    this.projs.push(new G.Proj({ type: 'bullet', x: sx, y: sy, vx: e.face * 440, vy: 0, dmg: e.dmg, w: 6, h: 3, life: 2, parryable: false }));
+    G.Audio.sfx('gun');
+    for (let i = 0; i < 6; i++) this.part({ x: sx, y: sy, vx: e.face * G.rand(20, 80), vy: G.rand(-30, 5), life: G.rand(0.4, 0.9), col: G.pick(['#8a8478', '#5a5650']), sz: 2, drag: 2 });
+    this.spark(sx, sy, '#ffd27a', 5);
+  };
+  Gm.daggers = function (e, n) {
+    const sx = e.x + e.face * 8, sy = e.y - 22;
+    for (let i = 0; i < n; i++) {
+      const a = (i - (n - 1) / 2) * 0.16;
+      this.projs.push(new G.Proj({ type: 'arrow', dagger: true, x: sx, y: sy, vx: e.face * Math.cos(a) * 300, vy: Math.sin(a) * 300, dmg: 14, w: 6, h: 4, life: 2.5 }));
+    }
+    G.Audio.sfx('swing');
+  };
+  Gm.summon = function (e) {
+    const r = this.room;
+    for (const x of [3.5 * T, (r.w - 3.5) * T]) {
+      const gy = this.groundAt(x, 100) || e.y;
+      const en = new G.Enemy('jen', x, gy, 'summon');
+      en.isSummon = true; en.reward = 8; en.state = 'chase'; en.sight = 600;
+      en.face = x < this.player.x ? 1 : -1;
+      this.enemies.push(en);
+      for (let i = 0; i < 12; i++) this.part({ x: x + G.rand(-8, 8), y: gy - G.rand(0, 30), vx: G.rand(-20, 20), vy: G.rand(-40, -10), life: G.rand(0.4, 0.8), col: '#c02030', sz: 2 });
+    }
+    G.Audio.sfx('roar');
+  };
+  Gm.bombard = function (px, n) {
+    for (let i = 0; i < n; i++) {
+      const x = G.clamp(px + (i - (n - 1) / 2) * 40 + G.rand(-8, 8), 40, this.room.w * T - 40);
+      const gy = this.groundAt(x, 40);
+      if (gy == null) continue;
+      this.marks.push({ x, y: gy, t: 0, delay: 1.0 + i * 0.12, cannon: true });
+    }
+    G.Audio.sfx('gun');
+  };
+  Gm.rollBall = function (e) {
+    this.projs.push(new G.Proj({ type: 'roll', x: e.x + e.face * 30, y: e.y - 8, vx: e.face * 235, vy: 0, dmg: 28, w: 14, h: 14, life: 4, parryable: false }));
+    G.Audio.sfx('gun');
+    this.shake = 4;
+  };
+  Gm.explode = function (x, y, r, dmg) {
+    G.Audio.sfx('explode');
+    this.shake = Math.max(this.shake, 6);
+    this.ring(x, y - 6, '#ffb050');
+    for (let i = 0; i < 14; i++) this.ember(x + G.rand(-10, 10), y - G.rand(0, 10));
+    this.dust(x, y, 8);
+    this.fx.push({ type: 'boom', x, y: y - 6, t: 0, dur: 0.3 });
+    const p = this.player;
+    if (Math.abs(p.x - x) < r && p.y - p.h < y + 4 && p.y > y - r) p.receiveAttack({ dmg, x, parryable: false });
+  };
+  Gm.castIlie = function (p) {
+    const targets = this.enemies.filter((e) => !e.dead && Math.abs(e.x - p.x) < 260 && Math.abs(e.y - p.y) < 140)
+      .sort((a, b) => Math.abs(a.x - p.x) - Math.abs(b.x - p.x)).slice(0, 3);
+    if (!targets.length) targets.push({ x: p.x + p.face * 60, y: p.y, fake: true });
+    G.Audio.sfx('thunder');
+    this.flashT = 0.12;
+    this.shake = Math.max(this.shake, 6);
+    targets.forEach((e, i) => {
+      this.fx.push({ type: 'bolt', x: e.x, y: e.y, t: -i * 0.1, dur: 0.35, seed: Math.random() * 1000 });
+      if (!e.fake) {
+        setTimeout(() => {
+          if (e.dead || this.state !== 'play') return;
+          const r = e.takeHit(50 + this.save.atk * 1.6, e.x - e.face * 4, { unblockable: true });
+          this.onPlayerHit(e, r, { big: true });
+          this.spark(e.x, e.y - e.h / 2, '#b8d8ff', 14);
+        }, i * 100);
+      }
+    });
   };
   Gm.shootArrow = function (e) {
     const sx = e.x + e.face * 10, sy = e.y - 21, p = this.player;
@@ -447,6 +543,9 @@
       case 'flask': s.flasksMax++; p.flasks++; break;
       case 'vida': s.maxHp += 20; p.hp += 20; break;
       case 'key': s.hasKey = true; break;
+      case 'lunge': s.hasLunge = true; break;
+      case 'medal': s.hasWall = true; break;
+      case 'ilie': s.hasIlie = true; break;
       case 'bag':
         s.ducats += 100;
         G.Audio.sfx('coin');
@@ -481,6 +580,7 @@
     let key = npc.id;
     if (npc.id === 'nicodim' && s.talked.nicodim) key = 'nicodim2';
     if (npc.id === 'ana' && s.hasDouble) key = 'ana2';
+    if (npc.id === 'macarie' && s.hasWall) key = 'macarie2';
     s.talked[npc.id] = true;
     this.dialog = { lines: G.DIALOG[key], i: 0, t: 0 };
     this.state = 'dialog';
@@ -502,7 +602,7 @@
       case 'dead': {
         this.deadT += dt;
         this.updateWorld(dt * 0.35);
-        if ((this.deadT > 2.2 && I.ok()) || this.deadT > 7) { G.Input.clear(); this.respawn(); }
+        if ((this.deadT > 2.2 && I.ok()) || this.deadT > 14) { G.Input.clear(); this.respawn(); }
         return;
       }
       case 'pause': return this.updatePause();
@@ -674,6 +774,11 @@
         } else this.toast('Una empalizada cerrada. Necesitas una llave.');
       }
     }
+    // muro agrietado
+    if (p.hitWall && !this.save.hasLunge) {
+      const tx = Math.floor((p.x + p.face * (p.w / 2 + 3)) / T);
+      if (G.tileAt(room, tx, Math.floor((p.y - 6) / T), true) === CRACK) this.toast('Un muro agrietado. Una embestida poderosa podría derribarlo.');
+    }
     // salidas
     const ex = room.exits;
     if (p.state !== 'dead') {
@@ -729,7 +834,8 @@
       m.t += dt;
       if (m.t >= m.delay && !m.fired) {
         m.fired = true;
-        this.projs.push(new G.Proj({ type: 'arrow', x: m.x, y: this.cam.y - 10, vx: 0, vy: 430, dmg: 16, w: 4, h: 10, parryable: false, rain: true, life: 3 }));
+        if (m.cannon) this.projs.push(new G.Proj({ type: 'ball', x: m.x, y: this.cam.y - 10, vx: 0, vy: 520, dmg: 26, w: 10, h: 10, parryable: false, life: 3 }));
+        else this.projs.push(new G.Proj({ type: 'arrow', x: m.x, y: this.cam.y - 10, vx: 0, vy: 430, dmg: 16, w: 4, h: 10, parryable: false, rain: true, life: 3 }));
       }
     }
     this.marks = this.marks.filter((m) => m.t < m.delay + 0.3);
@@ -760,9 +866,15 @@
     const r = Math.random();
     if ((th === 'village' || th === 'camp') && r < (th === 'village' ? 0.5 : 0.25))
       this.part({ x: cx + Math.random() * W, y: cy + H + 4, vx: G.rand(-10, 25), vy: G.rand(-50, -20), life: G.rand(2, 4), col: G.pick(['#ff9a3a', '#ffd27a', '#ff5a1a']), sz: 1, glow: true });
+    if ((th === 'city' || th === 'nightcamp') && r < 0.3)
+      this.part({ x: cx + Math.random() * W, y: cy + H + 4, vx: G.rand(-10, 25), vy: G.rand(-50, -20), life: G.rand(2, 4), col: G.pick(['#ff9a3a', '#ffd27a', '#ff5a1a']), sz: 1, glow: true });
+    if (th === 'mountain' && r < 0.7)
+      this.part({ x: cx + Math.random() * (W + 160), y: cy - 4, vx: G.rand(-55, -20), vy: G.rand(25, 50), life: 12, col: G.pick(['#e8ecf4', '#c8d0e0']), sz: G.randi(1, 2) });
+    if (th === 'marsh' && r < 0.1)
+      this.part({ x: cx + Math.random() * W, y: cy + G.rand(120, 250), vx: G.rand(-6, 6), vy: G.rand(-6, 6), life: G.rand(2, 4), col: '#c8e870', sz: 1, glow: true });
     if (th === 'castle' && r < 0.25)
       this.part({ x: cx + Math.random() * (W + 100), y: cy - 4, vx: G.rand(-25, -8), vy: G.rand(18, 35), life: 9, col: '#d8dce8', sz: 1 });
-    if ((th === 'crypt' || th === 'chapel' || th === 'forest' || th === 'tent') && r < 0.08)
+    if ((th === 'crypt' || th === 'chapel' || th === 'forest' || th === 'tent' || th === 'palace' || th === 'pavilion') && r < 0.08)
       this.part({ x: cx + Math.random() * W, y: cy + Math.random() * H, vx: G.rand(-5, 5), vy: G.rand(-6, 2), life: G.rand(2, 4), col: th === 'forest' ? '#9ac080' : '#b8a888', sz: 1, glow: th === 'forest' });
     for (const tch of this.room.torches) {
       if (Math.abs(tch.x - cx - W / 2) < W && Math.random() < 0.04) this.ember(tch.x + G.rand(-2, 2), tch.y - 22);
@@ -857,6 +969,7 @@
         else if (t === SPIKE) c.drawImage(ts.spike, px, py);
         else if (t === DOOR) c.drawImage(ts.door, px, py);
         else if (t === GATE) c.drawImage(ts.gate, px, py);
+        else if (t === CRACK) c.drawImage(ts.crack, px, py);
       }
     }
     // utilería
@@ -872,8 +985,10 @@
       if (m.fired) continue;
       const a = 0.4 + 0.4 * Math.sin(m.t * 25);
       c.fillStyle = `rgba(255,40,30,${a})`;
-      c.fillRect(Math.round(m.x - 6), m.y - 1, 12, 1);
+      const w = m.cannon ? 30 : 12;
+      c.fillRect(Math.round(m.x - w / 2), m.y - 1, w, 1);
       c.fillRect(Math.round(m.x - 1), m.y - 4, 2, 3);
+      if (m.cannon) { c.fillRect(Math.round(m.x - w / 2), m.y - 3, 1, 2); c.fillRect(Math.round(m.x + w / 2 - 1), m.y - 3, 1, 2); }
     }
     for (const pk of this.pickups) pk.draw(c);
     for (const s of this.stakes) {
@@ -889,6 +1004,16 @@
     for (const e of this.enemies) e.draw(c);
     this.player.draw(c);
     for (const pr of this.projs) pr.draw(c);
+    // agua (encima de lo que se hunde)
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      if (tl[y * rw + x] !== WATER) continue;
+      c.drawImage(ts.water, x * T, y * T);
+      const sh = Math.floor(this.t * 3 + x) % 4;
+      c.fillStyle = 'rgba(160,200,200,0.35)';
+      c.fillRect(x * T + sh * 4, y * T + 3, 3, 1);
+      c.fillStyle = 'rgba(10,28,34,0.92)';
+      c.fillRect(x * T, y * T + 16, 16, 16);
+    }
     // partículas
     for (const q of this.parts) {
       c.globalAlpha = Math.max(0, Math.min(1, q.life / Math.min(q.max, 0.4)));
@@ -913,6 +1038,30 @@
         c.strokeStyle = '#fff2dc';
         c.lineWidth = f.big ? 3 : 2;
         c.beginPath(); c.arc(cx, cy, f.r - 1, s0 + (cur - s0) * 0.35, cur, ccw); c.stroke();
+        c.globalAlpha = 1;
+      } else if (f.type === 'bolt') {
+        if (f.t < 0) continue;
+        const k = f.t / f.dur, r = G.rng(f.seed + Math.floor(f.t * 30));
+        c.globalAlpha = 1 - k;
+        let x = f.x + (r() - 0.5) * 20, y = this.cam.y - 10;
+        c.fillStyle = '#e8f0ff';
+        while (y < f.y) {
+          const nx = x + (r() - 0.5) * 16, ny = Math.min(f.y, y + 10 + r() * 14);
+          A.L(c, x, y, nx, ny, '#ffffff', 2);
+          A.L(c, x + 1, y, nx + 1, ny, '#8ab8ff', 1);
+          x = nx; y = ny;
+        }
+        c.globalAlpha = (1 - k) * 0.6;
+        c.fillStyle = '#b8d8ff';
+        c.fillRect(f.x - 10, f.y - 3, 20, 3);
+        c.globalAlpha = 1;
+      } else if (f.type === 'boom') {
+        const k = f.t / f.dur;
+        c.globalAlpha = 1 - k;
+        c.fillStyle = '#ffd27a';
+        c.beginPath(); c.arc(f.x, f.y, 6 + k * 18, 0, 6.283); c.fill();
+        c.fillStyle = '#ff6a2a';
+        c.beginPath(); c.arc(f.x, f.y, 3 + k * 12, 0, 6.283); c.fill();
         c.globalAlpha = 1;
       } else if (f.type === 'ring') {
         const k = f.t / f.dur;
@@ -946,6 +1095,10 @@
     for (const pk of this.pickups) if (pk.kind !== 'coin') lights.push({ x: pk.x, y: pk.y, r: 34, col: pk.kind === 'lost' ? 'rgba(220,30,40,0.3)' : 'rgba(255,220,130,0.3)' });
     for (const s of this.stakes) if (s.t >= 0) lights.push({ x: s.x, y: s.y - 14, r: 36, col: 'rgba(255,200,90,0.25)' });
     for (const pr of this.projs) if (pr.type === 'wave') lights.push({ x: pr.x, y: pr.y - 8, r: 40, col: 'rgba(255,120,40,0.35)' });
+    for (const f of this.fx) {
+      if (f.type === 'bolt' && f.t >= 0) lights.push({ x: f.x, y: f.y - 30, r: 110, col: 'rgba(150,190,255,0.5)' });
+      if (f.type === 'boom') lights.push({ x: f.x, y: f.y, r: 80, col: 'rgba(255,150,60,0.5)' });
+    }
     for (const e of this.enemies) if (e.glint > 0 && e.glintCol !== '#ffffff') lights.push({ x: e.x, y: e.y - e.h * 0.6, r: 40, col: 'rgba(255,30,30,0.35)' });
     if (room.npc) lights.push({ x: room.npc.x, y: room.npc.y - 20, r: 36 });
     lc.globalCompositeOperation = 'source-over';
@@ -1063,7 +1216,11 @@
     text(c, 'ducados', W - 14, 23, 6, '#a08a60', 'right', F);
     let ix = W - 12;
     if (s.hasKey && !s.doorOpen) { c.save(); c.translate(ix, 32); A.item(c, 'key', 0, 0, 0); c.restore(); ix -= 14; }
-    if (s.hasDouble) { c.save(); c.translate(ix, 33); A.item(c, 'relic', 0, 0, 0); c.restore(); }
+    for (const [has, kind] of [[s.hasDouble, 'relic'], [s.hasLunge, 'lunge'], [s.hasWall, 'medal'], [s.hasIlie, 'ilie']]) {
+      if (!has) continue;
+      c.save(); c.translate(ix, 34); A.item(c, kind, 0, 0, 0); c.restore();
+      ix -= 14;
+    }
     // jefe
     const b = this.boss;
     if (b && !b.dead) {
@@ -1080,7 +1237,7 @@
       c.strokeStyle = '#8a6a2a'; c.lineWidth = 0.6; c.strokeRect(x - 0.5, y - 0.5, w + 1, 5);
     }
     // cartel de zona
-    if (this.banner) {
+    if (this.banner && this.state !== 'dead') {
       const bn = this.banner, k = bn.t;
       const a = k < 0.6 ? k / 0.6 : k > 3.2 ? Math.max(0, 1 - (k - 3.2) / 0.8) : 1;
       c.globalAlpha = a;
@@ -1102,7 +1259,7 @@
     // ayuda inicial
     if (this.room && (this.room.id === 'capilla' || this.room.id === 'patio') && this.hintT != null && this.hintT < 60 && !this.isTouch) {
       const lines = [
-        '← →  Moverse     ↑ / ESPACIO  Saltar     Z / J  Atacar (combo)     C / K  Esquivar',
+        '← →  Moverse     ↑ / ESPACIO  Saltar     Z / J  Atacar (+ ↑ o ↓ para golpear arriba o abajo)     C / K  Esquivar',
         'X / L  Parar (justo antes del golpe)     F  Beber mirra     Q  Plegaria     E  Rezar     ESC  Pausa',
       ];
       const a = Math.min(1, this.hintT / 1.5) * (this.hintT > 55 ? (60 - this.hintT) / 5 : 1);
@@ -1112,9 +1269,9 @@
       lines.forEach((l, i) => text(c, l, W / 2, H - 20 + i * 10, 6.5, '#d8c8a0', 'center', F, false));
       c.globalAlpha = 1;
     }
-    if (this.toastObj) {
+    if (this.toastObj && this.state !== 'dead') {
       const tt = this.toastObj.t;
-      c.globalAlpha = tt < 0.2 ? tt / 0.2 : tt > 2.3 ? Math.max(0, (2.8 - tt) / 0.5) : 1;
+      c.globalAlpha = tt < 0 ? 1 : tt < 0.2 ? tt / 0.2 : tt > 2.3 ? Math.max(0, (2.8 - tt) / 0.5) : 1;
       c.font = `8px ${F}`;
       const tw = c.measureText(this.toastObj.text).width + 16;
       c.fillStyle = 'rgba(8,3,6,0.85)'; c.fillRect(W / 2 - tw / 2, 206, tw, 14);
@@ -1156,7 +1313,8 @@
       if (sel) { A.bigCross(c, W / 2 - 60, y - 4, 0.8, '#f4d468'); A.bigCross(c, W / 2 + 60, y - 4, 0.8, '#f4d468'); }
     });
     const hint = this.isTouch ? 'Toca SALTAR o ATACAR para elegir' : 'Flechas/WASD y ENTER o ESPACIO  ·  Mando compatible';
-    text(c, hint, W / 2, H - 12, 7, '#7a6a58', 'center', F);
+    text(c, CREDIT, W / 2, H - 24, 9, '#d8b860', 'center', FT);
+    text(c, hint, W / 2, H - 10, 6.5, '#7a6a58', 'center', F);
   };
   Gm.renderIntro = function () {
     const c = this.ctx;
@@ -1169,8 +1327,11 @@
     A.bigCross(c, W / 2, 70, 3, '#a8822c');
     c.globalAlpha = a;
     const line = INTRO[Math.min(this.introI, INTRO.length - 1)];
-    const lines = wrap(c, line, 360, 12, F);
-    lines.forEach((l, i) => text(c, l, W / 2, 130 + i * 17 - (lines.length - 1) * 8, 12, '#e0d0b0', 'center', F));
+    if (this.introI === 0) text(c, line, W / 2, 140, 22, '#e8d8b8', 'center', FT);
+    else {
+      const lines = wrap(c, line, 360, 12, F);
+      lines.forEach((l, i) => text(c, l, W / 2, 130 + i * 17 - (lines.length - 1) * 8, 12, '#e0d0b0', 'center', F));
+    }
     c.globalAlpha = 0.5 + 0.3 * Math.sin(this.t * 3);
     text(c, '▼', W / 2, 230, 8, '#a8822c', 'center', F, false);
     c.globalAlpha = 1;
@@ -1194,20 +1355,21 @@
       A.bigCross(c, W / 2, 78, 5, '#f0cc5a');
       text(c, 'FIN', W / 2, 150, 36, '#e8dcc0', 'center', FT);
       text(c, 'Gracias por jugar a VOIVODA: La Cruz y el Dragón', W / 2, 172, 9, '#c8b088', 'center', F);
+      text(c, CREDIT, W / 2, 192, 12, '#f0cc5a', 'center', FT);
       const s = this.save, m = Math.floor(s.playTime / 60), sec = Math.floor(s.playTime % 60);
-      text(c, `Tiempo: ${m}:${String(sec).padStart(2, '0')}   ·   Caídas: ${s.deaths || 0}`, W / 2, 190, 8, '#8a7a60', 'center', F);
+      text(c, `Tiempo: ${m}:${String(sec).padStart(2, '0')}   ·   Caídas: ${s.deaths || 0}`, W / 2, 210, 8, '#8a7a60', 'center', F);
     }
     c.globalAlpha = 1;
   };
   Gm.renderPause = function (c) {
     c.fillStyle = 'rgba(0,0,0,0.6)';
     c.fillRect(0, 0, W, H);
-    panel(c, 90, 30, 300, 210);
-    text(c, 'Pausa', W / 2, 54, 18, '#e8dcc0', 'center', FT);
-    ornament(c, W / 2, 61, 160, '#8a6a2a');
+    panel(c, 80, 8, 320, 256);
+    text(c, 'Pausa', W / 2, 30, 18, '#e8dcc0', 'center', FT);
+    ornament(c, W / 2, 37, 160, '#8a6a2a');
     this.pauseOpts().forEach((o, i) => {
       const sel = i === this.menuIdx;
-      text(c, (sel ? '›  ' : '') + o.label + (sel ? '  ‹' : ''), W / 2, 80 + i * 13, 10, sel ? '#f4d468' : '#a89878', 'center', F);
+      text(c, (sel ? '›  ' : '') + o.label + (sel ? '  ‹' : ''), W / 2, 54 + i * 12, 9.5, sel ? '#f4d468' : '#a89878', 'center', F);
     });
     const ctl = [
       ['Moverse', '← → / A D', 'Cruceta / stick'],
@@ -1217,18 +1379,23 @@
       ['Parar en el instante justo', 'X / L', 'LB / RB'],
       ['Beber mirra (curar)', 'F', 'Y'],
       ['Plegaria: Estacas (50 fervor)', 'Q', 'LT / RT'],
+      ['Golpe arriba / abajo (en el aire)', '↑ / ↓ + ataque', '↑ / ↓ + X'],
+      ['Embestida (Lanza de San Jorge)', 'ataque al esquivar', 'X al esquivar'],
+      ['Salto de pared (Medallón)', 'contra el muro + saltar', 'igual'],
+      ['Rayo de San Ilie (50 fervor)', '↑ + Q', '↑ + LT'],
       ['Rezar / hablar', 'E / W', '↑'],
     ];
-    let y = 128;
-    text(c, 'Acción', 110, y, 7, '#8a7a60', 'left', F, false);
-    text(c, 'Teclado', 290, y, 7, '#8a7a60', 'center', F, false);
-    text(c, 'Mando', 355, y, 7, '#8a7a60', 'center', F, false);
+    let y = 94;
+    text(c, 'Acción', 96, y, 6.5, '#8a7a60', 'left', F, false);
+    text(c, 'Teclado', 290, y, 6.5, '#8a7a60', 'center', F, false);
+    text(c, 'Mando', 360, y, 6.5, '#8a7a60', 'center', F, false);
     for (const [a, k, pd] of ctl) {
-      y += 11;
-      text(c, a, 110, y, 7.5, '#d8c8a0', 'left', F, false);
-      text(c, k, 290, y, 7.5, '#f0dca8', 'center', F, false);
-      text(c, pd, 355, y, 7.5, '#f0dca8', 'center', F, false);
+      y += 12;
+      text(c, a, 96, y, 7, '#d8c8a0', 'left', F, false);
+      text(c, k, 290, y, 7, '#f0dca8', 'center', F, false);
+      text(c, pd, 360, y, 7, '#f0dca8', 'center', F, false);
     }
+    text(c, CREDIT, W / 2, 258, 7, '#a8822c', 'center', F, false);
   };
   Gm.renderAltar = function (c) {
     const s = this.save;
@@ -1286,9 +1453,18 @@
       c.globalAlpha = a * 0.5;
       c.drawImage(this.glowSprite('rgb(160,0,20)'), W / 2 - 120, 60, 240, 120);
       c.globalAlpha = a;
-      text(c, 'HAS CAÍDO', W / 2, 126, 40, '#a8101c', 'center', FT);
-      if (this.save.lost) text(c, `Tus ${this.save.lost.amount} ducados aguardan donde corrió tu sangre.`, W / 2, 148, 8, '#a89878', 'center', F, false);
-      if (k > 2.2 && Math.floor(this.t * 2) % 2) text(c, 'Pulsa para alzarte de nuevo', W / 2, 200, 8, '#d8c8a0', 'center', F, false);
+      text(c, 'HAS CAÍDO', W / 2, 90, 40, '#a8101c', 'center', FT);
+      if (this.save.lost) text(c, `Tus ${this.save.lost.amount} ducados aguardan donde corrió tu sangre.`, W / 2, 110, 7.5, '#a89878', 'center', F, false);
+      const v = G.VERSES[this.lastVerse || 0];
+      if (v && k > 1.4) {
+        c.globalAlpha = Math.min(1, (k - 1.4) / 1.2);
+        const lines = wrap(c, '«' + v[0] + '»', 330, 10.5, F);
+        const y0 = 150 - (lines.length - 1) * 7;
+        lines.forEach((l, i) => text(c, l, W / 2, y0 + i * 14, 10.5, '#f0e2c0', 'center', F));
+        text(c, v[1], W / 2, y0 + lines.length * 14 + 6, 9, '#d8aa48', 'center', FT);
+        c.globalAlpha = a;
+      }
+      if (k > 2.2 && Math.floor(this.t * 2) % 2) text(c, 'Pulsa para alzarte de nuevo', W / 2, 238, 8, '#d8c8a0', 'center', F, false);
       c.globalAlpha = 1;
     }
   };
