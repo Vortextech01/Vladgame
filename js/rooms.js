@@ -193,6 +193,8 @@
     w: 100, h: 24, theme: 'city', music: 'city', name: 'Ruinas de Târgoviște',
     exits: { left: { to: 'pantano', at: '2' }, right: { to: 'corte', at: '1' }, up: { to: 'paso', at: '1' } },
     npc: { id: 'macarie', spec: 'priest', name: 'Fratele Macarie' },
+    npcTop: { x: 1072, y: 48 },
+    claws: [[61, 5, 1], [61, 8, 1], [61, 11, 1], [61, 14, 1], [61, 17, 1]].concat([[66, 6, -1], [66, 9, -1], [66, 12, -1], [66, 15, -1], [66, 18, -1]]),
   }, (g) => {
     g.rect(0, 22, 100, 2);
     g.rect(14, 20, 4, 2); g.rect(30, 19, 6, 3);
@@ -223,6 +225,7 @@
   room('paso', {
     w: 40, h: 40, theme: 'mountain', music: 'mountain', name: 'Paso de los Cárpatos',
     exits: { down: { to: 'targoviste', at: '3' }, right: { to: 'campo', at: '1' } },
+    claws: [[32, 12, 1], [32, 15, 1], [32, 18, 1], [32, 21, 1], [32, 24, 1], [32, 27, 1]].concat([[36, 11, -1], [36, 14, -1], [36, 17, -1], [36, 20, -1], [36, 23, -1], [36, 26, -1], [36, 29, -1]]),
   }, (g) => {
     g.rect(0, 0, 40, 40);
     g.rect(4, 4, 32, 34, '.');
@@ -295,7 +298,18 @@
       ['Fratele Macarie', 'En el palacio, tu padre guardaba el medallón de la Orden del Dragón. Con él podrías escalar la torre en ruinas y cruzar los Cárpatos hasta el pabellón del sultán.'],
     ],
     macarie2: [
-      ['Fratele Macarie', 'Escala la torre, Voivoda. Al otro lado de los montes duerme Mehmed. Esta noche, Valaquia despierta.'],
+      ['Fratele Macarie', 'Desde aquí arriba se ven los Cárpatos. Salta hacia el cielo, Voivoda, y cruza el paso.'],
+      ['Fratele Macarie', 'Al otro lado de los montes duerme Mehmed. Esta noche, Valaquia despierta.'],
+    ],
+    macarieCall: [
+      ['Fratele Macarie', '¡Voivoda! ¡Traes el medallón de la Orden del Dragón! Que Dios tenga piedad del alma de tu hermano...'],
+      ['Fratele Macarie', '¿Ves la torre en ruinas, al este? Las garras del Dragón brillan en sus muros. Métete entre ellos por debajo y sube saltando de muro en muro.'],
+      ['Fratele Macarie', 'Mantén la dirección contra el muro para aferrarte, y pulsa SALTAR para impulsarte al muro de enfrente.'],
+      ['Fratele Macarie', 'No te detengas a mitad de camino. Yo subiré por la escalera de los monjes y te esperaré en lo más alto: desde allí se cruza a los Cárpatos.'],
+    ],
+    macarieTop: [
+      ['Fratele Macarie', '(desde lo alto de la torre) ¡Bien, Voivoda! ¡Pero no te quedes ahí!'],
+      ['Fratele Macarie', '¡Sigue subiendo, de muro en muro, hasta arriba del todo! ¡Te espero en la cima de la torre!'],
     ],
   };
 

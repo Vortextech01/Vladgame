@@ -184,6 +184,11 @@
         room.tiles[y * def.w + x] = t;
       }
     });
+    if (def.npcTop && room.npc && this.save.hasWall) Object.assign(room.npc, def.npcTop);
+    if (id === 'targoviste' && this.save.hasWall && !this.save.talked.macarieCall) {
+      this.save.talked.macarieCall = true;
+      this.pendingDialog = 'macarieCall';
+    }
     this.room = room;
     this.projs = [];
     this.parts = [];
@@ -553,6 +558,7 @@
         this.writeSave();
         return;
     }
+    if (pk.id === 'vida:targoviste') this.afterItem = 'macarieTop';
     this.writeSave();
     G.Audio.sfx('item');
     this.healFx(pk.x, pk.y + 10);
@@ -575,6 +581,10 @@
     this.menuIdx = 0;
   };
   Gm.cost = function () { return 100 + 60 * (this.save.hpLvl + this.save.atkLvl); };
+  Gm.openDialog = function (key) {
+    this.dialog = { lines: G.DIALOG[key], i: 0, t: 0 };
+    this.state = 'dialog';
+  };
   Gm.startDialog = function () {
     const npc = this.room.npc, s = this.save;
     let key = npc.id;
@@ -621,7 +631,10 @@
       case 'item':
         this.itemShow.t += dt;
         this.updateParts(dt);
-        if (this.itemShow.t > 0.6 && (I.ok() || I.cancel())) { this.state = 'play'; G.Input.clear(); }
+        if (this.itemShow.t > 0.6 && (I.ok() || I.cancel())) {
+          this.state = 'play'; G.Input.clear();
+          if (this.afterItem) { this.pendingDialog = this.afterItem; this.afterItem = null; }
+        }
         return;
       case 'ending': return this.updateEnding(dt);
     }
@@ -747,6 +760,7 @@
     if (this.slowT > 0) { this.slowT -= dt; dt *= 0.3; }
     this.updateWorld(dt);
     if (this.state !== 'play') return;
+    if (this.pendingDialog && !this.trans) { const k = this.pendingDialog; this.pendingDialog = null; this.openDialog(k); return; }
     // interacción
     const room = this.room;
     this.prompt = null;
@@ -972,6 +986,15 @@
         else if (t === CRACK) c.drawImage(ts.crack, px, py);
       }
     }
+    // garras del Dragón: marcan los muros que se pueden escalar
+    if (room.def.claws) {
+      const on = this.save.hasWall;
+      const col = on ? `rgba(110,220,130,${0.55 + 0.25 * Math.sin(this.t * 3)})` : 'rgba(70,60,50,0.8)';
+      for (const [tx, ty, side] of room.def.claws) {
+        const bx = side > 0 ? (tx + 1) * T - 8 : tx * T + 2;
+        for (let i = 0; i < 3; i++) A.L(c, bx + i * 2, ty * T + 3 + i, bx + i * 2 + 3, ty * T + 11 + i, col, 1);
+      }
+    }
     // utilería
     const t = this.t;
     for (const tc of room.torches) A.torch(c, tc.x, tc.y, t, th);
@@ -1101,6 +1124,7 @@
     }
     for (const e of this.enemies) if (e.glint > 0 && e.glintCol !== '#ffffff') lights.push({ x: e.x, y: e.y - e.h * 0.6, r: 40, col: 'rgba(255,30,30,0.35)' });
     if (room.npc) lights.push({ x: room.npc.x, y: room.npc.y - 20, r: 36 });
+    if (room.def.claws && this.save.hasWall) for (const [tx, ty, side] of room.def.claws) lights.push({ x: side > 0 ? (tx + 1) * T - 4 : tx * T + 4, y: ty * T + 8, r: 22, col: 'rgba(90,220,120,0.22)' });
     lc.globalCompositeOperation = 'source-over';
     lc.clearRect(0, 0, W, H);
     lc.fillStyle = `rgba(4,2,8,${amb})`;
