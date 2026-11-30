@@ -102,7 +102,7 @@
         x, y: gy, t: 0, delay: 0.9 + i * 0.08, cannon: kind !== 'tears',
         spawn: (m) => {
           if (kind === 'tears') Gm.projs.push(new G.Proj({ type: 'orbp', x: m.x, y: Gm.cam.y - 8, vx: 0, vy: 380, dmg: 16, w: 6, h: 8, r: 2, col: '#80b0ff', parryable: false, life: 3 }));
-          else Gm.projs.push(new G.Proj({ type: 'ball', x: m.x, y: Gm.cam.y - 10, vx: 0, vy: 480, dmg: 22, w: 10, h: 10, col: kind === 'coins' ? '#e6c25a' : '#ff7a2a', parryable: false, life: 3 }));
+          else Gm.projs.push(new G.Proj({ type: 'ball', x: m.x, y: Gm.cam.y - 10, vx: 0, vy: 480, dmg: 22, w: 10, h: 10, col: kind === 'coins' ? '#e6c25a' : '#ff7a2a', coin: kind === 'coins', parryable: false, life: 3 }));
         },
       });
     }
@@ -119,10 +119,10 @@
         break;
       }
       case 'charm':
-        fan(e, e.phase > 1 ? 3 : 1, 0.25, 150, '#ff70c0', 10, { r: 4, onHit: (pl) => { pl.charmT = 3; Gm.toast(L('¡Hechizado! Tus controles se invierten.', 'Charmed! Your controls are reversed.')); } });
+        fan(e, e.phase > 1 ? 3 : 1, 0.25, 150, '#ff70c0', 10, { r: 4, onHit: (pl) => { if (pl.wflags && pl.wflags.antiCharm) { Gm.toast(L('Tu mirada está limpia: el hechizo no te toca.', 'Your gaze is pure: the spell cannot touch you.')); return; } pl.charmT = 3; Gm.toast(L('¡Hechizado! Tus controles se invierten.', 'Charmed! Your controls are reversed.')); } });
         G.Audio.sfx('glint');
         break;
-      case 'coinfan': fan(e, 5, 0.18, 220, '#e6c25a', 16); G.Audio.sfx('coin'); break;
+      case 'coinfan': fan(e, 5, 0.18, 220, '#e6c25a', 16, { coin: true }); G.Audio.sfx('coin'); break;
       case 'firefan': fan(e, e.phase > 1 ? 7 : 5, 0.16, 230, '#ff7a2a', 18); G.Audio.sfx('swing2'); break;
       case 'tearfan': fan(e, 3, 0.2, 170, '#80b0ff', 15); break;
       case 'featherfan': fan(e, 5, 0.12, 300, '#40c0b0', 15, { r: 2 }); G.Audio.sfx('swing'); break;
@@ -189,7 +189,7 @@
         break;
       case 'strike': {
         this.vx = this.st < 0.1 ? this.face * 150 : G.approach(this.vx, 0, 900 * dt);
-        const reach = 30 * (this.scale || 1) + 8;
+        const reach = this.reach || 30 * (this.scale || 1) + 8;
         if (this.st > 0.04 && this.st < 0.17) this.tryHit(this.strikeBox(reach, this.h + 4, 0), this.dmg, true);
         if (this.st >= 0.3) G.comboStep(this, this.isDecoy ? 1 : this.phase + 1, 0.5, 0.9);
         break;
@@ -216,7 +216,8 @@
         break;
       case 'pull':
         this.vx = 0; this.faceP();
-        if (p.state !== 'dash' && p.state !== 'dead') p.x += Math.sign(this.x - p.x) * 95 * dt;
+        if (p.state !== 'dash' && p.state !== 'dead' && !(p.wflags && p.wflags.antiPull)) p.x += Math.sign(this.x - p.x) * 95 * dt;
+        if (p.wflags && p.wflags.antiPull && this.st < dt * 1.5) Gm.toast(L('El ayuno te sostiene: no te arrastra.', 'Fasting holds you firm: it cannot drag you.'));
         if (Math.random() < 0.6) Gm.part({ x: p.x + G.rand(-20, 20), y: p.y - G.rand(0, 30), vx: Math.sign(this.x - p.x) * 120, vy: 0, life: 0.4, col: this.passion.color, sz: 1 });
         if (this.st >= 1.7) { this.combo = 0; this.setState('windup'); this.telegraph(false); }
         break;

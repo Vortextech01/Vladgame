@@ -4,14 +4,30 @@
 
 Juego arcade de plataformas extremas (estilo *Path of Pain*) construido sobre el motor de *VLAD: The Orthodox Warrior*. Sube los **ocho peldaños** de la Escalera de la Divina Ascensión (el icono de San Juan Clímaco) y vence a las **ocho pasiones** de la tradición ortodoxa (los *logismoi* de Evagrio Póntico y San Juan Casiano), en el orden en que se suben: **gula, lujuria, avaricia, ira, tristeza, acedia, vanagloria y soberbia**.
 
-- **Una sola vida.** Si caes, la ascensión empieza de nuevo desde el primer peldaño. Las espinas dañan y te devuelven atrás.
-- **Cada peldaño** es una sección de plataformas muy difícil y termina en el jefe de una pasión.
-- **Cada pasión vencida** te da su virtud contraria como arma: Templanza, Castidad, Desprendimiento, Mansedumbre, Alegría, Vigilancia, Modestia y Humildad. Las virtudes se guardan entre partidas y eliges una antes de cada peldaño.
-- **Mecánicas nuevas:**
-  - Lámparas doradas que paras para rebotar.
-  - Golpe hacia abajo para rebotar en lámparas, diablillos y espinas.
-  - Plataformas que se derrumban, muros lisos que no se pueden escalar y gárgolas que escupen fuego (puedes parar sus bolas de fuego).
-  - Diablillos voladores.
+- **Una sola vida.** Si caes, la ascensión empieza de nuevo desde el primer peldaño. Las espinas y las sierras dañan y te devuelven al último punto seguro.
+- **Recorridos largos al estilo *Path of Pain*.** Cada peldaño tiene dos salas largas de plataformas antes de la arena del demonio:
+  - Sierras que suben, bajan y corren por el suelo.
+  - Sierras fijas sobre espinas en las que rebotas con el golpe hacia abajo.
+  - Lámparas que paras para rebotar.
+  - Muros lisos, chimeneas con espinas, plataformas que se derrumban y gárgolas de fuego.
+  - Enemigos menores: reptadores que muerden y torretas que disparan orbes que puedes parar.
+- **Curarte en el camino.** Golpea los **incensarios** para recuperar vida y fervor (se recargan en unos segundos). Las **cruces de control** encienden su vela, guardan tu punto de regreso y rellenan tu mirra.
+- **Las virtudes se ganan en el camino.** Al final del recorrido de cada peldaño, justo antes del demonio, encuentras en un santuario la **virtud contraria** a esa pasión. Cada una es un arma única que enseña cómo se lucha contra ese pecado:
+
+  | Virtud | Arma | Efecto | Contra |
+  |---|---|---|---|
+  | Templanza | Bastón del Ayuno | Golpes rápidos, casi sin cansancio; la gula no te puede arrastrar | Gula |
+  | Castidad | Lirio de Plata | Parada más amplia y contraataque devastador; inmune al hechizo | Lujuria |
+  | Desprendimiento | Cayado del Peregrino | Atraviesa el escudo de oro; las monedas no te dañan | Avaricia |
+  | Mansedumbre | Cruz del Cordero | Ventana de parada enorme; cada parada te cura | Ira |
+  | Alegría | Incensario de Pascua | Doble fervor; la tristeza no te ralentiza | Tristeza |
+  | Vigilancia | Lámpara de las Prudentes | Largo alcance; inmune a la lentitud | Acedia |
+  | Modestia | Hoja Sencilla | Revela las copias falsas | Vanagloria |
+  | Humildad | Cruz de Madera | Más daño, roba vida y permite parar los ataques del dragón | Soberbia |
+
+- **Debilidades.** Cada demonio recibe mucho más daño de su virtud contraria («¡Débil!») y resiste las demás («Resiste»). Cambia de virtud en cualquier momento con **E / Tab / R** (o el botón ⚔ en móvil).
+- **Purificación.** Al vencer a una pasión, la corrupción desaparece de su arena: el fondo se ilumina, crecen lirios y se abre el camino al siguiente peldaño.
+- **El mensaje:** el demonio no puede crear, solo corromper lo bueno que Dios hizo. Cada peldaño muestra qué don corrompe su pasión (la comida, el amor, los bienes, la justa indignación...). La pasión nos domina como una adicción, y la virtud nos devuelve la libertad.
 - **Cronómetro y récords** por personaje.
 
 ## Guerreros

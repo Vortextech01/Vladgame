@@ -1276,6 +1276,8 @@
       case 'cross':
         crossPx(c, x - 2, y - 9, '#e6c25a', p.face < 0, false, '#3a2a10');
         break;
+      default:
+        if (A.extraWeapon) A.extraWeapon(c, s.weapon, x, y, a, p, cs, sn, px, py);
     }
   }
   function arm(c, s, sx, sy, a, col, p) {

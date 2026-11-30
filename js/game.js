@@ -318,7 +318,8 @@
       this.part({ x: x + G.rand(-10, 10), y: y - G.rand(0, 30), vx: G.rand(-10, 10), vy: G.rand(-70, -20), life: G.rand(0.5, 1.1), col: G.pick(['#f4d060', '#fff0b0', '#c02030']), sz: G.randi(1, 2), glow: true });
   };
   Gm.ghost = function (e) {
-    this.fx.push({ type: 'ghost', x: e.x, y: e.y, face: e.face, pose: e.pose(), spec: A.SPECS[e.spec || 'vlad'], scale: e.scale || 1, t: 0, dur: 0.26 });
+    if (e.customDraw) return;
+    this.fx.push({ type: 'ghost', x: e.x, y: e.y, face: e.face, pose: e.pose(), spec: e.specObj || A.SPECS[e.spec || 'vlad'], scale: e.scale || 1, t: 0, dur: 0.26 });
   };
   Gm.slash = function (p, d) {
     this.fx.push({ type: 'slash', follow: p, face: p.face, from: d.from, to: d.to, r: d.big ? 29 : 23, t: 0, dur: 0.17, big: d.big });
@@ -489,7 +490,7 @@
     this.dust(x, y, 8);
     this.fx.push({ type: 'boom', x, y: y - 6, t: 0, dur: 0.3 });
     const p = this.player;
-    if (Math.abs(p.x - x) < r && p.y - p.h < y + 4 && p.y > y - r) p.receiveAttack({ dmg, x, parryable: false });
+    if (Math.abs(p.x - x) < r && p.y - p.h < y + 4 && p.y > y - r && dmg > 0) p.receiveAttack({ dmg, x, parryable: false });
   };
   Gm.castIlie = function (p) {
     const targets = this.enemies.filter((e) => !e.dead && Math.abs(e.x - p.x) < 260 && Math.abs(e.y - p.y) < 140)

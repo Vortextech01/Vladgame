@@ -293,12 +293,13 @@
         if (G.overlap(box, e.box())) {
           this.hitList.push(e);
           const dmg = this.S.atk * d.mul * (this.mods.dmg || 1);
-          const r = e.takeHit(dmg, d.dir === 'up' || d.dir === 'down' ? e.x - e.face * 4 : this.x, { riposte: this.mods.riposte });
+          const r = e.takeHit(dmg, d.dir === 'up' || d.dir === 'down' ? e.x - e.face * 4 : this.x, { riposte: this.mods.riposte, unblockable: this.mods.pierce, melee: true });
           Gm.onPlayerHit(e, r, d);
           if (r !== 'none') hit = true;
           if (r !== 'none' && r !== 'blocked' && this.mods.lifesteal) this.hp = Math.min(this.maxHp, this.hp + this.mods.lifesteal);
         }
       }
+      if (Gm.objHit && Gm.objHit(box, d) && d.pogo) hit = true;
       if (d.pogo && !this.pogoed && Gm.orbHit && Gm.orbHit(box)) hit = true;
       if (d.pogo && !this.pogoed) {
         const room = Gm.room, ty = Math.floor((box.y + box.h) / T);
@@ -456,14 +457,14 @@
     draw(c) {
       const p = this.pose();
       if (this.state === 'dead') {
-        A.drawEntity(c, A.SPECS[this.spec], this.x, this.y - 1, this.face, p, { rot: -this.face * Math.min(1, this.st * 2.5) * 1.5 });
+        A.drawEntity(c, this.specObj || A.SPECS[this.spec], this.x, this.y - 1, this.face, p, { rot: -this.face * Math.min(1, this.st * 2.5) * 1.5 });
         return;
       }
       let alpha = 1;
       if (this.inv > 0 && this.state === 'hurt' && Math.floor(this.t * 20) % 2 === 0) alpha = 0.5;
       else if (this.inv > 0 && this.state === 'normal' && Math.floor(this.t * 16) % 2 === 0) alpha = 0.6;
       if (this.blade) p.blade = this.blade;
-      A.drawEntity(c, A.SPECS[this.spec], this.x, this.y, this.face, p, { alpha });
+      A.drawEntity(c, this.specObj || A.SPECS[this.spec], this.x, this.y, this.face, p, { alpha });
     }
   }
   G.Player = Player;
@@ -1279,7 +1280,7 @@
       if (this.type === 'orbp') {
         if (isSolid(t)) { this.life = 0; Gm.spark(this.x, this.y, this.col || '#ff9a3a', 5); return; }
       } else if (this.type === 'ball') {
-        if ((isSolid(t) || t === PLAT) && this.vy > 0) { this.life = 0; Gm.explode(this.x, Math.floor(this.y / T) * T, 30, this.dmg); return; }
+        if ((isSolid(t) || t === PLAT) && this.vy > 0) { this.life = 0; Gm.explode(this.x, Math.floor(this.y / T) * T, 30, this.dmg, this); return; }
       } else if (this.type === 'roll') {
         const ahead = G.tileAt(room, Math.floor((this.x + Math.sign(this.vx) * 8) / T), Math.floor((this.y - 2) / T), true);
         if (isSolid(ahead)) { this.life = 0; Gm.explode(this.x, this.y + 7, 30, this.dmg); return; }
@@ -1297,6 +1298,7 @@
       const box = { x: this.x - this.w / 2, y: this.y - this.h / 2, w: this.w, h: this.h };
       if (this.owner === 'enemy') {
         const p = Gm.player;
+        if (G.overlap(box, p.box()) && Gm.projFilter && Gm.projFilter(this)) { this.life = 0; return; }
         if (G.overlap(box, p.box())) {
           const r = p.receiveAttack({ dmg: this.dmg, x: this.x - Math.sign(this.vx || 1) * 6, parryable: this.parryable, proj: this });
           if (r === 'parried') { this.owner = 'player'; this.vx = -this.vx * 1.3; this.vy = 0; this.parryable = false; }
