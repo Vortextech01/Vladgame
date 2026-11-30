@@ -1,9 +1,10 @@
-/* VOIVODA — bucle principal, salas, render, HUD y menús */
+/* VLAD: THE ORTHODOX WARRIOR — bucle principal, salas, render, HUD y menús */
 'use strict';
 (function () {
   const G = window.G, A = G.Art, T = 16, W = G.W, H = G.H, S = 3;
   const { SOLID, PLAT, SPIKE, DOOR, GATE, CRACK, WATER } = G.TL;
-  const CREDIT = 'Creado por: Carlos Davila';
+  const credit = () => G.L('Creado por: Carlos Davila', 'Created by: Carlos Davila');
+  const L = (es, en) => G.L(es, en);
   const F = '"EB Garamond", Georgia, "Times New Roman", serif';
   const FT = '"Pirata One", "UnifrakturMaguntia", Georgia, serif';
   const SAVE_KEY = 'voivoda_save_v1';
@@ -54,6 +55,7 @@
     G.Input.init();
     this.hasSave = !!this.readSave();
     this.setupTouch();
+    G.applyLangDOM();
     this.state = 'title';
     this.menuIdx = 0;
     this.titleT = 0;
@@ -190,6 +192,7 @@
       this.pendingDialog = 'macarieCall';
     }
     this.room = room;
+    this.toastObj = null;
     this.projs = [];
     this.parts = [];
     this.fx = [];
@@ -215,7 +218,7 @@
     this.updateCam(0, true);
     if (!this.save.visited[id]) {
       this.save.visited[id] = true;
-      this.banner = { text: def.name, t: 0 };
+      this.banner = { text: G.T.roomName(id), t: 0 };
     }
     G.Audio.music(def.music);
     this.writeSave();
@@ -256,7 +259,7 @@
     if (on) G.Audio.sfx('door');
   };
   Gm.bossLine = function (type) {
-    const l = G.BOSS_LINES[type];
+    const l = G.T.bossLine(type);
     if (l) this.toastObj = { text: l, t: -2.5 };
   };
   Gm.breakWall = function (tx, ty) {
@@ -272,7 +275,7 @@
     G.Audio.sfx('break');
     this.shake = 7;
     this.hitstop = 0.08;
-    this.toast('¡El muro se derrumba!');
+    this.toast(L('¡El muro se derrumba!', 'The wall crumbles!'));
     this.writeSave();
   };
   Gm.setBoss = function (e) {
@@ -376,7 +379,7 @@
       this.lockArena(false);
       this.slow(b.final ? 2.0 : 1.4);
       this.shake = 10;
-      this.banner = { text: b.name, t: 0, gold: true };
+      this.banner = { text: G.T.bossFall(e.type, b.name), t: 0, gold: true };
       this.enemies.forEach((o) => { if (o.isSummon && !o.dead) o.die(o.x - 1); });
       if (b.final) { this.victoryT = 0; G.Audio.stopMusic(); G.Audio.sfx('death'); }
       else { G.Audio.sfx('roar'); G.Audio.music(this.room.def.music); }
@@ -536,7 +539,7 @@
     this.save.ducats += pk.value;
     this.save.lost = null;
     G.Audio.sfx('item');
-    this.toast('Recuperas ' + pk.value + ' ducados.');
+    this.toast(L('Recuperas ' + pk.value + ' ducados.', 'You recover ' + pk.value + ' ducats.'));
     this.healFx(pk.x, pk.y);
     this.writeSave();
   };
@@ -554,7 +557,7 @@
       case 'bag':
         s.ducats += 100;
         G.Audio.sfx('coin');
-        this.toast('+100 ducados');
+        this.toast(L('+100 ducados', '+100 ducats'));
         this.writeSave();
         return;
     }
@@ -582,7 +585,7 @@
   };
   Gm.cost = function () { return 100 + 60 * (this.save.hpLvl + this.save.atkLvl); };
   Gm.openDialog = function (key) {
-    this.dialog = { lines: G.DIALOG[key], i: 0, t: 0 };
+    this.dialog = { lines: G.T.dialog(key), i: 0, t: 0 };
     this.state = 'dialog';
   };
   Gm.startDialog = function () {
@@ -592,7 +595,7 @@
     if (npc.id === 'ana' && s.hasDouble) key = 'ana2';
     if (npc.id === 'macarie' && s.hasWall) key = 'macarie2';
     s.talked[npc.id] = true;
-    this.dialog = { lines: G.DIALOG[key], i: 0, t: 0 };
+    this.dialog = { lines: G.T.dialog(key), i: 0, t: 0 };
     this.state = 'dialog';
   };
 
@@ -643,12 +646,14 @@
     this.titleT += dt;
     const I = G.Input;
     const opts = this.titleOpts();
+    if ((I.pressed.left || I.pressed.right) && opts[this.menuIdx].id === 'lang') { G.setLang(G.lang === 'en' ? 'es' : 'en'); G.Audio.sfx('move'); }
     if (I.pressed.up) { this.menuIdx = (this.menuIdx + opts.length - 1) % opts.length; G.Audio.sfx('move'); }
     if (I.pressed.down) { this.menuIdx = (this.menuIdx + 1) % opts.length; G.Audio.sfx('move'); }
     if (I.ok() && this.titleT > 0.3) {
       G.Audio.unlock();
       G.Audio.sfx('select');
       const o = opts[this.menuIdx];
+      if (o.id === 'lang') { G.setLang(G.lang === 'en' ? 'es' : 'en'); G.Input.clear(); return; }
       if (o.id === 'new') { this.state = 'intro'; this.introI = 0; this.introT = 0; G.Audio.music('title'); }
       else if (o.id === 'cont') { this.continueGame(); }
       G.Input.clear();
@@ -656,8 +661,9 @@
   };
   Gm.titleOpts = function () {
     const o = [];
-    if (this.hasSave) o.push({ id: 'cont', label: 'Continuar' });
-    o.push({ id: 'new', label: 'Nueva partida' });
+    if (this.hasSave) o.push({ id: 'cont', label: L('Continuar', 'Continue') });
+    o.push({ id: 'new', label: L('Nueva partida', 'New game') });
+    o.push({ id: 'lang', label: L('Idioma: Español', 'Language: English') });
     return o;
   };
   Gm.updateIntro = function (dt) {
@@ -668,7 +674,7 @@
       this.introI++;
       this.introT = 0;
       G.Audio.sfx('move');
-      if (this.introI >= INTRO.length) this.startNew();
+      if (this.introI >= G.T.intro(INTRO).length) this.startNew();
       G.Input.clear();
     }
   };
@@ -678,7 +684,7 @@
     if ((I.ok() && this.endT > 1.0) || this.endT > 10) {
       this.endI++;
       this.endT = 0;
-      if (this.endI > ENDING.length) {
+      if (this.endI > G.T.ending(ENDING).length) {
         this.state = 'title';
         this.menuIdx = 0;
         this.titleT = 0;
@@ -690,13 +696,15 @@
   };
   Gm.pauseOpts = function () {
     return [
-      { id: 'resume', label: 'Continuar' },
-      { id: 'mute', label: G.Audio.muted ? 'Activar sonido' : 'Silenciar sonido' },
-      { id: 'title', label: 'Volver al título' },
+      { id: 'resume', label: L('Continuar', 'Resume') },
+      { id: 'mute', label: G.Audio.muted ? L('Activar sonido', 'Sound on') : L('Silenciar sonido', 'Mute sound') },
+      { id: 'lang', label: L('Idioma: Español', 'Language: English') },
+      { id: 'title', label: L('Volver al título', 'Back to title') },
     ];
   };
   Gm.updatePause = function () {
     const I = G.Input, opts = this.pauseOpts();
+    if ((I.pressed.left || I.pressed.right) && opts[this.menuIdx].id === 'lang') { G.setLang(G.lang === 'en' ? 'es' : 'en'); G.Audio.sfx('move'); }
     if (I.pressed.up) { this.menuIdx = (this.menuIdx + opts.length - 1) % opts.length; G.Audio.sfx('move'); }
     if (I.pressed.down) { this.menuIdx = (this.menuIdx + 1) % opts.length; G.Audio.sfx('move'); }
     if (I.pressed.pause || I.pressed.back) { this.state = 'play'; G.Input.clear(); return; }
@@ -705,6 +713,7 @@
       G.Audio.sfx('select');
       if (o.id === 'resume') this.state = 'play';
       else if (o.id === 'mute') G.Audio.toggleMute();
+      else if (o.id === 'lang') { G.setLang(G.lang === 'en' ? 'es' : 'en'); G.Input.clear(); return; }
       else if (o.id === 'title') {
         this.writeSave();
         this.hasSave = true;
@@ -719,9 +728,9 @@
   Gm.altarOpts = function () {
     const c = this.cost(), d = this.save.ducats;
     return [
-      { id: 'hp', label: 'Fortalecer el cuerpo  (+15 vida)', cost: c, ok: d >= c },
-      { id: 'atk', label: 'Templar la espada  (+3 daño)', cost: c, ok: d >= c },
-      { id: 'leave', label: 'Partir' },
+      { id: 'hp', label: L('Fortalecer el cuerpo  (+15 vida)', 'Strengthen the body  (+15 health)'), cost: c, ok: d >= c },
+      { id: 'atk', label: L('Templar la espada  (+3 daño)', 'Temper the sword  (+3 damage)'), cost: c, ok: d >= c },
+      { id: 'leave', label: L('Partir', 'Leave') },
     ];
   };
   Gm.updateAltar = function () {
@@ -766,10 +775,10 @@
     this.prompt = null;
     if (p.onGround && p.state === 'normal') {
       if (room.altar && Math.abs(p.x - room.altar.x) < 20 && Math.abs(p.y - room.altar.y) < 8) {
-        this.prompt = { x: room.altar.x, y: room.altar.y - 52, text: 'Rezar ante la troiță' };
+        this.prompt = { x: room.altar.x, y: room.altar.y - 52, text: L('Rezar ante la troiță', 'Pray at the troiță') };
         if (I.pressed.up || I.pressed.interact) { this.activateAltar(); return; }
       } else if (room.npc && Math.abs(p.x - room.npc.x) < 26 && Math.abs(p.y - room.npc.y) < 8) {
-        this.prompt = { x: room.npc.x, y: room.npc.y - 44, text: 'Hablar' };
+        this.prompt = { x: room.npc.x, y: room.npc.y - 44, text: L('Hablar', 'Talk') };
         if (I.pressed.up || I.pressed.interact) { this.startDialog(); return; }
       }
     }
@@ -783,15 +792,15 @@
           G.Audio.sfx('door');
           this.shake = 4;
           for (const d of room.doors) this.dust(d.x * T + 8, (d.y + 1) * T, 4);
-          this.toast('La llave del Agha abre la empalizada.');
+          this.toast(L('La llave del Agha abre la empalizada.', "The Agha's key opens the palisade."));
           this.writeSave();
-        } else this.toast('Una empalizada cerrada. Necesitas una llave.');
+        } else this.toast(L('Una empalizada cerrada. Necesitas una llave.', 'A locked palisade. You need a key.'));
       }
     }
     // muro agrietado
     if (p.hitWall && !this.save.hasLunge) {
       const tx = Math.floor((p.x + p.face * (p.w / 2 + 3)) / T);
-      if (G.tileAt(room, tx, Math.floor((p.y - 6) / T), true) === CRACK) this.toast('Un muro agrietado. Una embestida poderosa podría derribarlo.');
+      if (G.tileAt(room, tx, Math.floor((p.y - 6) / T), true) === CRACK) this.toast(L('Un muro agrietado. Una embestida poderosa podría derribarlo.', 'A cracked wall. A powerful charge could bring it down.'));
     }
     // salidas
     const ex = room.exits;
@@ -1237,7 +1246,7 @@
     text(c, String(s.ducats), W - 14, 15, 10, '#f0d070', 'right', F);
     c.fillStyle = '#f0c850'; c.beginPath(); c.arc(W - 9, 11.5, 3, 0, 6.283); c.fill();
     c.fillStyle = '#a07a20'; c.fillRect(W - 9.5, 10, 1, 3);
-    text(c, 'ducados', W - 14, 23, 6, '#a08a60', 'right', F);
+    text(c, L('ducados', 'ducats'), W - 14, 23, 6, '#a08a60', 'right', F);
     let ix = W - 12;
     if (s.hasKey && !s.doorOpen) { c.save(); c.translate(ix, 32); A.item(c, 'key', 0, 0, 0); c.restore(); ix -= 14; }
     for (const [has, kind] of [[s.hasDouble, 'relic'], [s.hasLunge, 'lunge'], [s.hasWall, 'medal'], [s.hasIlie, 'ilie']]) {
@@ -1254,7 +1263,7 @@
       gb.addColorStop(0, 'rgba(0,0,0,0)');
       gb.addColorStop(1, 'rgba(0,0,0,0.75)');
       c.fillStyle = gb; c.fillRect(0, H - 40, W, 40);
-      text(c, b.bossName, W / 2, y - 4, 11, '#e8d8b8', 'center', FT);
+      text(c, G.T.bossName(b), W / 2, y - 4, 11, '#e8d8b8', 'center', FT);
       c.fillStyle = '#0c0406'; c.fillRect(x - 1, y - 1, w + 2, 6);
       c.fillStyle = '#e8c8b0'; c.fillRect(x, y, (w * b.hpTrail) / b.maxHp, 4);
       c.fillStyle = '#a01422'; c.fillRect(x, y, (w * Math.max(0, b.hp)) / b.maxHp, 4);
@@ -1282,7 +1291,10 @@
     }
     // ayuda inicial
     if (this.room && (this.room.id === 'capilla' || this.room.id === 'patio') && this.hintT != null && this.hintT < 60 && !this.isTouch) {
-      const lines = [
+      const lines = G.lang === 'en' ? [
+        '← →  Move     ↑ / SPACE  Jump     Z / J  Attack (+ ↑ or ↓ to strike up or down)     C / K  Dodge',
+        'X / L  Parry (right before the hit)     F  Drink myrrh     Q  Prayer     E  Pray     ESC  Pause',
+      ] : [
         '← →  Moverse     ↑ / ESPACIO  Saltar     Z / J  Atacar (+ ↑ o ↓ para golpear arriba o abajo)     C / K  Esquivar',
         'X / L  Parar (justo antes del golpe)     F  Beber mirra     Q  Plegaria     E  Rezar     ESC  Pausa',
       ];
@@ -1324,10 +1336,10 @@
     A.bigCross(c, W / 2, 64, 4.2, 'rgba(10,4,6,0.85)');
     A.bigCross(c, W / 2, 62, 4, '#d8aa48');
     A.bigCross(c, W / 2, 62, 3.2, '#f4d468');
-    text(c, 'Vlad III Drăculea  ·  Valaquia, 1462', W / 2, 18, 8, '#c8b088', 'center', F);
-    text(c, 'VOIVODA', W / 2, 142, 50, '#120406', 'center', FT, false);
-    text(c, 'VOIVODA', W / 2, 140, 50, '#e8dcc0', 'center', FT);
-    text(c, 'La Cruz y el Dragón', W / 2, 160, 14, '#c02a34', 'center', FT);
+    text(c, L('Vlad III Drăculea  ·  Valaquia, 1462', 'Vlad III Drăculea  ·  Wallachia, 1462'), W / 2, 18, 8, '#c8b088', 'center', F);
+    text(c, 'VLAD', W / 2, 144, 58, '#120406', 'center', FT, false);
+    text(c, 'VLAD', W / 2, 142, 58, '#e8dcc0', 'center', FT);
+    text(c, L('El Guerrero Ortodoxo', 'The Orthodox Warrior'), W / 2, 161, 15, '#c02a34', 'center', FT);
     ornament(c, W / 2, 168, 200, '#8a6a2a');
     const opts = this.titleOpts();
     opts.forEach((o, i) => {
@@ -1336,8 +1348,8 @@
       text(c, o.label, W / 2, y, 12, sel ? '#f4d468' : '#a89878', 'center', FT);
       if (sel) { A.bigCross(c, W / 2 - 60, y - 4, 0.8, '#f4d468'); A.bigCross(c, W / 2 + 60, y - 4, 0.8, '#f4d468'); }
     });
-    const hint = this.isTouch ? 'Toca SALTAR o ATACAR para elegir' : 'Flechas/WASD y ENTER o ESPACIO  ·  Mando compatible';
-    text(c, CREDIT, W / 2, H - 24, 9, '#d8b860', 'center', FT);
+    const hint = this.isTouch ? L('Toca SALTAR o ATACAR para elegir', 'Tap JUMP or ATTACK to select') : L('Flechas/WASD y ENTER o ESPACIO  ·  Mando compatible', 'Arrows/WASD and ENTER or SPACE  ·  Gamepad supported');
+    text(c, credit(), W / 2, H - 24, 9, '#d8b860', 'center', FT);
     text(c, hint, W / 2, H - 10, 6.5, '#7a6a58', 'center', F);
   };
   Gm.renderIntro = function () {
@@ -1350,7 +1362,8 @@
     c.globalAlpha = 0.35;
     A.bigCross(c, W / 2, 70, 3, '#a8822c');
     c.globalAlpha = a;
-    const line = INTRO[Math.min(this.introI, INTRO.length - 1)];
+    const IN = G.T.intro(INTRO);
+    const line = IN[Math.min(this.introI, IN.length - 1)];
     if (this.introI === 0) text(c, line, W / 2, 140, 22, '#e8d8b8', 'center', FT);
     else {
       const lines = wrap(c, line, 360, 12, F);
@@ -1359,7 +1372,7 @@
     c.globalAlpha = 0.5 + 0.3 * Math.sin(this.t * 3);
     text(c, '▼', W / 2, 230, 8, '#a8822c', 'center', F, false);
     c.globalAlpha = 1;
-    text(c, 'ESC para saltar', W - 10, H - 8, 6, '#5a4a3a', 'right', F, false);
+    text(c, L('ESC para saltar', 'ESC to skip'), W - 10, H - 8, 6, '#5a4a3a', 'right', F, false);
   };
   Gm.renderEnding = function () {
     const c = this.ctx;
@@ -1368,8 +1381,9 @@
     c.setTransform(S, 0, 0, S, 0, 0);
     const a = Math.min(1, this.endT / 1.5);
     c.globalAlpha = a;
-    if (this.endI < ENDING.length) {
-      const lines = wrap(c, ENDING[this.endI], 360, 12, F);
+    const EN_ = G.T.ending(ENDING);
+    if (this.endI < EN_.length) {
+      const lines = wrap(c, EN_[this.endI], 360, 12, F);
       lines.forEach((l, i) => text(c, l, W / 2, 130 + i * 17 - (lines.length - 1) * 8, 12, '#e0d0b0', 'center', F));
       A.bigCross(c, W / 2, 70, 3, '#a8822c');
     } else {
@@ -1377,11 +1391,11 @@
       c.drawImage(this.glowSprite('rgb(255,190,90)'), W / 2 - 60, 20, 120, 120);
       c.globalAlpha = a;
       A.bigCross(c, W / 2, 78, 5, '#f0cc5a');
-      text(c, 'FIN', W / 2, 150, 36, '#e8dcc0', 'center', FT);
-      text(c, 'Gracias por jugar a VOIVODA: La Cruz y el Dragón', W / 2, 172, 9, '#c8b088', 'center', F);
-      text(c, CREDIT, W / 2, 192, 12, '#f0cc5a', 'center', FT);
+      text(c, L('FIN', 'THE END'), W / 2, 150, 36, '#e8dcc0', 'center', FT);
+      text(c, L('Gracias por jugar a VLAD: El Guerrero Ortodoxo', 'Thank you for playing VLAD: The Orthodox Warrior'), W / 2, 172, 9, '#c8b088', 'center', F);
+      text(c, credit(), W / 2, 192, 12, '#f0cc5a', 'center', FT);
       const s = this.save, m = Math.floor(s.playTime / 60), sec = Math.floor(s.playTime % 60);
-      text(c, `Tiempo: ${m}:${String(sec).padStart(2, '0')}   ·   Caídas: ${s.deaths || 0}`, W / 2, 210, 8, '#8a7a60', 'center', F);
+      text(c, L('Tiempo', 'Time') + `: ${m}:${String(sec).padStart(2, '0')}   ·   ` + L('Caídas', 'Deaths') + `: ${s.deaths || 0}`, W / 2, 210, 8, '#8a7a60', 'center', F);
     }
     c.globalAlpha = 1;
   };
@@ -1389,13 +1403,26 @@
     c.fillStyle = 'rgba(0,0,0,0.6)';
     c.fillRect(0, 0, W, H);
     panel(c, 80, 8, 320, 256);
-    text(c, 'Pausa', W / 2, 30, 18, '#e8dcc0', 'center', FT);
+    text(c, L('Pausa', 'Paused'), W / 2, 30, 18, '#e8dcc0', 'center', FT);
     ornament(c, W / 2, 37, 160, '#8a6a2a');
     this.pauseOpts().forEach((o, i) => {
       const sel = i === this.menuIdx;
       text(c, (sel ? '›  ' : '') + o.label + (sel ? '  ‹' : ''), W / 2, 54 + i * 12, 9.5, sel ? '#f4d468' : '#a89878', 'center', F);
     });
-    const ctl = [
+    const ctl = G.lang === 'en' ? [
+      ['Move', '← → / A D', 'D-pad / stick'],
+      ['Jump (double with relic)', '↑ / SPACE', 'A'],
+      ['Attack (3-hit combo)', 'Z / J', 'X'],
+      ['Dodge (invulnerable)', 'C / K / SHIFT', 'B'],
+      ['Parry at the right instant', 'X / L', 'LB / RB'],
+      ['Drink myrrh (heal)', 'F', 'Y'],
+      ['Prayer: Stakes (50 fervor)', 'Q', 'LT / RT'],
+      ['Strike up / down (in the air)', '↑ / ↓ + attack', '↑ / ↓ + X'],
+      ['Charge (Lance of St. George)', 'attack while dodging', 'X while dodging'],
+      ['Wall jump (Medallion)', 'against wall + jump', 'same'],
+      ['Lightning of St. Ilie (50 fervor)', '↑ + Q', '↑ + LT'],
+      ['Pray / talk', 'E / W', '↑'],
+    ] : [
       ['Moverse', '← → / A D', 'Cruceta / stick'],
       ['Saltar (doble con reliquia)', '↑ / ESPACIO', 'A'],
       ['Atacar (combo de 3)', 'Z / J', 'X'],
@@ -1409,17 +1436,17 @@
       ['Rayo de San Ilie (50 fervor)', '↑ + Q', '↑ + LT'],
       ['Rezar / hablar', 'E / W', '↑'],
     ];
-    let y = 94;
-    text(c, 'Acción', 96, y, 6.5, '#8a7a60', 'left', F, false);
-    text(c, 'Teclado', 290, y, 6.5, '#8a7a60', 'center', F, false);
-    text(c, 'Mando', 360, y, 6.5, '#8a7a60', 'center', F, false);
+    let y = 104;
+    text(c, L('Acción', 'Action'), 96, y, 6.5, '#8a7a60', 'left', F, false);
+    text(c, L('Teclado', 'Keyboard'), 290, y, 6.5, '#8a7a60', 'center', F, false);
+    text(c, L('Mando', 'Gamepad'), 360, y, 6.5, '#8a7a60', 'center', F, false);
     for (const [a, k, pd] of ctl) {
-      y += 12;
+      y += 11.5;
       text(c, a, 96, y, 7, '#d8c8a0', 'left', F, false);
       text(c, k, 290, y, 7, '#f0dca8', 'center', F, false);
       text(c, pd, 360, y, 7, '#f0dca8', 'center', F, false);
     }
-    text(c, CREDIT, W / 2, 258, 7, '#a8822c', 'center', F, false);
+    text(c, credit(), W / 2, 258, 7, '#a8822c', 'center', F, false);
   };
   Gm.renderAltar = function (c) {
     const s = this.save;
@@ -1428,17 +1455,17 @@
     panel(c, 100, 40, 280, 180);
     text(c, 'Troiță', W / 2, 62, 18, '#f0cc5a', 'center', FT);
     ornament(c, W / 2, 69, 160, '#8a6a2a');
-    text(c, 'Has rezado. Tu vida y tu mirra se renuevan.', W / 2, 84, 8, '#d8c8a0', 'center', F, false);
-    text(c, 'Pero el enemigo ha reagrupado sus filas.', W / 2, 94, 7, '#9a8a70', 'center', F, false);
-    text(c, `Vida ${s.maxHp}   ·   Daño ${s.atk}   ·   Frascos ${s.flasksMax}   ·   Ducados ${s.ducats}`, W / 2, 112, 7.5, '#f0dca8', 'center', F, false);
+    text(c, L('Has rezado. Tu vida y tu mirra se renuevan.', 'You have prayed. Your health and myrrh are restored.'), W / 2, 84, 8, '#d8c8a0', 'center', F, false);
+    text(c, L('Pero el enemigo ha reagrupado sus filas.', 'But the enemy has regrouped its ranks.'), W / 2, 94, 7, '#9a8a70', 'center', F, false);
+    text(c, G.lang === 'en' ? `Health ${s.maxHp}   ·   Damage ${s.atk}   ·   Flasks ${s.flasksMax}   ·   Ducats ${s.ducats}` : `Vida ${s.maxHp}   ·   Daño ${s.atk}   ·   Frascos ${s.flasksMax}   ·   Ducados ${s.ducats}`, W / 2, 112, 7.5, '#f0dca8', 'center', F, false);
     this.altarOpts().forEach((o, i) => {
       const sel = i === this.menuIdx;
       const y = 136 + i * 18;
       if (sel) { c.fillStyle = 'rgba(160,120,40,0.15)'; c.fillRect(112, y - 10, 256, 14); }
       text(c, o.label, 120, y, 9, sel ? '#f4d468' : o.cost != null && !o.ok ? '#6a5a48' : '#c8b898', 'left', F, false);
-      if (o.cost != null) text(c, o.cost + ' ducados', 360, y, 8, o.ok ? '#f0d070' : '#8a3a30', 'right', F, false);
+      if (o.cost != null) text(c, o.cost + L(' ducados', ' ducats'), 360, y, 8, o.ok ? '#f0d070' : '#8a3a30', 'right', F, false);
     });
-    text(c, 'Las troițe también guardan tu avance.', W / 2, 208, 6.5, '#7a6a58', 'center', F, false);
+    text(c, L('Las troițe también guardan tu avance.', 'Troițe also save your progress.'), W / 2, 208, 6.5, '#7a6a58', 'center', F, false);
   };
   Gm.renderDialog = function (c) {
     const d = this.dialog;
@@ -1451,13 +1478,13 @@
     if (shown.length >= line.length && Math.floor(this.t * 3) % 2) text(c, '▼', W - 44, 254, 7, '#c9a24a', 'right', F, false);
   };
   Gm.renderItem = function (c) {
-    const it = G.ITEMS[this.itemShow.kind];
+    const it = G.T.item(this.itemShow.kind);
     const a = Math.min(1, this.itemShow.t / 0.4);
     c.globalAlpha = a;
     c.fillStyle = 'rgba(0,0,0,0.55)';
     c.fillRect(0, 0, W, H);
     panel(c, 90, 60, 300, 140);
-    text(c, 'Has obtenido', W / 2, 80, 8, '#9a8a70', 'center', F, false);
+    text(c, L('Has obtenido', 'You obtained'), W / 2, 80, 8, '#9a8a70', 'center', F, false);
     c.save();
     c.translate(W / 2, 104);
     c.scale(2.5, 2.5);
@@ -1477,18 +1504,18 @@
       c.globalAlpha = a * 0.5;
       c.drawImage(this.glowSprite('rgb(160,0,20)'), W / 2 - 120, 60, 240, 120);
       c.globalAlpha = a;
-      text(c, 'HAS CAÍDO', W / 2, 90, 40, '#a8101c', 'center', FT);
-      if (this.save.lost) text(c, `Tus ${this.save.lost.amount} ducados aguardan donde corrió tu sangre.`, W / 2, 110, 7.5, '#a89878', 'center', F, false);
-      const v = G.VERSES[this.lastVerse || 0];
+      text(c, L('HAS CAÍDO', 'YOU HAVE FALLEN'), W / 2, 90, G.lang === 'en' ? 34 : 40, '#a8101c', 'center', FT);
+      if (this.save.lost) text(c, L(`Tus ${this.save.lost.amount} ducados aguardan donde corrió tu sangre.`, `Your ${this.save.lost.amount} ducats await where your blood was spilled.`), W / 2, 110, 7.5, '#a89878', 'center', F, false);
+      const v = G.T.verses()[this.lastVerse || 0];
       if (v && k > 1.4) {
         c.globalAlpha = Math.min(1, (k - 1.4) / 1.2);
-        const lines = wrap(c, '«' + v[0] + '»', 330, 10.5, F);
+        const lines = wrap(c, G.L('«' + v[0] + '»', '“' + v[0] + '”'), 330, 10.5, F);
         const y0 = 150 - (lines.length - 1) * 7;
         lines.forEach((l, i) => text(c, l, W / 2, y0 + i * 14, 10.5, '#f0e2c0', 'center', F));
         text(c, v[1], W / 2, y0 + lines.length * 14 + 6, 9, '#d8aa48', 'center', FT);
         c.globalAlpha = a;
       }
-      if (k > 2.2 && Math.floor(this.t * 2) % 2) text(c, 'Pulsa para alzarte de nuevo', W / 2, 238, 8, '#d8c8a0', 'center', F, false);
+      if (k > 2.2 && Math.floor(this.t * 2) % 2) text(c, L('Pulsa para alzarte de nuevo', 'Press to rise again'), W / 2, 238, 8, '#d8c8a0', 'center', F, false);
       c.globalAlpha = 1;
     }
   };

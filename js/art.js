@@ -1,4 +1,4 @@
-/* VOIVODA — arte procedural: personajes, tiles, fondos, utilería */
+/* VLAD: THE ORTHODOX WARRIOR — arte procedural: personajes, tiles, fondos, utilería */
 'use strict';
 (function () {
   const G = window.G;

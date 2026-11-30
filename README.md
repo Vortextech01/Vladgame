@@ -1,4 +1,4 @@
-# VOIVODA — La Cruz y el Dragón
+# VLAD: The Orthodox Warrior · El Guerrero Ortodoxo
 
 **Creado por: Carlos Davila**
 
@@ -6,7 +6,7 @@ Metroidvania *souls-like* en 2D con estética oscura y gótica. Eres **Vlad III 
 
 ## Cómo jugar
 
-Abre `index.html` en el navegador. No hace falta instalar ni compilar nada. También puedes servir la carpeta:
+Abre `index.html` en el navegador. El juego está en **español e inglés**: el idioma se cambia desde el menú del título o desde la pausa (*Idioma / Language*). La primera vez se elige según el idioma del navegador. No hace falta instalar ni compilar nada. También puedes servir la carpeta:
 
 ```bash
 python3 -m http.server 8000   # y abre http://localhost:8000

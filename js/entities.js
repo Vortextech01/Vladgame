@@ -1,4 +1,4 @@
-/* VOIVODA — entidades: física, Vlad, enemigos otomanos, proyectiles, objetos */
+/* VLAD: THE ORTHODOX WARRIOR — entidades: física, Vlad, enemigos otomanos, proyectiles, objetos */
 'use strict';
 (function () {
   const G = window.G, A = G.Art, T = 16;
@@ -329,7 +329,7 @@
     }
     startHeal() {
       if (!this.onGround) return;
-      if (this.flasks <= 0) { G.Audio.sfx('nostam'); G.Game.toast('No te queda mirra.'); return; }
+      if (this.flasks <= 0) { G.Audio.sfx('nostam'); G.Game.toast(G.L('No te queda mirra.', 'You have no myrrh left.')); return; }
       if (this.hp >= this.maxHp) return;
       this.flasks--;
       this.state = 'heal'; this.st = 0; this.healed = false;
@@ -338,7 +338,7 @@
     startPrayer() {
       const ilie = G.Input.down.up && this.S.hasIlie;
       if (!ilie && !this.onGround) return;
-      if (this.fervor < 50) { G.Audio.sfx('nostam'); G.Game.toast('Fervor insuficiente para la plegaria.'); return; }
+      if (this.fervor < 50) { G.Audio.sfx('nostam'); G.Game.toast(G.L('Fervor insuficiente para la plegaria.', 'Not enough fervor for the prayer.')); return; }
       this.fervor -= 50;
       this.state = 'prayer'; this.st = 0; this.prayed = false; this.inv = 0.55; this.prayKind = ilie ? 'ilie' : 'stakes';
       G.Audio.sfx('prayer');

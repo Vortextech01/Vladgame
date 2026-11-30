@@ -1,4 +1,4 @@
-/* VOIVODA — motor básico: utilidades, entrada y audio sintetizado */
+/* VLAD: THE ORTHODOX WARRIOR — motor básico: utilidades, entrada y audio sintetizado */
 'use strict';
 (function () {
   const G = (window.G = window.G || {});

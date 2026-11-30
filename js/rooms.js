@@ -1,4 +1,4 @@
-/* VOIVODA — el mapa: salas interconectadas estilo metroidvania
+/* VLAD: THE ORTHODOX WARRIOR — el mapa: salas interconectadas estilo metroidvania
    Leyenda: # sólido · = plataforma · ^ estacas · D puerta · C troiță (guardado) · T antorcha
    N personaje · j jenízaro · a arquero · l lancero · G Agha · Z Hamza Bey
    R reliquia (doble salto) · F frasco · V vida · $ bolsa de ducados · 0-9 puntos de entrada */
