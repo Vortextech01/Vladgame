@@ -182,6 +182,7 @@
           default:
             if (CODES[ch]) room.spawns.push({ type: CODES[ch], x: px, y: py, id: id + ':' + x + ',' + y });
             else if (ch >= '0' && ch <= '9') room.markers[ch] = { x: px, y: py };
+            else if (this.extraChar) t = this.extraChar(room, ch, x, y, px, py) || 0;
         }
         room.tiles[y * def.w + x] = t;
       }
@@ -206,6 +207,7 @@
       const b = BOSSES[sp.type];
       if (b && b.drop && this.save[b.flag] && !this.save.items[b.drop]) this.pickups.push(new G.Pickup(b.drop, sp.x, sp.y - 14, { id: b.drop }));
     }
+    if (this.onRoomLoaded) this.onRoomLoaded(room);
     const L = this.save.lost;
     if (L && L.room === id) this.pickups.push(new G.Pickup('lost', L.x, L.y, { value: L.amount }));
     const p = this.player;
@@ -229,6 +231,7 @@
       if (this.killed.has(s.id)) continue;
       if (BOSSES[s.type] && this.save[BOSSES[s.type].flag]) continue;
       const e = new G.Enemy(s.type, s.x, s.y, s.id);
+      if (this.onSpawn) this.onSpawn(e, s);
       e.face = s.x > this.player.x ? -1 : 1;
       this.enemies.push(e);
     }
@@ -640,6 +643,7 @@
         }
         return;
       case 'ending': return this.updateEnding(dt);
+      default: if (this.modeUpdate) this.modeUpdate(this.state, dt);
     }
   };
   Gm.updateTitle = function (dt) {
@@ -857,7 +861,8 @@
       m.t += dt;
       if (m.t >= m.delay && !m.fired) {
         m.fired = true;
-        if (m.cannon) this.projs.push(new G.Proj({ type: 'ball', x: m.x, y: this.cam.y - 10, vx: 0, vy: 520, dmg: 26, w: 10, h: 10, parryable: false, life: 3 }));
+        if (m.spawn) m.spawn(m);
+        else if (m.cannon) this.projs.push(new G.Proj({ type: 'ball', x: m.x, y: this.cam.y - 10, vx: 0, vy: 520, dmg: 26, w: 10, h: 10, parryable: false, life: 3 }));
         else this.projs.push(new G.Proj({ type: 'arrow', x: m.x, y: this.cam.y - 10, vx: 0, vy: 430, dmg: 16, w: 4, h: 10, parryable: false, rain: true, life: 3 }));
       }
     }
@@ -866,6 +871,7 @@
     this.fx = this.fx.filter((f) => f.t < f.dur);
     this.updateParts(dt);
     this.ambient(dt);
+    if (this.arcadeUpdate) this.arcadeUpdate(dt);
     if (this.shake > 0) this.shake = Math.max(0, this.shake - dt * 18);
     if (this.room.npc) { this.room.npc.t += dt; this.room.npc.face = p.x < this.room.npc.x ? -1 : 1; }
   };
@@ -922,6 +928,7 @@
     if (this.state === 'title') return this.renderTitle();
     if (this.state === 'intro') return this.renderIntro();
     if (this.state === 'ending') return this.renderEnding();
+    if (this.modeRender && this.modeRender(this.state)) return;
     this.renderWorld();
     c.drawImage(this.buf, 0, 0, W * S, H * S);
     c.setTransform(S, 0, 0, S, 0, 0);
@@ -931,6 +938,7 @@
     if (this.state === 'dialog') this.renderDialog(c);
     if (this.state === 'item') this.renderItem(c);
     if (this.state === 'dead') this.renderDead(c);
+    if (this.modeOverlay) this.modeOverlay(c, this.state);
     if (this.trans) {
       const tr = this.trans;
       c.fillStyle = `rgba(0,0,0,${tr.phase === 'out' ? Math.min(1, tr.t / tr.dur) : Math.max(0, 1 - tr.t / tr.dur)})`;
@@ -993,6 +1001,7 @@
         else if (t === DOOR) c.drawImage(ts.door, px, py);
         else if (t === GATE) c.drawImage(ts.gate, px, py);
         else if (t === CRACK) c.drawImage(ts.crack, px, py);
+        else if (this.drawTile) this.drawTile(c, t, px, py, x, y, ts);
       }
     }
     // garras del Dragón: marcan los muros que se pueden escalar
@@ -1008,6 +1017,7 @@
     const t = this.t;
     for (const tc of room.torches) A.torch(c, tc.x, tc.y, t, th);
     if (room.altar) A.altar(c, room.altar.x, room.altar.y, this.save.altar.room === room.id, t);
+    if (this.arcadeRender) this.arcadeRender(c);
     if (room.npc) {
       const n = room.npc;
       const pose = { t: n.t, arm: n.spec === 'priest' ? -0.2 : 1.3, arm2: 1.3, wAng: 0, bob: Math.sin(n.t * 1.5) > 0.7 ? 1 : 0 };
@@ -1106,7 +1116,7 @@
     }
     c.restore();
     // iluminación
-    this.renderLights(c, sx, sy, P.amb);
+    this.renderLights(c, sx, sy, room.def.amb != null ? room.def.amb : P.amb);
     c.drawImage(this.vignette, 0, 0);
     if (this.flashT > 0) { c.fillStyle = `rgba(255,245,220,${this.flashT * 3})`; c.fillRect(0, 0, W, H); }
     if (this.redFlash > 0) { c.fillStyle = `rgba(160,0,10,${this.redFlash * 0.9})`; c.fillRect(0, 0, W, H); }
@@ -1134,6 +1144,7 @@
     for (const e of this.enemies) if (e.glint > 0 && e.glintCol !== '#ffffff') lights.push({ x: e.x, y: e.y - e.h * 0.6, r: 40, col: 'rgba(255,30,30,0.35)' });
     if (room.npc) lights.push({ x: room.npc.x, y: room.npc.y - 20, r: 36 });
     if (room.def.claws && this.save.hasWall) for (const [tx, ty, side] of room.def.claws) lights.push({ x: side > 0 ? (tx + 1) * T - 4 : tx * T + 4, y: ty * T + 8, r: 22, col: 'rgba(90,220,120,0.22)' });
+    if (this.extraLights) this.extraLights(lights);
     lc.globalCompositeOperation = 'source-over';
     lc.clearRect(0, 0, W, H);
     lc.fillStyle = `rgba(4,2,8,${amb})`;
@@ -1242,17 +1253,20 @@
       c.fillStyle = i < p.flasks ? '#b01828' : '#1a1418'; c.fillRect(fx + 1, fy + 2, 3, 4);
       if (i < p.flasks) { c.fillStyle = '#ff8090'; c.fillRect(fx + 1, fy + 2, 1, 1); }
     }
-    // ducados
-    text(c, String(s.ducats), W - 14, 15, 10, '#f0d070', 'right', F);
-    c.fillStyle = '#f0c850'; c.beginPath(); c.arc(W - 9, 11.5, 3, 0, 6.283); c.fill();
-    c.fillStyle = '#a07a20'; c.fillRect(W - 9.5, 10, 1, 3);
-    text(c, L('ducados', 'ducats'), W - 14, 23, 6, '#a08a60', 'right', F);
-    let ix = W - 12;
-    if (s.hasKey && !s.doorOpen) { c.save(); c.translate(ix, 32); A.item(c, 'key', 0, 0, 0); c.restore(); ix -= 14; }
-    for (const [has, kind] of [[s.hasDouble, 'relic'], [s.hasLunge, 'lunge'], [s.hasWall, 'medal'], [s.hasIlie, 'ilie']]) {
-      if (!has) continue;
-      c.save(); c.translate(ix, 34); A.item(c, kind, 0, 0, 0); c.restore();
-      ix -= 14;
+    if (this.arcadeHUD) this.arcadeHUD(c);
+    else {
+      // ducados
+      text(c, String(s.ducats), W - 14, 15, 10, '#f0d070', 'right', F);
+      c.fillStyle = '#f0c850'; c.beginPath(); c.arc(W - 9, 11.5, 3, 0, 6.283); c.fill();
+      c.fillStyle = '#a07a20'; c.fillRect(W - 9.5, 10, 1, 3);
+      text(c, L('ducados', 'ducats'), W - 14, 23, 6, '#a08a60', 'right', F);
+      let ix = W - 12;
+      if (s.hasKey && !s.doorOpen) { c.save(); c.translate(ix, 32); A.item(c, 'key', 0, 0, 0); c.restore(); ix -= 14; }
+      for (const [has, kind] of [[s.hasDouble, 'relic'], [s.hasLunge, 'lunge'], [s.hasWall, 'medal'], [s.hasIlie, 'ilie']]) {
+        if (!has) continue;
+        c.save(); c.translate(ix, 34); A.item(c, kind, 0, 0, 0); c.restore();
+        ix -= 14;
+      }
     }
     // jefe
     const b = this.boss;

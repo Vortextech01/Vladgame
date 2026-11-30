@@ -1,3 +1,45 @@
+# LA ESCALERA DIVINA · THE DIVINE LADDER
+
+**Creado por: Carlos Davila** · Rama `claude/divine-ladder`
+
+Juego arcade de plataformas extremas (estilo *Path of Pain*) construido sobre el motor de *VLAD: The Orthodox Warrior*. Sube los **ocho peldaños** de la Escalera de la Divina Ascensión (el icono de San Juan Clímaco) y vence a las **ocho pasiones** de la tradición ortodoxa (los *logismoi* de Evagrio Póntico y San Juan Casiano), en el orden en que se suben: **gula, lujuria, avaricia, ira, tristeza, acedia, vanagloria y soberbia**.
+
+- **Una sola vida.** Si caes, la ascensión empieza de nuevo desde el primer peldaño. Las espinas dañan y te devuelven atrás.
+- **Cada peldaño** es una sección de plataformas muy difícil y termina en el jefe de una pasión.
+- **Cada pasión vencida** te da su virtud contraria como arma: Templanza, Castidad, Desprendimiento, Mansedumbre, Alegría, Vigilancia, Modestia y Humildad. Las virtudes se guardan entre partidas y eliges una antes de cada peldaño.
+- **Mecánicas nuevas:**
+  - Lámparas doradas que paras para rebotar.
+  - Golpe hacia abajo para rebotar en lámparas, diablillos y espinas.
+  - Plataformas que se derrumban, muros lisos que no se pueden escalar y gárgolas que escupen fuego (puedes parar sus bolas de fuego).
+  - Diablillos voladores.
+- **Cronómetro y récords** por personaje.
+
+## Guerreros
+| Personaje | Estilo | Plegaria (Q) |
+|---|---|---|
+| Vlad III Drăculea | Equilibrado | Estacas del Voivoda |
+| Balduino IV, el Rey Leproso | Menos vida, más fuerza, parada más amplia | La Vera Cruz: onda sagrada que daña y cura |
+| Constantino el Grande | Mucha vida, algo más lento | El Lábaro: escudo de invulnerabilidad |
+| San Jorge | Rápido, con lanza larga | Carga de lanzas contra el dragón |
+| **Arcángel Miguel** (se desbloquea al vencer a la Soberbia) | Triple salto, espada de fuego | «¿Quién como Dios?»: rayos y fuego |
+
+## Jefes
+| Pasión | Lo que hace |
+|---|---|
+| Gula | Te atrae hacia su boca y escupe bilis |
+| Lujuria | Se teletransporta y lanza besos que invierten tus controles |
+| Avaricia | Bloquea de frente con su escudo de oro y hace llover monedas explosivas |
+| Ira | Se vuelve más rápida cuanto más la hieres |
+| Tristeza | Flota, llora una lluvia de lágrimas y te ralentiza |
+| Acedia | Duerme, despierta de golpe, invoca diablillos y crea zonas lentas |
+| Vanagloria | Crea copias ilusorias de sí misma |
+| Soberbia | El Dragón Caído: tres fases que combinan todo lo anterior |
+
+## Cómo se juega
+Abre `index.html` en el navegador. Los controles son los mismos que en Vlad. Sirve con teclado, mando o pantalla táctil. El juego está en español e inglés.
+
+---
+
 # VLAD: The Orthodox Warrior · El Guerrero Ortodoxo
 
 **Creado por: Carlos Davila**

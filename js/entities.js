@@ -2,9 +2,9 @@
 'use strict';
 (function () {
   const G = window.G, A = G.Art, T = 16;
-  const SOLID = 1, PLAT = 2, SPIKE = 3, DOOR = 4, GATE = 5, CRACK = 6, WATER = 7;
-  G.TL = { SOLID, PLAT, SPIKE, DOOR, GATE, CRACK, WATER };
-  const isSolid = (t) => t === SOLID || t === DOOR || t === GATE || t === CRACK;
+  const SOLID = 1, PLAT = 2, SPIKE = 3, DOOR = 4, GATE = 5, CRACK = 6, WATER = 7, SMOOTH = 8, THORN = 9, CRUMBLE = 10, FALLEN = 11;
+  G.TL = { SOLID, PLAT, SPIKE, DOOR, GATE, CRACK, WATER, SMOOTH, THORN, CRUMBLE, FALLEN };
+  const isSolid = (t) => t === SOLID || t === DOOR || t === GATE || t === CRACK || t === SMOOTH || t === CRUMBLE;
   G.isSolid = isSolid;
 
   G.tileAt = function (room, tx, ty, enemy) {
@@ -80,6 +80,7 @@
         queued: false, inv: 0, coyote: 0, jbuf: 0, usedDouble: false, airDashed: false, dashCd: 0, stamDelay: 0, walkT: 0, t: 0,
         hp: 100, stam: 100, fervor: 0, flasks: 2, dropT: 0, hpTrail: 100, stepT: 0, lastSafe: { x: 0, y: 0 }, atkDef: null,
         hitList: [], healed: false, prayed: false, ghostT: 0, slashed: false,
+        mods: {}, spec: 'vlad', airJumps: 0, charmT: 0, blade: null,
       });
     }
     get S() { return G.Game.save; }
@@ -89,7 +90,11 @@
       this.hp = this.maxHp; this.hpTrail = this.hp; this.flasks = this.S.flasksMax; this.stam = 100;
       this.state = 'normal'; this.vx = this.vy = 0; this.inv = 0;
     }
+    spd() { return (this.mods.speed || 1) * (G.Game.slowAt ? G.Game.slowAt(this) : 1); }
+    maxAir() { return (this.S.hasDouble ? 1 : 0) + (this.mods.extraJumps || 0); }
+    refreshAir() { this.usedDouble = false; this.airDashed = false; this.airJumps = this.maxAir(); }
     useStam(n) {
+      n *= this.mods.stam || 1;
       if (this.stam <= 1) { G.Audio.sfx('nostam'); G.Game.stamFlash = 0.4; return false; }
       this.stam = Math.max(0, this.stam - n);
       this.stamDelay = 0.6;
@@ -97,8 +102,9 @@
     }
     update(dt) {
       const I = G.Input.down, P = G.Input.pressed, Gm = G.Game;
-      this.t += dt; this.st += dt;
+      this.t += dt; this.st += dt * (this.state === 'attack' ? this.mods.atkSpeed || 1 : 1);
       if (this.inv > 0) this.inv -= dt;
+      if (this.charmT > 0) this.charmT -= dt;
       if (this.dashCd > 0) this.dashCd -= dt;
       if (this.dropT > 0) this.dropT -= dt;
       if (this.stamDelay > 0) this.stamDelay -= dt; else this.stam = Math.min(100, this.stam + 55 * dt);
@@ -110,8 +116,10 @@
         else { this.upT -= dt; if (this.upT <= 0) this.jbuf = 0.1; }
       }
       if (this.wallLock > 0) this.wallLock -= dt;
-      if (this.onGround) { this.coyote = 0.09; this.usedDouble = false; this.airDashed = false; } else if (this.coyote > 0) this.coyote -= dt;
-      const mx = (I.right ? 1 : 0) - (I.left ? 1 : 0);
+      if (this.onGround) { this.coyote = 0.09; this.refreshAir(); } else if (this.coyote > 0) this.coyote -= dt;
+      let mx = (I.right ? 1 : 0) - (I.left ? 1 : 0);
+      if (this.charmT > 0) mx = -mx;
+      const SP = PC.speed * this.spd();
       let grav = PC.grav;
       switch (this.state) {
         case 'normal': {
@@ -120,7 +128,7 @@
           if (this.S.hasWall && !this.onGround) { if (this.touchWall(1)) wallDir = 1; else if (this.touchWall(-1)) wallDir = -1; }
           this.wallSlide = wallDir && mx === wallDir && this.vy > 0 ? wallDir : 0;
           if (!(this.wallLock > 0)) {
-            this.vx = G.approach(this.vx, mx * PC.speed, acc * dt);
+            this.vx = G.approach(this.vx, mx * SP, acc * dt);
             if (mx) this.face = mx;
           }
           if (this.jbuf > 0 && I.down && this.onPlat) {
@@ -130,10 +138,10 @@
             G.Audio.sfx('jump'); Gm.dust(this.x, this.y, 4);
           } else if (this.jbuf > 0 && wallDir) {
             this.vy = -PC.jump * 0.97; this.vx = -wallDir * PC.speed * 1.55; this.face = -wallDir;
-            this.wallLock = 0.17; this.jbuf = 0; this.usedDouble = false; this.airDashed = false;
+            this.wallLock = 0.17; this.jbuf = 0; this.refreshAir();
             G.Audio.sfx('jump'); Gm.dust(this.x + wallDir * 5, this.y - 10, 4);
-          } else if (this.jbuf > 0 && !this.onGround && this.S.hasDouble && !this.usedDouble) {
-            this.vy = -PC.jump2; this.usedDouble = true; this.jbuf = 0;
+          } else if (this.jbuf > 0 && !this.onGround && this.airJumps > 0) {
+            this.vy = -PC.jump2; this.usedDouble = true; this.airJumps--; this.jbuf = 0;
             G.Audio.sfx('djump'); Gm.feathers(this.x, this.y - 8);
           }
           if (P.attack) this.startAttack();
@@ -153,7 +161,7 @@
         case 'attack': {
           const d = this.atkDef;
           if (this.onGround) this.vx = G.approach(this.vx, 0, 700 * dt);
-          else this.vx = G.approach(this.vx, mx * PC.speed, PC.accA * dt);
+          else this.vx = G.approach(this.vx, mx * SP, PC.accA * dt);
           if (this.st >= d.a0 && !this.slashed) { this.slashed = true; Gm.slash(this, d); G.Audio.sfx(d.big ? 'swing2' : 'swing'); }
           if (this.st >= d.a0 && this.st < d.a1) this.attackHit(d);
           if (P.attack && this.st > d.a0 * 0.5) this.queued = true;
@@ -175,7 +183,7 @@
           this.ghostT -= dt;
           if (this.ghostT <= 0) { this.ghostT = 0.035; Gm.ghost(this); }
           if (P.attack && this.S.hasLunge && this.st > 0.02) { this.startLunge(); break; }
-          if (this.st >= PC.dashT) { this.state = 'normal'; this.vx = this.face * PC.speed * 0.8; }
+          if (this.st >= PC.dashT) { this.state = 'normal'; this.vx = this.face * SP * 0.8; }
           break;
         }
         case 'lunge': {
@@ -209,8 +217,8 @@
           break;
         case 'prayer':
           this.vx = 0;
-          if (this.prayKind === 'ilie') { grav = 0; this.vy = 0; }
-          if (!this.prayed && this.st >= 0.32) { this.prayed = true; if (this.prayKind === 'ilie') Gm.castIlie(this); else Gm.castStakes(this); }
+          if (this.prayKind !== 'stakes') { grav = 0; this.vy = 0; }
+          if (!this.prayed && this.st >= 0.32) { this.prayed = true; if (this.prayKind === 'ilie') Gm.castIlie(this); else if (this.prayKind === 'stakes') Gm.castStakes(this); else Gm.castSpecial(this.prayKind, this); }
           if (this.st >= 0.85) this.state = 'normal';
           break;
         case 'hurt':
@@ -247,12 +255,17 @@
         const t = G.tileAt(room, tx, ty, true);
         if ((t === SPIKE || t === WATER) && this.y - 2 > ty * T + 7) return true;
       }
+      // espinas: dañan desde cualquier lado
+      const x0 = Math.floor((this.x - this.w / 2 + 2) / T), x1 = Math.floor((this.x + this.w / 2 - 2) / T);
+      const y0 = Math.floor((this.y - this.h + 3) / T), y1 = Math.floor((this.y - 3) / T);
+      for (let yy = y0; yy <= y1; yy++) for (let xx = x0; xx <= x1; xx++) if (G.tileAt(room, xx, yy, true) === THORN) return true;
       return false;
     }
     touchWall(d) {
       const room = G.Game.room;
       const tx = Math.floor((this.x + d * (this.w / 2 + 2)) / T);
-      return isSolid(G.tileAt(room, tx, Math.floor((this.y - 8) / T), false)) || isSolid(G.tileAt(room, tx, Math.floor((this.y - this.h + 4) / T), false));
+      const ok = (t) => isSolid(t) && t !== SMOOTH;
+      return ok(G.tileAt(room, tx, Math.floor((this.y - 8) / T), false)) || ok(G.tileAt(room, tx, Math.floor((this.y - this.h + 4) / T), false));
     }
     startAttack() {
       const I = G.Input.down;
@@ -271,25 +284,29 @@
     }
     attackHit(d) {
       const Gm = G.Game;
-      const box = d.box ? d.box(this) : { x: this.face > 0 ? this.x - 4 : this.x + 4 - d.w, y: this.y - 36, w: d.w, h: 38 };
+      const RCH = this.mods.reach || 1;
+      const box = d.box ? d.box(this) : { x: this.face > 0 ? this.x - 4 : this.x + 4 - d.w * RCH, y: this.y - 36, w: d.w * RCH, h: 38 };
+      if (d.box && RCH !== 1) { box.x -= (box.w * (RCH - 1)) / 2; box.w *= RCH; box.y -= (box.h * (RCH - 1)) / 2; box.h *= RCH; }
       let hit = false;
       for (const e of Gm.enemies) {
         if (e.dead || this.hitList.includes(e)) continue;
         if (G.overlap(box, e.box())) {
           this.hitList.push(e);
-          const dmg = this.S.atk * d.mul;
-          const r = e.takeHit(dmg, d.dir === 'up' || d.dir === 'down' ? e.x - e.face * 4 : this.x, {});
+          const dmg = this.S.atk * d.mul * (this.mods.dmg || 1);
+          const r = e.takeHit(dmg, d.dir === 'up' || d.dir === 'down' ? e.x - e.face * 4 : this.x, { riposte: this.mods.riposte });
           Gm.onPlayerHit(e, r, d);
           if (r !== 'none') hit = true;
+          if (r !== 'none' && r !== 'blocked' && this.mods.lifesteal) this.hp = Math.min(this.maxHp, this.hp + this.mods.lifesteal);
         }
       }
+      if (d.pogo && !this.pogoed && Gm.orbHit && Gm.orbHit(box)) hit = true;
       if (d.pogo && !this.pogoed) {
         const room = Gm.room, ty = Math.floor((box.y + box.h) / T);
         for (const xx of [box.x + 6, this.x, box.x + box.w - 6]) {
           const t = G.tileAt(room, Math.floor(xx / T), ty, true);
           if (t === SPIKE) { hit = true; Gm.spark(xx, ty * T, '#ffe8a0', 6); G.Audio.sfx('block'); break; }
         }
-        if (hit) { this.pogoed = true; this.vy = -300; this.usedDouble = false; this.airDashed = false; }
+        if (hit) { this.pogoed = true; this.vy = -300; this.refreshAir(); }
       }
     }
     startLunge() {
@@ -323,6 +340,7 @@
       G.Game.dust(this.x, this.y, 3);
     }
     startParry() {
+      if (G.Game.orbParry && G.Game.orbParry(this)) return;
       if (!this.useStam(10)) return;
       this.state = 'parry'; this.st = 0;
       G.Audio.sfx('swing');
@@ -337,17 +355,18 @@
     }
     startPrayer() {
       const ilie = G.Input.down.up && this.S.hasIlie;
-      if (!ilie && !this.onGround) return;
+      const kind = ilie ? 'ilie' : this.mods.prayer || 'stakes';
+      if (kind === 'stakes' && !this.onGround) return;
       if (this.fervor < 50) { G.Audio.sfx('nostam'); G.Game.toast(G.L('Fervor insuficiente para la plegaria.', 'Not enough fervor for the prayer.')); return; }
       this.fervor -= 50;
-      this.state = 'prayer'; this.st = 0; this.prayed = false; this.inv = 0.55; this.prayKind = ilie ? 'ilie' : 'stakes';
+      this.state = 'prayer'; this.st = 0; this.prayed = false; this.inv = 0.55; this.prayKind = kind;
       G.Audio.sfx('prayer');
     }
     receiveAttack(atk) {
       const Gm = G.Game;
       if (this.state === 'dead') return 'none';
       const dir = Math.sign(atk.x - this.x) || this.face;
-      if (this.state === 'parry' && this.st < 0.24 && atk.parryable && dir === this.face) {
+      if (this.state === 'parry' && this.st < (this.mods.parryWin || 0.24) && atk.parryable && dir === this.face) {
         this.state = 'parryOk'; this.st = 0; this.inv = 0.45;
         Gm.onParry(this, atk);
         return 'parried';
@@ -422,7 +441,7 @@
           p.arm = -1.75; p.flask = true; p.arm2 = 1.3;
           break;
         case 'prayer':
-          if (this.prayKind === 'ilie') { p.arm = -1.6; p.wAng = -1.57; p.arm2 = -1.2; p.glint = true; break; }
+          if (this.prayKind !== 'stakes') { p.arm = -1.6; p.wAng = -1.57; p.arm2 = -1.2; p.glint = true; break; }
           p.crouch = 5; p.legs = [[-5, 0], [3, -1]]; p.arm = 1.0; p.wAng = 1.57; p.arm2 = 0.9; p.lean = 1;
           break;
         case 'hurt':
@@ -437,13 +456,14 @@
     draw(c) {
       const p = this.pose();
       if (this.state === 'dead') {
-        A.drawEntity(c, A.SPECS.vlad, this.x, this.y - 1, this.face, p, { rot: -this.face * Math.min(1, this.st * 2.5) * 1.5 });
+        A.drawEntity(c, A.SPECS[this.spec], this.x, this.y - 1, this.face, p, { rot: -this.face * Math.min(1, this.st * 2.5) * 1.5 });
         return;
       }
       let alpha = 1;
       if (this.inv > 0 && this.state === 'hurt' && Math.floor(this.t * 20) % 2 === 0) alpha = 0.5;
       else if (this.inv > 0 && this.state === 'normal' && Math.floor(this.t * 16) % 2 === 0) alpha = 0.6;
-      A.drawEntity(c, A.SPECS.vlad, this.x, this.y, this.face, p, { alpha });
+      if (this.blade) p.blade = this.blade;
+      A.drawEntity(c, A.SPECS[this.spec], this.x, this.y, this.face, p, { alpha });
     }
   }
   G.Player = Player;
@@ -528,7 +548,7 @@
         return 'blocked';
       }
       let res = 'hit';
-      if (this.state === 'stagger') { dmg *= 3; res = 'riposte'; }
+      if (this.state === 'stagger') { dmg *= opt.riposte || 3; res = 'riposte'; }
       this.hp -= dmg;
       this.flash = 0.12;
       if (this.state === 'patrol') this.setState('chase');
@@ -595,6 +615,7 @@
       return p;
     }
     draw(c) {
+      if (this.customDraw) return this.customDraw(c);
       const spec = A.SPECS[this.spec];
       const p = this.pose();
       const sc = this.scale || 1;
@@ -619,6 +640,7 @@
     }
   }
   G.Enemy = Enemy;
+  G.ETYPES = ETYPES;
 
   // Comportamiento común de los jefes con arena: presentación, rugido y cambios de fase
   function bossCommon() {
@@ -636,7 +658,7 @@
       if (this.st >= (this.state === 'phase' ? 1.4 : 1.2)) { this.cd = 0.4; this.setState('chase'); }
       return true;
     }
-    const th = PHASES[this.type];
+    const th = this.phases || PHASES[this.type];
     if (th && this.state === 'chase' && this.phase <= th.length && this.hp < this.maxHp * th[this.phase - 1]) {
       this.phase++; this.setState('phase'); return true;
     }
@@ -1254,7 +1276,9 @@
       this.y += this.vy * dt;
       const room = Gm.room;
       const t = G.tileAt(room, Math.floor(this.x / T), Math.floor(this.y / T), true);
-      if (this.type === 'ball') {
+      if (this.type === 'orbp') {
+        if (isSolid(t)) { this.life = 0; Gm.spark(this.x, this.y, this.col || '#ff9a3a', 5); return; }
+      } else if (this.type === 'ball') {
         if ((isSolid(t) || t === PLAT) && this.vy > 0) { this.life = 0; Gm.explode(this.x, Math.floor(this.y / T) * T, 30, this.dmg); return; }
       } else if (this.type === 'roll') {
         const ahead = G.tileAt(room, Math.floor((this.x + Math.sign(this.vx) * 8) / T), Math.floor((this.y - 2) / T), true);
@@ -1277,7 +1301,7 @@
           const r = p.receiveAttack({ dmg: this.dmg, x: this.x - Math.sign(this.vx || 1) * 6, parryable: this.parryable, proj: this });
           if (r === 'parried') { this.owner = 'player'; this.vx = -this.vx * 1.3; this.vy = 0; this.parryable = false; }
           else if (this.type === 'ball' || this.type === 'roll') { this.life = 0; Gm.explode(this.x, this.y + 6, 30, this.dmg); }
-          else if (r === 'hit' && this.type !== 'wave') this.life = 0;
+          else if (r === 'hit' && this.type !== 'wave') { this.life = 0; if (this.onHit) this.onHit(p); }
         }
       } else {
         for (const e of Gm.enemies) {
@@ -1292,6 +1316,12 @@
     }
     draw(c) {
       const R = A.R;
+      if (this.type === 'orbp') {
+        const r = this.r || 3, col = this.owner === 'player' ? '#f0d070' : this.col || '#ff9a3a';
+        for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(c, this.x - w, this.y + dy, w * 2 + 1, 1, col); }
+        R(c, this.x - 1, this.y - 1, 2, 2, '#ffffff');
+        return;
+      }
       if (this.type === 'bullet') {
         R(c, this.x - 3, this.y - 1, 6, 2, '#ffe8a0');
         R(c, this.x - Math.sign(this.vx) * 6, this.y - 1, 3, 2, 'rgba(255,200,120,0.5)');
@@ -1299,7 +1329,7 @@
       }
       if (this.type === 'ball' || this.type === 'roll') {
         const r = this.type === 'roll' ? 8 : 5;
-        for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(c, this.x - w, this.y + dy, w * 2, 1, '#1a1a1e'); }
+        for (let dy = -r; dy <= r; dy++) { const w = Math.round(Math.sqrt(r * r - dy * dy)); R(c, this.x - w, this.y + dy, w * 2, 1, this.col || '#1a1a1e'); }
         R(c, this.x - r * 0.5, this.y - r * 0.6, 2, 2, '#5a5a66');
         if (this.type === 'roll') { const a = this.rot || 0; R(c, this.x + Math.cos(a) * 5, this.y + Math.sin(a) * 5, 2, 2, '#3a3a44'); }
         else { R(c, this.x - 1, this.y - r - 3, 2, 3, '#ff9a3a'); }
@@ -1332,6 +1362,12 @@
     }
   }
   G.Proj = Proj;
+  G.AI = AI;
+  G.POSE = POSE;
+  G.bossCommon = bossCommon;
+  G.bossPose = bossPose;
+  G.comboStep = comboStep;
+  G.bodyBox = bodyBox;
 
   // ---------- Objetos recogibles ----------
   class Pickup {
