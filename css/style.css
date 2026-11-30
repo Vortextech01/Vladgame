@@ -1,19 +1,19 @@
 :root {
   --bg: #050204;
   --ink: #e8dcc0;
-  --gold: #c9a24a;
-  --btn: rgba(20, 8, 10, 0.55);
-  --btn-on: rgba(160, 30, 40, 0.65);
+  --gold: rgba(201, 162, 74, 0.55);
+  --btn: rgba(20, 8, 10, 0.35);
+  --btn-on: rgba(170, 30, 40, 0.6);
+  color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) { --bg: #050204; --ink: #e8dcc0; }
-}
-:root[data-theme="dark"] { --bg: #050204; --ink: #e8dcc0; }
 * { box-sizing: border-box; }
 html, body {
   margin: 0; height: 100%; overflow: hidden;
+  position: fixed; inset: 0;
   background: var(--bg); color: var(--ink);
-  touch-action: none; -webkit-user-select: none; user-select: none;
+  touch-action: none; overscroll-behavior: none;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
 }
 #wrap {
@@ -22,32 +22,60 @@ html, body {
 }
 #game {
   width: min(100vw, calc(100vh * 16 / 9));
+  width: min(100vw, calc(100dvh * 16 / 9));
   height: auto; aspect-ratio: 16 / 9;
   image-rendering: pixelated; image-rendering: crisp-edges;
   background: #000;
   box-shadow: 0 0 60px rgba(120, 10, 20, 0.25);
 }
+
+/* ---------- Controles táctiles ---------- */
 #touch { display: none; position: fixed; inset: 0; pointer-events: none; }
 #touch .b {
   pointer-events: auto; position: absolute;
   font: 600 13px "EB Garamond", Georgia, serif; color: var(--ink);
-  background: var(--btn); border: 1px solid rgba(201, 162, 74, 0.55);
-  border-radius: 50%; width: 56px; height: 56px; padding: 0;
+  background: var(--btn); border: 1.5px solid var(--gold);
+  border-radius: 50%; width: 60px; height: 60px; padding: 0;
   display: flex; align-items: center; justify-content: center;
-  touch-action: none;
+  touch-action: none; text-shadow: 0 1px 2px #000;
 }
-#touch .b.on { background: var(--btn-on); }
-#touch .pad { position: absolute; left: max(14px, env(safe-area-inset-left)); bottom: 18px; width: 170px; height: 170px; }
-#touch .pad .l { left: 0; top: 57px; }
-#touch .pad .r { left: 114px; top: 57px; }
-#touch .pad .u { left: 57px; top: 0; }
-#touch .pad .d { left: 57px; top: 114px; }
-#touch .acts { position: absolute; right: max(14px, env(safe-area-inset-right)); bottom: 18px; width: 210px; height: 190px; }
-#touch .acts .big { width: 70px; height: 70px; font-size: 14px; }
-#touch .acts .j { right: 0; bottom: 0; }
-#touch .acts .a { right: 80px; bottom: 30px; }
-#touch .acts .k { right: 0; bottom: 84px; }
-#touch .acts .p { right: 70px; bottom: 112px; }
-#touch .acts .h { right: 150px; bottom: 0; font-size: 12px; }
-#touch .acts .q { right: 150px; bottom: 64px; font-size: 11px; }
-#touch .pause { top: 12px; right: max(12px, env(safe-area-inset-right)); width: 42px; height: 42px; font-size: 12px; }
+#touch .b.big { width: 78px; height: 78px; font-size: 15px; }
+#touch .b.sm { width: 48px; height: 48px; font-size: 11px; }
+#touch .b.on { background: var(--btn-on); border-color: rgba(244, 212, 104, 0.9); }
+#touch .acts {
+  position: absolute; width: 250px; height: 210px;
+  right: max(10px, env(safe-area-inset-right)); bottom: max(10px, env(safe-area-inset-bottom));
+}
+#touch .acts .j { right: 0; bottom: 8px; }
+#touch .acts .a { right: 88px; bottom: 34px; }
+#touch .acts .k { right: 6px; bottom: 100px; }
+#touch .acts .p { right: 78px; bottom: 124px; }
+#touch .acts .h { right: 178px; bottom: 6px; }
+#touch .acts .q { right: 178px; bottom: 64px; }
+#touch .top { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); width: 48px; height: 104px; }
+#touch .top .pause { right: 0; top: 0; }
+#touch .top .fs { right: 0; top: 56px; }
+#stick {
+  position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px;
+  left: 120px; top: calc(100% - 120px);
+  border-radius: 50%; border: 2px solid var(--gold); background: rgba(20, 8, 10, 0.25);
+  opacity: 0.35; transition: opacity 0.15s;
+}
+#stick.on { opacity: 0.85; transition: none; }
+#stick .knob {
+  position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px;
+  border-radius: 50%; background: rgba(201, 162, 74, 0.45); border: 2px solid rgba(244, 212, 104, 0.8);
+}
+
+/* Celular en vertical: el juego arriba y los controles debajo, sin taparlo */
+@media (orientation: portrait) {
+  body.touch #wrap { align-items: flex-start; padding-top: env(safe-area-inset-top); }
+  body.touch #touch .b { --btn: rgba(40, 16, 20, 0.7); }
+  body.touch #touch .acts { width: 170px; height: 250px; bottom: max(28px, env(safe-area-inset-bottom)); transform: scale(1.1); transform-origin: right bottom; }
+  body.touch #touch .acts .h { right: 8px; bottom: 182px; }
+  body.touch #touch .acts .q { right: 74px; bottom: 196px; }
+  body.touch #touch .top { width: 104px; height: 48px; }
+  body.touch #touch .top .fs { right: 56px; top: 0; }
+  body.touch #stick { left: 27%; top: calc(100% - 150px); opacity: 0.6; }
+  body.touch #touch .top { top: calc(env(safe-area-inset-top) + 56.25vw + 10px); }
+}

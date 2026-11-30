@@ -1282,7 +1282,7 @@
     // aviso de interacción
     if (this.prompt && this.state === 'play') {
       const px = this.prompt.x - this.cam.x, py = this.prompt.y - this.cam.y;
-      const key = G.Input.lastDevice === 'pad' ? '↑' : 'E / W';
+      const key = this.isTouch ? '▲' : G.Input.lastDevice === 'pad' ? '↑' : 'E / W';
       const label = `[${key}]  ${this.prompt.text}`;
       c.font = `7px ${F}`;
       const tw = c.measureText(label).width + 10;
@@ -1525,17 +1525,107 @@
     const touch = 'ontouchstart' in window || (window.matchMedia && matchMedia('(pointer: coarse)').matches);
     this.isTouch = !!touch;
     const el = document.getElementById('touch');
+    // evitar el zoom del navegador (doble toque y pellizco)
+    for (const ev of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(ev, (e) => e.preventDefault(), { passive: false });
+    document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
     if (!el || !touch) return;
+    document.body.classList.add('touch');
     el.style.display = 'block';
-    el.querySelectorAll('[data-act]').forEach((b) => {
-      const acts = b.dataset.act.split(' ');
-      const set = (v) => { for (const a of acts) { G.Input.touch[a] = v; if (v) G.Input.latch[a] = true; } b.classList.toggle('on', v); };
-      b.addEventListener('pointerdown', (e) => { e.preventDefault(); G.Audio.unlock(); b.setPointerCapture && b.setPointerCapture(e.pointerId); set(true); });
-      b.addEventListener('pointerup', (e) => { e.preventDefault(); set(false); });
-      b.addEventListener('pointercancel', () => set(false));
-      b.addEventListener('lostpointercapture', () => set(false));
-      b.addEventListener('contextmenu', (e) => e.preventDefault());
-    });
+    const canvas = this.canvas;
+    const stick = document.getElementById('stick'), knob = stick.querySelector('.knob');
+    const fsBtn = el.querySelector('.fs');
+    const d = document.documentElement;
+    const canFull = !!(d.requestFullscreen || d.webkitRequestFullscreen);
+    if (!canFull && fsBtn) fsBtn.style.display = 'none';
+    const goFull = () => {
+      const req = d.requestFullscreen || d.webkitRequestFullscreen;
+      if (!req) return;
+      try {
+        Promise.resolve(req.call(d)).then(() => {
+          if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+        }).catch(() => {});
+      } catch (e) { /* no permitido */ }
+    };
+    const ACTS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'dash', 'parry', 'heal', 'prayer', 'pause'];
+    const ptrs = new Map();
+    const btnAt = (x, y) => {
+      const t = document.elementFromPoint(x, y);
+      const b = t && t.closest ? t.closest('#touch [data-act]') : null;
+      return b && b.dataset.act !== 'fullscreen' ? b : null;
+    };
+    const stickZone = (x, y) => {
+      const W2 = innerWidth, H2 = innerHeight;
+      if (H2 > W2) { const cb = canvas.getBoundingClientRect().bottom; return y > cb && x < W2 * 0.55; }
+      return x < W2 * 0.45 && y > 60;
+    };
+    const apply = () => {
+      const on = {};
+      const pressedBtns = new Set();
+      for (const p of ptrs.values()) {
+        if (p.type === 'stick') Object.assign(on, p.dirs);
+        else if (p.el) { on[p.el.dataset.act] = true; pressedBtns.add(p.el); }
+      }
+      for (const a of ACTS) {
+        const v = !!on[a];
+        if (v && !G.Input.touch[a]) G.Input.latch[a] = true;
+        G.Input.touch[a] = v;
+      }
+      el.querySelectorAll('[data-act]').forEach((b) => b.classList.toggle('on', pressedBtns.has(b)));
+    };
+    const placeStick = (p) => {
+      if (!p) { stick.classList.remove('on'); stick.style.left = ''; stick.style.top = ''; knob.style.transform = ''; return; }
+      stick.classList.add('on');
+      stick.style.left = p.ox + 'px';
+      stick.style.top = p.oy + 'px';
+      knob.style.transform = `translate(${p.dx}px, ${p.dy}px)`;
+    };
+    const down = (e) => {
+      if (e.pointerType === 'mouse') return;
+      G.Audio.unlock();
+      const t = document.elementFromPoint(e.clientX, e.clientY);
+      if (t && t.closest && t.closest('.fs')) { e.preventDefault(); goFull(); return; }
+      const b = btnAt(e.clientX, e.clientY);
+      if (b) ptrs.set(e.pointerId, { type: 'btn', el: b });
+      else if (stickZone(e.clientX, e.clientY)) {
+        const p = { type: 'stick', ox: e.clientX, oy: e.clientY, dx: 0, dy: 0, dirs: {} };
+        ptrs.set(e.pointerId, p);
+        placeStick(p);
+      } else return;
+      e.preventDefault();
+      apply();
+    };
+    const move = (e) => {
+      const p = ptrs.get(e.pointerId);
+      if (!p) return;
+      e.preventDefault();
+      if (p.type === 'stick') {
+        let dx = e.clientX - p.ox, dy = e.clientY - p.oy;
+        const max = 46, dist = Math.hypot(dx, dy);
+        if (dist > max) { p.ox = e.clientX - (dx / dist) * max; p.oy = e.clientY - (dy / dist) * max; dx = (dx / dist) * max; dy = (dy / dist) * max; }
+        p.dx = dx; p.dy = dy;
+        const vert = Math.abs(dy) > Math.abs(dx) * 0.7;
+        p.dirs = { left: dx < -14, right: dx > 14, up: dy < -24 && vert, down: dy > 24 && vert };
+        placeStick(p);
+      } else if (p.el && p.el.dataset.act !== 'pause') {
+        // deslizar el dedo de un botón a otro
+        const b = btnAt(e.clientX, e.clientY);
+        if (b && b.dataset.act !== 'pause') p.el = b;
+      }
+      apply();
+    };
+    const up = (e) => {
+      const p = ptrs.get(e.pointerId);
+      if (!p) return;
+      ptrs.delete(e.pointerId);
+      if (p.type === 'stick') placeStick(null);
+      apply();
+    };
+    window.addEventListener('pointerdown', down, { passive: false });
+    window.addEventListener('pointermove', move, { passive: false });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
+    window.addEventListener('blur', () => { ptrs.clear(); placeStick(null); apply(); });
+    el.addEventListener('contextmenu', (e) => e.preventDefault());
   };
 
   window.addEventListener('load', () => {
