@@ -165,7 +165,7 @@
   Gm.onRoomLoaded = function (room) {
     origLoaded.call(this, room);
     this.laterQ = [];
-    if (this.card && !AR.data.seen.includes(this.card.P.id)) { this.lorePending = this.card.P; this.card = null; }
+    if (this.card) { this.lorePending = this.card.P; this.card = null; }
   };
   const origUpdate = Gm.arcadeUpdate;
   Gm.arcadeUpdate = function (dt) {
@@ -179,7 +179,7 @@
     if (this.lorePending && !this.trans && this.state === 'play') {
       this.loreP = this.lorePending; this.lorePending = null;
       this.state = 'lore'; this.loreT = 0;
-      AR.data.seen.push(this.loreP.id); AR.store();
+      if (!AR.data.seen.includes(this.loreP.id)) { AR.data.seen.push(this.loreP.id); AR.store(); }
       G.Input.clear();
     }
   };
@@ -255,7 +255,7 @@
     c.fillStyle = 'rgba(0,0,0,0.7)'; c.fillRect(0, 0, W, H);
     panel(c, 24, 10, W - 48, H - 20);
     drawLore(c, this.loreP, 24, 10, W - 48, this.t, true);
-    if (this.loreT > 1.2) {
+    if (this.loreT > 0.6) {
       c.globalAlpha = a * (0.6 + 0.4 * Math.sin(this.loreT * 4));
       text(c, this.isTouch ? L('Toca SALTAR para comenzar el ascenso', 'Tap JUMP to begin the ascent') : L('Pulsa ENTER o SALTAR para comenzar el ascenso', 'Press ENTER or JUMP to begin the ascent'), W / 2, H - 16, 7.5, '#f0cc5a', 'center', F, false);
     }
@@ -285,7 +285,7 @@
     if (state === 'lore') {
       this.loreT += dt;
       this.updateParts(dt);
-      if (this.loreT > 1.2 && (I.ok() || I.cancel())) { I.clear(); this.state = 'play'; G.Audio.sfx('select'); }
+      if (this.loreT > 0.6 && (I.ok() || I.cancel())) { I.clear(); this.state = 'play'; G.Audio.sfx('select'); }
       return;
     }
     if (state === 'codex') {
