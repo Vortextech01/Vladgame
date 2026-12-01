@@ -42,49 +42,49 @@
   AR.WEAPONS = [
     { id: 'base', art: null, blade: null, mods: {}, flags: {}, vs: null, name: ['Arma del guerrero', "Warrior's weapon"], desc: ['Sin bendición especial.', 'No special blessing.'] },
     {
-      id: 'templanza', art: 'staff', blade: '#a8d8ff', mods: { stam: 0.5, atkSpeed: 1.25 }, flags: { antiPull: true }, vs: 'gula',
+      id: 'templanza', art: 'staff', blade: '#a8d8ff', power: { name: ['Ayuno', 'Fasting'], desc: ['Golpe de bastón: dos ondas por el suelo y 6 s sin cansancio.', 'Staff slam: two shockwaves along the ground and 6 s without tiring.'] }, mods: { prayer: 'v_templanza', stam: 0.5, atkSpeed: 1.25 }, flags: { antiPull: true }, vs: 'gula',
       name: ['Bastón del Ayuno · Templanza', 'Staff of Fasting · Temperance'],
       desc: ['Golpes rápidos y casi sin cansancio. La Gula no puede arrastrarte hacia su boca.', 'Fast, tireless strikes. Gluttony cannot drag you into its maw.'],
       lesson: ['El ayuno enseña al cuerpo a decir «no». Lo que te domina deja de mandar cuando aprendes a esperar.', 'Fasting teaches the body to say "no". What rules you stops commanding once you learn to wait.'],
     },
     {
-      id: 'castidad', art: 'lily', blade: '#ffffff', mods: { parryWin: 0.08, riposte: 4.5, reach: 1.15 }, flags: { antiCharm: true }, vs: 'lujuria',
+      id: 'castidad', art: 'lily', blade: '#ffffff', power: { name: ['Pureza', 'Purity'], desc: ['Un anillo de luz borra los proyectiles cercanos y te protege 4 s.', 'A ring of light erases nearby projectiles and shields you for 4 s.'] }, mods: { prayer: 'v_castidad', parryWin: 0.08, riposte: 4.5, reach: 1.15 }, flags: { antiCharm: true }, vs: 'lujuria',
       name: ['Lirio de Plata · Castidad', 'Silver Lily · Chastity'],
       desc: ['Su hechizo no te afecta. Parada más amplia y ejecuciones devastadoras.', 'Her spell has no power over you. Wider parry and devastating executions.'],
       lesson: ['La castidad no desprecia el cuerpo: lo guarda para el amor verdadero. Quien guarda los ojos, guarda el corazón.', 'Chastity does not despise the body: it keeps it for true love. Whoever guards the eyes guards the heart.'],
     },
     {
-      id: 'desprendimiento', art: 'crook', blade: '#c8ffc8', mods: { reach: 1.2 }, flags: { pierce: true, coinSafe: true }, vs: 'avaricia',
+      id: 'desprendimiento', art: 'crook', blade: '#c8ffc8', power: { name: ['Limosna', 'Almsgiving'], desc: ['Lanzas un abanico de monedas que atraviesan escudos.', 'You throw a fan of coins that pierce shields.'] }, mods: { prayer: 'v_desprendimiento', reach: 1.2 }, flags: { pierce: true, coinSafe: true }, vs: 'avaricia',
       name: ['Cayado del Peregrino · Desprendimiento', "Pilgrim's Crook · Detachment"],
       desc: ['Atraviesa su escudo de oro, y sus monedas no pueden dañarte.', 'It pierces his golden shield, and his coins cannot hurt you.'],
       lesson: ['Lo que das, nadie te lo puede robar. Unas manos abiertas no se pueden encadenar.', 'What you give away, no one can steal. Open hands cannot be chained.'],
     },
     {
-      id: 'mansedumbre', art: 'lambcross', blade: '#fff0f0', mods: { parryWin: 0.12 }, flags: { parryHeal: true }, vs: 'ira',
+      id: 'mansedumbre', art: 'lambcross', blade: '#fff0f0', power: { name: ['Paz', 'Peace'], desc: ['Te cura 35 de vida y empuja a los enemigos cercanos.', 'Heals 35 health and pushes back nearby foes.'] }, mods: { prayer: 'v_mansedumbre', parryWin: 0.12 }, flags: { parryHeal: true }, vs: 'ira',
       name: ['Cruz del Cordero · Mansedumbre', 'Cross of the Lamb · Meekness'],
       desc: ['Parada mucho más amplia, y cada parada te cura.', 'A much wider parry, and every parry heals you.'],
       lesson: ['La mansedumbre no es debilidad: es fuerza bajo control. Responde al golpe con calma y la ira se consume sola.', 'Meekness is not weakness: it is strength under control. Answer the blow with calm and wrath burns itself out.'],
     },
     {
-      id: 'alegria', art: 'flail', blade: '#ffe080', mods: { fervor: 2 }, flags: { antiSlow: true }, vs: 'tristeza',
+      id: 'alegria', art: 'flail', blade: '#ffe080', power: { name: ['¡Cristo ha resucitado!', 'Christ is risen!'], desc: ['Tres repiques de campana dañan todo a tu alrededor.', 'Three peals of bells damage everything around you.'] }, mods: { prayer: 'v_alegria', fervor: 2 }, flags: { antiSlow: true }, vs: 'tristeza',
       name: ['Incensario de Pascua · Alegría', 'Paschal Censer · Joy'],
       desc: ['La tristeza no puede frenarte, y ganas fervor el doble.', 'Sorrow cannot slow you down, and you gain fervor twice as fast.'],
       lesson: ['La alegría cristiana no niega el dolor: sabe que la cruz termina en resurrección.', 'Christian joy does not deny pain: it knows the cross ends in resurrection.'],
     },
     {
-      id: 'vigilancia', art: 'lantern', blade: '#b0c8ff', mods: { reach: 1.35 }, flags: { antiSlow: true }, vs: 'acedia',
+      id: 'vigilancia', art: 'lantern', blade: '#b0c8ff', power: { name: ['Velar', 'Vigil'], desc: ['Un haz de luz larguísimo hacia adelante.', 'A very long beam of light straight ahead.'] }, mods: { prayer: 'v_vigilancia', reach: 1.35 }, flags: { antiSlow: true }, vs: 'acedia',
       name: ['Lámpara de las Prudentes · Vigilancia', 'Lamp of the Wise · Watchfulness'],
       desc: ['Mucho alcance, y la pereza no te frena.', 'Long reach, and sloth cannot hold you back.'],
       lesson: ['«Velad y orad». La acedia vence a quien deja de vigilar; la lámpara encendida la ahuyenta.', '"Watch and pray." Acedia defeats whoever stops keeping watch; a lit lamp drives it away.'],
     },
     {
-      id: 'modestia', art: 'shadow', blade: '#d8d0c0', mods: { dmg: 1.15 }, flags: { revealDecoys: true }, vs: 'vanagloria',
+      id: 'modestia', art: 'shadow', blade: '#d8d0c0', power: { name: ['En lo secreto', 'In secret'], desc: ['Te vuelves invisible 3 s; tu siguiente golpe hace daño triple.', 'You turn invisible for 3 s; your next strike deals triple damage.'] }, mods: { prayer: 'v_modestia', dmg: 1.15 }, flags: { revealDecoys: true }, vs: 'vanagloria',
       name: ['Hoja Sencilla · Modestia', 'Plain Blade · Modesty'],
       desc: ['Ves a través de sus ilusiones: sus copias apenas se notan.', 'You see through its illusions: its copies barely show.'],
       lesson: ['Haz el bien en lo secreto. Quien no busca ser mirado no puede ser engañado por espejos.', 'Do good in secret. Whoever does not seek to be seen cannot be fooled by mirrors.'],
     },
     {
-      id: 'humildad', art: 'woodcross', blade: '#ffd060', mods: { dmg: 1.2, lifesteal: 1 }, flags: { parryAll: true }, vs: 'soberbia',
+      id: 'humildad', art: 'woodcross', blade: '#ffd060', power: { name: ['Kyrie eleison', 'Kyrie eleison'], desc: ['Columnas de fuego caen del cielo sobre tus enemigos.', 'Pillars of fire fall from heaven upon your foes.'] }, mods: { prayer: 'v_humildad', dmg: 1.2, lifesteal: 1 }, flags: { parryAll: true }, vs: 'soberbia',
       name: ['Cruz de Madera · Humildad', 'Wooden Cross · Humility'],
       desc: ['Con la cruz humilde puedes parar incluso sus ataques rojos.', 'With the humble cross you can parry even its red attacks.'],
       lesson: ['«Dios resiste a los soberbios, y da gracia a los humildes» (Santiago 4:6).', '"God resisteth the proud, but giveth grace unto the humble" (James 4:6).'],
@@ -95,6 +95,8 @@
   AR.PASSIONS = [
     {
       id: 'gula', virtue: 'templanza', hp: 820, dmg: 24, speed: 50, w: 56, h: 66, reach: 54, phases: [0.5], color: '#a8c040', music: 'crypt',
+      alias: null,
+      lore: ['Los Padres la ponen primero porque es la puerta de las demás: quien no domina su vientre no domina nada. No es disfrutar la comida, que es un don de Dios, sino dejar que el apetito mande: comer sin hambre, comer de más, vivir pensando en el siguiente bocado. Así funciona toda adicción: siempre una más.', 'The Fathers list it first because it is the door to all the others: whoever cannot rule his belly rules nothing. It is not enjoying food, which is a gift of God, but letting appetite give the orders: eating without hunger, eating too much, living for the next bite. Every addiction works this way: always one more.'],
       name: ['Gula', 'Gluttony'], greek: 'Gastrimargia', title: ['la Boca Insaciable', 'the Insatiable Maw'], place: ['El Banquete Podrido', 'The Rotten Feast'],
       line: ['«Un bocado más... siempre uno más.»', '“One more bite... always one more.”'],
       corrupts: ['Corrompe la comida, que Dios creó buena para dar vida.', 'It corrupts food, which God created good to give life.'],
@@ -103,6 +105,8 @@
     },
     {
       id: 'lujuria', virtue: 'castidad', hp: 760, dmg: 22, speed: 95, w: 24, h: 76, reach: 46, phases: [0.5], color: '#e0408a', music: 'tent',
+      alias: null,
+      lore: ['Toma el deseo, que Dios creó bueno para unir al hombre y a la mujer en el matrimonio, y lo convierte en consumo: mirar a las personas como objetos. Empieza con un pensamiento que se acepta y termina en esclavitud; hoy la pornografía es una de sus cadenas más fuertes. Promete placer y deja vacío y vergüenza.', 'It takes desire, which God made good to unite man and woman in marriage, and turns it into consumption: looking at people as objects. It begins with an accepted thought and ends in slavery; today pornography is one of its strongest chains. It promises pleasure and leaves emptiness and shame.'],
       name: ['Lujuria', 'Lust'], greek: 'Porneia', title: ['la Máscara Hermosa', 'the Beautiful Mask'], place: ['La Cámara de los Velos', 'The Chamber of Veils'],
       line: ['«Nadie lo sabrá. Solo esta vez.»', '“No one will know. Just this once.”'],
       corrupts: ['Corrompe el amor y la sexualidad, que Dios creó para la entrega en el matrimonio.', 'It corrupts love and sexuality, which God created for self-giving in marriage.'],
@@ -111,6 +115,8 @@
     },
     {
       id: 'avaricia', virtue: 'desprendimiento', hp: 900, dmg: 24, speed: 55, w: 30, h: 62, reach: 44, phases: [0.5], color: '#e6c25a', blocks: true, music: 'camp',
+      alias: ['Codicia', 'Greed'],
+      lore: ['«Raíz de todos los males es el amor al dinero» (1 Timoteo 6:10). El dinero y las cosas son buenos para vivir y para compartir, pero la avaricia hace que vivas para ellos: nunca es suficiente y siempre hay miedo a perder. El avaro está encadenado a lo que cree poseer.', '"The love of money is the root of all evil" (1 Timothy 6:10). Money and things are good for living and for sharing, but greed makes you live for them: it is never enough, and there is always the fear of losing. The greedy man is chained to what he thinks he owns.'],
       name: ['Avaricia', 'Avarice'], greek: 'Philargyria', title: ['el Encadenado al Oro', 'the One Chained to Gold'], place: ['La Bóveda de las Cadenas', 'The Vault of Chains'],
       line: ['«Lo que tienes nunca es suficiente.»', '“What you have is never enough.”'],
       corrupts: ['Corrompe los bienes, que Dios nos dio para compartir.', 'It corrupts possessions, which God gave us to share.'],
@@ -119,6 +125,8 @@
     },
     {
       id: 'ira', virtue: 'mansedumbre', hp: 940, dmg: 26, speed: 80, w: 32, h: 76, reach: 60, phases: [0.5], color: '#ff5020', enrage: true, music: 'boss',
+      alias: null,
+      lore: ['Dios nos dio la indignación para defender al débil y odiar el mal, no al hermano. La ira la convierte en fuego sin freno: rencor, venganza, palabras que hieren, golpes. Los Padres enseñan que nada oscurece tanto la mente para orar como el enojo guardado.', 'God gave us indignation to defend the weak and to hate evil, not our brother. Wrath turns it into an unbridled fire: grudges, revenge, wounding words, blows. The Fathers teach that nothing darkens the mind for prayer like anger held onto.'],
       name: ['Ira', 'Wrath'], greek: 'Orge', title: ['el Fuego sin Freno', 'the Unbridled Fire'], place: ['El Campo en Llamas', 'The Burning Field'],
       line: ['«Tienes derecho a odiar. Golpéame.»', '“You have every right to hate. Strike me.”'],
       corrupts: ['Corrompe el celo por la justicia, que Dios puso en el corazón para defender al débil.', 'It corrupts zeal for justice, which God placed in the heart to defend the weak.'],
@@ -127,6 +135,8 @@
     },
     {
       id: 'tristeza', virtue: 'alegria', hp: 860, dmg: 22, speed: 50, w: 24, h: 70, reach: 50, phases: [0.5], color: '#80a8ff', hover: true, music: 'marsh',
+      alias: ['Desesperanza', 'Despair'],
+      lore: ['No es el dolor normal por una pérdida, ni las lágrimas del arrepentimiento, que sanan. Es la tristeza que nace de deseos frustrados y se encierra en sí misma: «nada vale la pena», «nada va a cambiar». San Pablo lo distingue: la tristeza según Dios lleva al arrepentimiento; la del mundo produce muerte (2 Corintios 7:10).', 'It is not the normal grief of a loss, nor the tears of repentance, which heal. It is the sorrow born of frustrated desires that closes in on itself: "nothing is worth it", "nothing will change". Saint Paul draws the line: godly sorrow leads to repentance; the sorrow of the world produces death (2 Corinthians 7:10).'],
       name: ['Tristeza', 'Sorrow'], greek: 'Lype', title: ['la Inconsolable', 'the Inconsolable'], place: ['La Catedral Anegada', 'The Drowned Cathedral'],
       line: ['«Nada va a cambiar. Ríndete.»', '“Nothing will ever change. Give up.”'],
       corrupts: ['Corrompe las lágrimas, que Dios nos dio para el arrepentimiento y el consuelo.', 'It corrupts tears, which God gave us for repentance and comfort.'],
@@ -135,14 +145,18 @@
     },
     {
       id: 'acedia', virtue: 'vigilancia', hp: 1040, dmg: 28, speed: 42, w: 64, h: 58, reach: 56, phases: [0.5], color: '#a0a0b0', music: 'crypt',
+      alias: ['Pereza', 'Sloth'],
+      lore: ['En Occidente la llaman pereza, pero es más que flojera: es el cansancio del alma, el «demonio del mediodía» que atacaba a los monjes a la hora más pesada. Hace que todo lo bueno parezca aburrido, que quieras estar en cualquier otro lugar y que lo dejes todo para mañana: la oración, el trabajo, tus deberes. Hoy se parece mucho a pasar horas sin rumbo frente a una pantalla.', 'The West calls it sloth, but it is more than laziness: it is the weariness of the soul, the "noonday demon" that attacked monks in the heaviest hour of the day. It makes everything good feel boring, makes you want to be anywhere else, and makes you leave it all for tomorrow: prayer, work, your duties. Today it looks a lot like hours spent drifting in front of a screen.'],
       name: ['Acedia', 'Acedia'], greek: 'Akedia', title: ['el Demonio del Mediodía', 'the Noonday Demon'], place: ['El Limbo del Polvo', 'The Dust Limbo'],
       line: ['«Mañana. Siempre mañana.»', '“Tomorrow. Always tomorrow.”'],
-      corrupts: ['Corrompe el descanso, que Dios santificó en el séptimo día.', 'It corrupts rest, which God sanctified on the seventh day.'],
-      pure: ['El descanso vuelve a ser santo.', 'Rest becomes holy again.'],
+      corrupts: ['Corrompe el descanso y el trabajo, que Dios nos dio para reponer fuerzas y para servir.', 'It corrupts rest and work, which God gave us to restore our strength and to serve.'],
+      pure: ['El alma despierta y vuelve a velar.', 'The soul wakes and keeps watch again.'],
       moves: [{ m: 'slow', w: 3 }, { m: 'nap', w: 2 }, { m: 'summon', w: 2 }, { m: 'combo', w: 2, r: 100 }, { m: 'leap', w: 1 }],
     },
     {
       id: 'vanagloria', virtue: 'modestia', hp: 980, dmg: 25, speed: 90, w: 22, h: 78, reach: 50, phases: [0.5], color: '#40c0b0', music: 'pavilion',
+      alias: ['Vanidad', 'Vanity'],
+      lore: ['Es buscar la admiración de los demás: hacer el bien para que te vean, vivir para los aplausos y los «me gusta». Los Padres dicen que es la pasión más astuta, porque ataca incluso a las virtudes: puedes ayunar o rezar solo para presumir. Es un espejo vacío: mientras más te miras, menos eres.', 'It is seeking the admiration of others: doing good to be seen, living for applause and likes. The Fathers call it the most cunning passion, because it attacks even the virtues: you can fast or pray just to show off. It is an empty mirror: the more you look at yourself, the less you are.'],
       name: ['Vanagloria', 'Vainglory'], greek: 'Kenodoxia', title: ['el Espejo Vacío', 'the Empty Mirror'], place: ['La Galería de Espejos', 'The Hall of Mirrors'],
       line: ['«Mírate. Mereces que todos te admiren.»', '“Look at yourself. You deserve everyone’s admiration.”'],
       corrupts: ['Corrompe la belleza y los talentos, que Dios nos dio para su gloria.', 'It corrupts beauty and talents, which God gave us for His glory.'],
@@ -151,6 +165,8 @@
     },
     {
       id: 'soberbia', virtue: 'humildad', hp: 1700, dmg: 28, speed: 80, w: 36, h: 100, reach: 64, phases: [0.66, 0.33], color: '#a070ff', music: 'mehmed',
+      alias: ['Orgullo', 'Hubris'],
+      lore: ['La primera y la última. «El principio del pecado es la soberbia» (Eclesiástico 10:13): por ella cayó Lucifer, que quiso ser como Dios sin Dios. Es creer que no necesitas a nadie, que todo lo bueno es mérito tuyo y que los demás valen menos. De ella nacen la envidia y casi todas las demás; solo la humildad la derrota.', 'The first and the last. "Pride is the beginning of sin" (Sirach 10:13): through it Lucifer fell, wanting to be like God without God. It is believing you need no one, that every good thing is your own merit, and that others are worth less. Envy and nearly all the others are born from it; only humility defeats it.'],
       name: ['Soberbia', 'Pride'], greek: 'Hyperephania', title: ['el Dragón Caído', 'the Fallen Dragon'], place: ['La Torre Caída', 'The Fallen Tower'],
       line: ['«No necesitas a Dios. Sé tu propio dios.»', '“You don’t need God. Be your own god.”'],
       corrupts: ['Corrompe la dignidad del hombre, creado a imagen de Dios.', 'It corrupts the dignity of man, created in the image of God.'],
