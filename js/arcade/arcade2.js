@@ -72,6 +72,7 @@
     if (s.type === 'crawler' || s.type === 'turret') setupMinor(e, s.type);
     if (s.type === 'demon') prepDemon(e);
   };
+  Gm.prepDemon = (e) => prepDemon(e);
   function prepDemon(e) {
     e.reach = e.passion.reach;
     e.customDraw = function (c) {

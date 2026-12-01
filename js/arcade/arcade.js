@@ -36,6 +36,7 @@
   const EP = G.Enemy.prototype;
   const origDraw = EP.draw;
   EP.draw = function (c) {
+    if (!this.customDraw && !(this.specObj || A.SPECS[this.spec])) return; // nunca romper el juego por un dibujo que falte
     if (this.alphaMul != null && this.alphaMul < 1) {
       if (this.alphaMul <= 0.02) return;
       c.save(); c.globalAlpha = this.alphaMul; origDraw.call(this, c); c.restore();
@@ -146,7 +147,7 @@
       case 'decoys': {
         for (const off of [-90, 90]) {
           const d = new G.Enemy('demon', G.clamp(p.x + off, 50, Gm.room.w * T - 50), e.y, 'decoy');
-          setupDemon(d, e.passion); d.isDecoy = true; d.isSummon = true; d.hp = d.maxHp = 1; d.dmg = Math.round(e.dmg * 0.6);
+          setupDemon(d, e.passion); d.isDecoy = true; d.isSummon = true; d.hp = d.maxHp = 1; d.dmg = Math.round(e.dmg * 0.6); if (Gm.prepDemon) Gm.prepDemon(d);
           d.moves = [{ m: 'combo', w: 1 }]; d.state = 'chase'; d.alphaMul = 0.75; d.cd = G.rand(0.5, 1.2);
           Gm.enemies.push(d);
           Gm.ring(d.x, d.y - 30, e.passion.color);
@@ -671,8 +672,9 @@
     text(c, L('LA ESCALERA', 'THE DIVINE'), W / 2, 122, 34, '#e8dcc0', 'center', FT);
     text(c, L('DIVINA', 'LADDER'), W / 2, 154, 34, '#e8dcc0', 'center', FT);
     text(c, L('Las Ocho Pasiones', 'The Eight Passions'), W / 2, 172, 12, '#d8a840', 'center', FT);
-    this.titleOpts().forEach((o, i) => {
-      const sel = i === this.menuIdx, y = 186 + i * 12.5;
+    const tops = this.titleOpts();
+    tops.forEach((o, i) => {
+      const sel = i === this.menuIdx, y = 186 + i * Math.min(12.5, 60 / Math.max(1, tops.length - 1));
       text(c, o.label, W / 2, y, 10.5, sel ? '#f4d468' : '#a89878', 'center', FT);
       if (sel) { A.bigCross(c, W / 2 - 62, y - 4, 0.8, '#f4d468'); A.bigCross(c, W / 2 + 62, y - 4, 0.8, '#f4d468'); }
     });
