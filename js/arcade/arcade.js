@@ -300,7 +300,7 @@
       if (o.cd > 0) continue;
       if (Math.abs(p.x - o.x) < 30 && Math.abs(p.y - 16 - o.y) < 34) {
         p.vy = -380; p.onGround = false; p.refreshAir(); p.state = 'normal'; p.fervor = Math.min(100, p.fervor + 4);
-        o.cd = 0.5;
+        o.cd = 0.22;
         G.Audio.sfx('parry');
         this.spark(o.x, o.y, '#ffe8a0', 12); this.ring(o.x, o.y, '#f4d060');
         this.hitstop = 0.035;
@@ -314,7 +314,7 @@
     for (const o of this.orbs) {
       if (o.cd > 0) continue;
       if (G.overlap(box, { x: o.x - 6, y: o.y - 6, w: 12, h: 12 })) {
-        o.cd = 0.35; G.Audio.sfx('block'); this.spark(o.x, o.y, '#ffe8a0', 8);
+        o.cd = 0.25; G.Audio.sfx('block'); this.spark(o.x, o.y, '#ffe8a0', 8);
         return true;
       }
     }
@@ -672,8 +672,8 @@
     text(c, L('DIVINA', 'LADDER'), W / 2, 154, 34, '#e8dcc0', 'center', FT);
     text(c, L('Las Ocho Pasiones', 'The Eight Passions'), W / 2, 172, 12, '#d8a840', 'center', FT);
     this.titleOpts().forEach((o, i) => {
-      const sel = i === this.menuIdx, y = 196 + i * 15;
-      text(c, o.label, W / 2, y, 11, sel ? '#f4d468' : '#a89878', 'center', FT);
+      const sel = i === this.menuIdx, y = 186 + i * 12.5;
+      text(c, o.label, W / 2, y, 10.5, sel ? '#f4d468' : '#a89878', 'center', FT);
       if (sel) { A.bigCross(c, W / 2 - 62, y - 4, 0.8, '#f4d468'); A.bigCross(c, W / 2 + 62, y - 4, 0.8, '#f4d468'); }
     });
     text(c, credit(), W / 2, H - 14, 8, '#d8b860', 'center', FT);

@@ -130,6 +130,7 @@
       if (k === 'parryWin') m.parryWin = (m.parryWin || 0.24) + wm.parryWin;
       else if (k === 'lifesteal') m.lifesteal = (m.lifesteal || 0) + wm.lifesteal;
       else if (k === 'riposte') m.riposte = Math.max(m.riposte || 3, wm.riposte);
+      else if (k === 'prayer') m.prayer = wm.prayer;
       else m[k] = (m[k] || 1) * wm[k];
     }
     return m;
@@ -259,7 +260,8 @@
       const i = this.run.inv.indexOf(this.run.weapon);
       this.equip(this.run.inv[(i + 1) % this.run.inv.length]);
       G.Audio.sfx('move');
-      this.toast(tx(this.weapon().name));
+      const nw = this.weapon();
+      this.toast(tx(nw.name) + (nw.power ? ' — Q: ' + tx(nw.power.name) : ''));
     }
     // purificación de la arena
     if (this.purifyT != null) {
@@ -279,7 +281,7 @@
       }
     }
     if (this.endT2 != null) { this.endT2 -= dt; if (this.endT2 <= 0) { this.endT2 = null; this.finishRun(); } }
-    if (this.card) { this.card.t += dt; if (this.card.t > 5) this.card = null; }
+    if (this.card) { this.card.t += dt; if (this.card.t > 9) this.card = null; }
     if (room.theme !== 'pure' && Math.random() < 0.25) ambient(this, room);
   };
   function ambient(g, room) {
@@ -390,10 +392,10 @@
     // tarjeta de entrada al peldaño
     const cd = this.card;
     if (cd && cd.t > 0 && this.state === 'play') {
-      const a = cd.t < 0.6 ? cd.t / 0.6 : cd.t > 4.2 ? Math.max(0, (5 - cd.t) / 0.8) : 1;
+      const a = cd.t < 0.6 ? cd.t / 0.6 : cd.t > 8.2 ? Math.max(0, (9 - cd.t) / 0.8) : 1;
       c.globalAlpha = a;
       c.fillStyle = 'rgba(0,0,0,0.55)'; c.fillRect(0, 96, W, 56);
-      text(c, L('Peldaño ', 'Rung ') + AR.ROMAN[this.run.rung] + ' · ' + tx(cd.P.name) + ' (' + cd.P.greek + ')', W / 2, 116, 15, cd.P.color, 'center', FT);
+      text(c, L('Peldaño ', 'Rung ') + AR.ROMAN[this.run.rung] + ' · ' + AR.pname(cd.P) + ' · ' + cd.P.greek, W / 2, 116, 15, cd.P.color, 'center', FT);
       text(c, tx(cd.P.corrupts), W / 2, 132, 8, '#e0d0b0', 'center', F, false);
       text(c, L('Al final del camino te espera su virtud contraria.', 'At the end of the path its opposing virtue awaits you.'), W / 2, 144, 7, '#a89878', 'center', F, false);
       c.globalAlpha = 1;
@@ -415,8 +417,12 @@
     c.restore();
     text(c, tx(w.name), W / 2, 112, 14, '#f0cc5a', 'center', FT);
     text(c, L('Arma contra la ', 'Weapon against ') + tx(P_.name), W / 2, 126, 8, P_.color, 'center', F, false);
-    wrap(c, tx(w.desc), 320, 8.5).forEach((l, i) => text(c, l, W / 2, 144 + i * 11, 8.5, '#e0d0b0', 'center', F, false));
-    wrap(c, tx(w.lesson), 320, 8).forEach((l, i) => text(c, l, W / 2, 178 + i * 11, 8, '#c8b088', 'center', F, false));
+    let yy = 140;
+    wrap(c, L('Pasiva: ', 'Passive: ') + tx(w.desc), 330, 8).forEach((l) => { text(c, l, W / 2, yy, 8, '#e0d0b0', 'center', F, false); yy += 10; });
+    yy += 2;
+    wrap(c, 'Q · ' + tx(w.power.name) + ': ' + tx(w.power.desc), 330, 8).forEach((l) => { text(c, l, W / 2, yy, 8, '#f0cc5a', 'center', F, false); yy += 10; });
+    yy += 4;
+    wrap(c, tx(w.lesson), 330, 7.5).forEach((l) => { text(c, l, W / 2, yy, 7.5, '#c8b088', 'center', F, false); yy += 9.5; });
     text(c, L('Cambia de virtud con E / Tab', 'Switch virtues with E / Tab'), W / 2, 226, 6.5, '#8a7a68', 'center', F, false);
     c.globalAlpha = 1;
   };
