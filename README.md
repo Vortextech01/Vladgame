@@ -6,7 +6,7 @@ Metroidvania *souls-like* en 2D con estética oscura y gótica. Eres **Vlad III 
 
 ## Modo Arcade: La Escalera Divina
 
-Desde el menú principal, la opción **Modo Arcade: La Escalera Divina** abre el segundo juego (`escalera/index.html`). Ese juego usa el mismo motor: un ascenso de plataformas extremas al estilo *Path of Pain* con una sola vida, en el que vences a las ocho pasiones de la tradición ortodoxa con sus virtudes contrarias. Desde su menú, **Volver a VLAD** te regresa aquí. La **Q** siempre lanza la plegaria de tu santo, y **↓ + Q** usa el poder de la virtud que traigas equipada. La opción **Las Ocho Pasiones** del menú explica cada pasión, cómo se relaciona con los siete pecados capitales y qué hace cada arma. Los detalles están en la rama `claude/divine-ladder`, que también se puede desplegar sola.
+Desde el menú principal, la opción **Modo Arcade: La Escalera Divina** abre el segundo juego (`escalera/index.html`). Ese juego usa el mismo motor: un ascenso de plataformas extremas al estilo *Path of Pain* con una sola vida, en el que vences a las ocho pasiones de la tradición ortodoxa con sus virtudes contrarias. Desde su menú, **Volver a VLAD** te regresa aquí. Al llegar a la Vanagloria, San Juan Clímaco y la mano de Dios bendicen la **Cruz de la Misericordia**: desde ahí, si caes, vuelves a esa cruz en vez de empezar de cero. Al vencer a la Soberbia, subes la escalera hasta el cielo. La **Q** siempre lanza la plegaria de tu santo, y **↓ + Q** usa el poder de la virtud que traigas equipada. La opción **Las Ocho Pasiones** del menú explica cada pasión, cómo se relaciona con los siete pecados capitales y qué hace cada arma. Los detalles están en la rama `claude/divine-ladder`, que también se puede desplegar sola.
 
 ## Cómo jugar
 

@@ -801,7 +801,7 @@
       c.globalAlpha = 1;
     }
     if (state === 'dead' && this.deadT > 2.2) {
-      text(c, L('La ascensión vuelve a empezar desde el primer peldaño.', 'The ascent begins again from the first rung.'), W / 2, 254, 7.5, '#d8a0a0', 'center', F, false);
+      text(c, this.run && this.run.mercy ? L('La mano de Dios te levantará en la Cruz de la Misericordia.', 'The hand of God will raise you up at the Cross of Mercy.') : L('La ascensión vuelve a empezar desde el primer peldaño.', 'The ascent begins again from the first rung.'), W / 2, 254, 7.5, '#d8a0a0', 'center', F, false);
     }
   };
   Gm.arcadeHUD = function (c) {
