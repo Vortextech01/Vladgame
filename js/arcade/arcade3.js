@@ -40,6 +40,16 @@
   // ---------- Poderes de las virtudes (Q) ----------
   const origCast = Gm.castSpecial;
   Gm.castSpecial = function (kind, p) {
+    if (kind === 'dragonlance') {
+      // las lanzas de San Jorge salen con el reloj del juego (respetan la pausa)
+      G.Audio.sfx('swing2');
+      for (let i = 0; i < 3; i++) {
+        this.later(i * 0.08, () => {
+          this.projs.push(new G.Proj({ type: 'orbp', owner: 'player', x: p.x + p.face * 12, y: p.y - 18 + (i - 1) * 6, vx: p.face * 380, vy: 0, dmg: 22 + this.save.atk, w: 14, h: 6, r: 3, col: '#ffe6a0', life: 1.2, parryable: false }));
+        });
+      }
+      return;
+    }
     if (!kind || kind.slice(0, 2) !== 'v_') return origCast.call(this, kind, p);
     const atk = this.save.atk;
     const hitAll = (x, y, r, dmg, push) => {
@@ -133,6 +143,18 @@
     }
   };
 
+  // ---------- ↓ + Q: poder de la virtud equipada (Q sola: plegaria del santo) ----------
+  const origSP = G.Player.prototype.startPrayer;
+  G.Player.prototype.startPrayer = function () {
+    const w = Gm.weapon && Gm.weapon();
+    if (G.Input.down.down && w && w.power) {
+      const keep = this.mods.prayer;
+      this.mods.prayer = w.mods.prayer;
+      try { return origSP.call(this); } finally { this.mods.prayer = keep; }
+    }
+    return origSP.call(this);
+  };
+
   // ---------- Efectos que duran ----------
   const origPU = G.Player.prototype.update;
   G.Player.prototype.update = function (dt) {
@@ -223,9 +245,9 @@
     origHUD.call(this, c);
     if (!this.run) return;
     const w = weaponOf(this.run.weapon);
-    const pw = w.power ? tx(w.power.name) : (tx(this.run.char.trait).split(': ')[1] || '');
-    const vs = w.vs ? '  ·  ' + L('contra ', 'vs ') + tx(passionVs(w).name) : '';
-    text(c, 'Q: ' + pw + vs, W - 10, 43, 6.5, '#8a7a68', 'right', F, false);
+    const pr = tx(this.run.char.trait).split(': ')[1] || '';
+    text(c, 'Q: ' + pr + (w.power ? '   ·   ↓+Q: ' + tx(w.power.name) : ''), W - 10, 43, 6.5, '#8a7a68', 'right', F, false);
+    if (w.vs) text(c, L('Fuerte contra ', 'Strong vs ') + tx(passionVs(w).name), W - 10, 51, 6.5, '#8a7a68', 'right', F, false);
   };
 
   // ---------- Ventana: presentación de la pasión ----------
@@ -240,7 +262,7 @@
     c.strokeStyle = '#5a4a2a'; c.lineWidth = 0.5; c.beginPath(); c.moveTo(x0 + 14, y + 2); c.lineTo(x0 + wid - 14, y + 2); c.stroke();
     text(c, L('Su remedio: ', 'Its remedy: ') + tx(wv.name), x0 + 14, y + 15, 9.5, wv.blade || '#f0cc5a', 'left', F, false);
     y = para(c, L('Pasiva: ', 'Passive: ') + tx(wv.desc), x0 + 14, y + 28, wid - 28, 8.3, '#c8b898', 10);
-    para(c, 'Q · ' + tx(wv.power.name) + ': ' + tx(wv.power.desc), x0 + 14, y + 1, wid - 28, 8.3, '#f0cc5a', 10);
+    para(c, '↓ + Q · ' + tx(wv.power.name) + ': ' + tx(wv.power.desc), x0 + 14, y + 1, wid - 28, 8.3, '#f0cc5a', 10);
     if (withDemon) {
       c.save(); c.translate(x0 + wid - 70, y0 + 140); const sc = Math.min(1.3, 82 / P_.h); c.scale(sc, sc);
       A.drawDemon(c, { passion: P_, t: 1.3 + (t || 0) * 0.6, st: 0.05, state: 'chase', face: -1, hp: 50, maxHp: 100, x: 0, y: 0, w: P_.w, h: P_.h, flash: 0, glint: 0, phase: 3, blocks: !!P_.blocks, hover: !!P_.hover });

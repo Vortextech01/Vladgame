@@ -14,7 +14,7 @@ Juego arcade de plataformas extremas (estilo *Path of Pain*) construido sobre el
 - **Curarte en el camino.** Golpea los **incensarios** para recuperar vida y fervor (se recargan en unos segundos). Las **cruces de control** encienden su vela, guardan tu punto de regreso y rellenan tu mirra.
 - **Las virtudes se ganan en el camino.** Al final del recorrido de cada peldaño, justo antes del demonio, encuentras en un santuario la **virtud contraria** a esa pasión. Cada una es un arma única que enseña cómo se lucha contra ese pecado:
 
-  | Virtud | Arma | Poder (Q) | Efecto pasivo | Contra |
+  | Virtud | Arma | Poder (↓ + Q) | Efecto pasivo | Contra |
   |---|---|---|---|---|
   | Templanza | Bastón del Ayuno | Ayuno: ondas por el suelo y 6 s sin cansancio | Golpes rápidos, casi sin cansancio; la gula no te puede arrastrar | Gula |
   | Castidad | Lirio de Plata | Pureza: borra proyectiles y te protege 4 s | Parada más amplia y contraataque devastador; inmune al hechizo | Lujuria |
@@ -25,7 +25,7 @@ Juego arcade de plataformas extremas (estilo *Path of Pain*) construido sobre el
   | Modestia | Hoja Sencilla | En lo secreto: invisible 3 s y siguiente golpe cuádruple | Revela las copias falsas | Vanagloria |
   | Humildad | Cruz de Madera | Kyrie eleison: columnas de fuego del cielo | Más daño, roba vida y permite parar los ataques del dragón | Soberbia |
 
-- **Poderes.** Con el arma del guerrero, **Q** lanza la plegaria de tu personaje. Con una virtud equipada, **Q** usa el poder de esa virtud (cuesta 50 de fervor).
+- **Poderes.** **Q** siempre lanza la plegaria de tu personaje. Con una virtud equipada, **↓ + Q** usa el poder de esa virtud. Los dos cuestan 50 de fervor.
 - **Presentación y códice.** Al llegar a cada pasión se abre una pantalla que explica qué corrompe, cómo actúa y cuál es su remedio. Desde el menú, **Las Ocho Pasiones** reúne todas las explicaciones, cada demonio y su arma, y cuenta por qué la tradición ortodoxa habla de ocho pasiones y Occidente de siete pecados capitales.
 - **Debilidades.** Cada demonio recibe mucho más daño de su virtud contraria («¡Débil!») y resiste las demás («Resiste»). Cambia de virtud en cualquier momento con **E / Tab / R** (o el botón ⚔ en móvil).
 - **Purificación.** Al vencer a una pasión, la corrupción desaparece de su arena: el fondo se ilumina, crecen lirios y se abre el camino al siguiente peldaño.
