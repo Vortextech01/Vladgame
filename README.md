@@ -14,7 +14,7 @@ Juego arcade de plataformas extremas (estilo *Path of Pain*) construido sobre el
 - **Curarte en el camino.** Golpea los **incensarios** para recuperar vida y fervor (se recargan en unos segundos). Las **cruces de control** encienden su vela, guardan tu punto de regreso y rellenan tu mirra.
 - **Las virtudes se ganan en el camino.** Al final del recorrido de cada peldaño, justo antes del demonio, encuentras en un santuario la **virtud contraria** a esa pasión. Cada una es un arma única que enseña cómo se lucha contra ese pecado:
 
-  | Virtud | Arma | Efecto pasivo | Poder (Q) | Contra |
+  | Virtud | Arma | Poder (Q) | Efecto pasivo | Contra |
   |---|---|---|---|---|
   | Templanza | Bastón del Ayuno | Ayuno: ondas por el suelo y 6 s sin cansancio | Golpes rápidos, casi sin cansancio; la gula no te puede arrastrar | Gula |
   | Castidad | Lirio de Plata | Pureza: borra proyectiles y te protege 4 s | Parada más amplia y contraataque devastador; inmune al hechizo | Lujuria |
