@@ -78,7 +78,7 @@
       lesson: ['«Velad y orad». La acedia vence a quien deja de vigilar; la lámpara encendida la ahuyenta.', '"Watch and pray." Acedia defeats whoever stops keeping watch; a lit lamp drives it away.'],
     },
     {
-      id: 'modestia', art: 'shadow', blade: '#d8d0c0', power: { name: ['En lo secreto', 'In secret'], desc: ['Te vuelves invisible 3 s; tu siguiente golpe hace daño triple.', 'You turn invisible for 3 s; your next strike deals triple damage.'] }, mods: { prayer: 'v_modestia', dmg: 1.15 }, flags: { revealDecoys: true }, vs: 'vanagloria',
+      id: 'modestia', art: 'shadow', blade: '#d8d0c0', power: { name: ['En lo secreto', 'In secret'], desc: ['Te vuelves invisible 3 s; tu siguiente golpe hace daño cuádruple.', 'You turn invisible for 3 s; your next strike deals quadruple damage.'] }, mods: { prayer: 'v_modestia', dmg: 1.15 }, flags: { revealDecoys: true }, vs: 'vanagloria',
       name: ['Hoja Sencilla · Modestia', 'Plain Blade · Modesty'],
       desc: ['Ves a través de sus ilusiones: sus copias apenas se notan.', 'You see through its illusions: its copies barely show.'],
       lesson: ['Haz el bien en lo secreto. Quien no busca ser mirado no puede ser engañado por espejos.', 'Do good in secret. Whoever does not seek to be seen cannot be fooled by mirrors.'],
