@@ -55,6 +55,8 @@ html, body {
 #touch .top { position: absolute; top: max(8px, env(safe-area-inset-top)); right: max(6px, env(safe-area-inset-right)); width: 48px; height: 104px; }
 #touch .top .pause { right: 0; top: 0; }
 #touch .top .fs { right: 0; top: 56px; }
+#touch .top .wsw { right: 0; top: 112px; }
+#touch .top { height: 160px; }
 #stick {
   position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px;
   left: 120px; top: calc(100% - 120px);
@@ -76,6 +78,8 @@ html, body {
   body.touch #touch .acts .q { right: 74px; bottom: 196px; }
   body.touch #touch .top { width: 104px; height: 48px; }
   body.touch #touch .top .fs { right: 56px; top: 0; }
+  body.touch #touch .top .wsw { right: 112px; top: 0; }
+  body.touch #touch .top { width: 160px; }
   body.touch #stick { left: 27%; top: calc(100% - 150px); opacity: 0.6; }
   body.touch #touch .top { top: calc(env(safe-area-inset-top) + 56.25vw + 10px); }
 }

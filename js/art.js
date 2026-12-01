@@ -374,6 +374,8 @@
     }
   }
 
+  A.helpers = { ridge, gradient, stars, moon, pine, deadTree, house, church, tent, tug, arches, mk, shade };
+  A.EARTH = EARTH;
   A.bg = function (theme) {
     if (bgCache[theme]) return bgCache[theme];
     const P = PAL[theme];
@@ -415,6 +417,7 @@
       s.fillStyle = g;
       s.fillRect(0, 0, 480, 270);
     }
+    if (A.extraBG && A.extraBG[theme]) A.extraBG[theme](layer, s, W, H);
     switch (theme) {
       case 'castle':
         layer(0.06, (c) => ridge(c, W, H, 175, 55, 11, '#121426', [1, 2, 3, 5, 8, 13, 21], '#2a2e46'));
@@ -1048,7 +1051,17 @@
     }
     R(c, l + w, y + 4, 1, 1, s.skinD);
     switch (s.face) {
-      case 'mustache':
+      case 'mask':
+        R(c, l + 1, y + 1, w, h - 2, '#c4c8d0');
+        R(c, l + 1, y + 1, w, 1, '#e6eaf0');
+        R(c, l + w - 3, y + 3, 2, 1, '#121216');
+        R(c, l + w - 1, y + 5, 1, 2, '#9a9ea8');
+        break;
+      case 'demon':
+        R(c, l + w - 3, y + 3, 2, 1, s.eye || '#ff3020');
+        R(c, l + w - 2, y + 6, 1, 1, '#f0e8d8');
+        R(c, l + w - 4, y + 6, 1, 1, '#f0e8d8');
+        break;
         R(c, l + w - 4, y + 5, 5, 1, s.hair);
         R(c, l + w, y + 6, 1, 2, s.hair);
         R(c, l + w - 5, y + 6, 1, 2, s.hair);
@@ -1066,6 +1079,48 @@
         break;
     }
     switch (s.hat) {
+      case 'crownCoif':
+        R(c, l - 1, y - 1, 3, h + 4, '#e8e4dc'); R(c, l - 1, y - 1, w + 1, 2, '#e8e4dc'); R(c, l, y + h, w - 1, 2, '#d8d4cc');
+        R(c, l - 1, y - 3, w + 2, 2, '#e6c25a');
+        for (const dx of [0, 3, 6]) R(c, l + dx, y - 5, 1, 2, '#e6c25a');
+        R(c, l + 3, y - 3, 1, 1, '#c02030');
+        break;
+      case 'crest':
+        R(c, l - 1, y - 2, w + 2, 4, '#c8a040'); R(c, l, y - 4, w, 2, '#d8b050'); R(c, l + w - 2, y + 1, 2, 4, '#b08a30');
+        R(c, l - 3, y - 7, w + 4, 3, '#b01828'); R(c, l - 2, y - 8, w + 2, 1, '#d02a34');
+        R(c, l - 1, y - 2, w + 2, 1, '#f0d070');
+        break;
+      case 'curls':
+        R(c, l - 1, y - 2, w + 1, 3, s.hair); R(c, l - 1, y, 3, h - 1, s.hair);
+        for (let i = 0; i < w; i += 2) R(c, l + i, y - 3, 1, 1, s.hair);
+        if (s.diadem) R(c, l - 1, y - 1, w + 1, 1, s.diadem);
+        break;
+      case 'horns':
+      case 'crownHorns':
+        R(c, l, y - 1, w - 1, 2, s.hair);
+        L(c, l + 1, y - 1, l - 3, y - 7, s.hornCol || '#d8d0c0', 2); L(c, l - 3, y - 7, l - 2, y - 10, s.hornCol || '#d8d0c0', 1);
+        L(c, l + w - 2, y - 1, l + w + 1, y - 7, s.hornCol || '#d8d0c0', 2); L(c, l + w + 1, y - 7, l + w, y - 10, s.hornCol || '#d8d0c0', 1);
+        if (s.hat === 'crownHorns') {
+          R(c, l - 1, y - 3, w + 2, 2, '#1a1418'); R(c, l - 1, y - 3, w + 2, 1, '#e6c25a');
+          for (const dx of [0, 3, 6]) R(c, l + dx, y - 6, 1, 3, '#e6c25a');
+          R(c, l + 3, y - 3, 1, 1, '#8a20c0');
+        }
+        break;
+      case 'hood':
+        R(c, l - 2, y - 2, w + 3, 3, s.hatCol); R(c, l - 2, y, 4, h + 4, s.hatCol); R(c, l + w - 1, y - 1, 2, 3, s.hatCol);
+        R(c, l - 1, y - 3, w, 1, A.shade(s.hatCol, 1.3));
+        break;
+      case 'veil':
+        R(c, l - 1, y - 1, w + 2, 3, '#c8609a'); R(c, l - 2, y + 1, 3, h + 5, '#c8609a'); R(c, l + 2, y + 5, w - 1, 3, 'rgba(232,150,190,0.85)');
+        break;
+      case 'peacock':
+        for (let k = 0; k < 7; k++) {
+          const a = -Math.PI / 2 + (k - 3) * 0.32, tx = l + 2 + Math.cos(a) * 14, ty = y + 2 + Math.sin(a) * 14;
+          L(c, l + 2, y + 2, tx, ty, k % 2 ? '#1a8a7a' : '#2a5aa8', 2);
+          R(c, tx - 1, ty - 1, 3, 3, '#e6c25a'); R(c, tx, ty, 1, 1, '#1a2a6a');
+        }
+        R(c, l, y - 1, w - 1, 2, s.hair);
+        break;
       case 'vlad':
         R(c, l - 1, y + 1, 3, h + 3, s.hair);
         R(c, l - 2, y + h - 1, 3, 4, s.hair);
@@ -1153,7 +1208,8 @@
         L(c, x - cs * 3, y - sn * 3, x, y, '#2a1a10', 2);
         R(c, x - cs * 4 - 1, y - sn * 4 - 1, 2, 2, s.gold);
         L(c, x + px * 3, y + py * 3, x - px * 3, y - py * 3, s.gold, 1);
-        L(c, x + cs * 1, y + sn * 1, x + cs * len, y + sn * len, '#e2e6ee', 2);
+        L(c, x + cs * 1, y + sn * 1, x + cs * len, y + sn * len, p.blade || s.blade || '#e2e6ee', 2);
+        if (s.flameBlade || p.flameBlade) for (let k = 4; k < len; k += 3) R(c, x + cs * k + (Math.sin((p.t || 0) * 20 + k) > 0 ? 1 : -1), y + sn * k - 2, 1, 2, k % 2 ? '#ffb040' : '#ff6020');
         L(c, x + cs * 2 + px * 0.6, y + sn * 2 + py * 0.6, x + cs * (len - 2) + px * 0.6, y + sn * (len - 2) + py * 0.6, '#8a909e', 1);
         if (p.glint) R(c, x + cs * len - 1, y + sn * len - 1, 3, 3, '#ffffff');
         break;
@@ -1195,7 +1251,7 @@
       }
       case 'spear': {
         L(c, x - cs * 12, y - sn * 12, x + cs * 20, y + sn * 20, '#6a4626', 1);
-        L(c, x + cs * 20, y + sn * 20, x + cs * 25, y + sn * 25, '#d0d4dc', 2);
+        L(c, x + cs * 20, y + sn * 20, x + cs * 25, y + sn * 25, p.blade || '#d0d4dc', 2);
         R(c, x + cs * 19 - 1, y + sn * 19 - 1, 2, 2, '#a01818');
         if (p.glint) R(c, x + cs * 25 - 1, y + sn * 25 - 1, 3, 3, p.glint);
         break;
@@ -1220,6 +1276,8 @@
       case 'cross':
         crossPx(c, x - 2, y - 9, '#e6c25a', p.face < 0, false, '#3a2a10');
         break;
+      default:
+        if (A.extraWeapon) A.extraWeapon(c, s.weapon, x, y, a, p, cs, sn, px, py);
     }
   }
   function arm(c, s, sx, sy, a, col, p) {
@@ -1246,6 +1304,41 @@
     R(c, cx, cy + 3, 1, 2, '#c8a040');
   }
 
+  function emblem(c, kind, x, y, mirror) {
+    const g = '#e6c25a';
+    if (kind === 'jerusalem') {
+      R(c, x - 2, y - 3, 5, 7, '#f0ece2');
+      for (let i = -2; i <= 2; i++) { R(c, x, y + i, 1, 1, g); R(c, x + i, y, 1, 1, g); }
+      for (const [dx, dy] of [[-2, -2], [2, -2], [-2, 2], [2, 2]]) R(c, x + dx, y + dy, 1, 1, g);
+    } else if (kind === 'chirho') {
+      for (let i = -3; i <= 3; i++) R(c, x, y + i, 1, 1, g);
+      const m = mirror ? -1 : 1;
+      R(c, x + m, y - 3, 1, 1, g); R(c, x + 2 * m, y - 2, 1, 1, g); R(c, x + m, y - 1, 1, 1, g);
+      for (const k of [-2, -1, 1, 2]) { R(c, x + k, y + 1 + k, 1, 1, g); R(c, x + k, y + 1 - k, 1, 1, g); }
+    } else if (kind === 'redcross') {
+      R(c, x - 2, y - 3, 5, 7, '#f0ece2');
+      R(c, x, y - 3, 1, 7, '#c01820'); R(c, x - 2, y - 1, 5, 1, '#c01820');
+    }
+  }
+  function wings(c, s, p, x0, y0) {
+    const t = p.t || 0, sz = s.wingSize || 1;
+    const flap = Math.sin(t * (s.wings === 'angel' ? 5 : 7)) * 0.12 + (p.wingLift || 0);
+    if (s.wings === 'angel') {
+      for (let k = 0; k < 7; k++) {
+        const a = -2.95 + k * 0.24 + flap, len = (11 + k * 2.2) * sz;
+        L(c, x0, y0, x0 + Math.cos(a) * len, y0 + Math.sin(a) * len, k % 2 ? '#e8e2d2' : '#fffaf0', 2);
+        R(c, x0 + Math.cos(a) * len - 1, y0 + Math.sin(a) * len - 1, 2, 2, '#e6c25a');
+      }
+    } else {
+      const tips = [];
+      for (let k = 0; k < 4; k++) {
+        const a = -2.85 + k * 0.38 + flap, len = (13 + k * 2) * sz;
+        tips.push([x0 + Math.cos(a) * len, y0 + Math.sin(a) * len]);
+      }
+      for (let k = 0; k < 3; k++) L(c, tips[k][0], tips[k][1] + 4, tips[k + 1][0], tips[k + 1][1] + 4, s.wingIn || '#3a0a14', 4);
+      for (const [tx, ty] of tips) L(c, x0, y0, tx, ty, s.wingCol || '#120408', 1);
+    }
+  }
   A.human = function (c, s, p) {
     const lh = s.legH, th = s.torsoH, tw = s.torsoW, hh = s.headH;
     const lean = Math.round(p.lean || 0);
@@ -1254,6 +1347,7 @@
     const half = Math.floor(tw / 2);
     const shY = tTop + 3, shX = lean + half - 3, bshX = lean - half + 3;
     const hx = lean + 1, hTop = tTop - hh + 1;
+    if (s.wings) wings(c, s, p, lean - half + 2, tTop + 2);
     if (s.cape) cape(c, s, p, lean - half + 2, tTop + 1);
     if (s.weapon !== 'none') arm(c, s, bshX, shY, p.arm2 != null ? p.arm2 : 1.35, s.sleeveD || s.torsoD, null);
     const sw = p.legSwing || 0, ph0 = (p.walk || 0) * Math.PI * 2;
@@ -1288,6 +1382,7 @@
     if (s.trim) { R(c, lean + half - 1, tTop, 1, th, s.trim); R(c, lean - half, tTop, tw, 1, s.trim); }
     R(c, lean - half, hipY - 3, tw, 2, s.belt);
     if (s.buckle) R(c, lean + 1, hipY - 3, 2, 2, s.buckle);
+    if (s.emblem) emblem(c, s.emblem, lean - 1, tTop + 5, p.face < 0);
     if (s.cross) {
       // la cruz ortodoxa dorada bordada en el pecho del Voivoda
       R(c, lean - 4, tTop + 1, 7, 9, '#4a0610');
@@ -1299,6 +1394,11 @@
       R(c, shX - 3, tTop + 2, 6, 1, '#3a3c44');
     }
     R(c, hx - 1, tTop - 1, 3, 2, s.skinD);
+    if (s.halo) {
+      c.strokeStyle = A.flash || 'rgba(240,204,90,0.9)'; c.lineWidth = 1;
+      c.beginPath(); c.arc(hx, hTop + 2, 7, 0, 6.283); c.stroke();
+      c.fillStyle = A.flash || 'rgba(240,204,90,0.22)'; c.fill();
+    }
     head(c, s, hx, hTop, p);
     if (s.shield && !p.noShield) shield(c, s, lean + half + 1, tTop + 6 + (p.shieldDown ? 5 : 0));
     if (s.weapon !== 'none') arm(c, s, shX, shY, p.arm != null ? p.arm : 1.1, s.sleeve || s.torso, p);

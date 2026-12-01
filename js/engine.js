@@ -42,7 +42,7 @@
     KeyL: 'parry', KeyX: 'parry', KeyV: 'parry',
     KeyF: 'heal', KeyH: 'heal',
     KeyQ: 'prayer',
-    KeyE: 'interact',
+    KeyE: 'interact', Tab: 'interact', KeyR: 'interact',
     Escape: 'pause', KeyP: 'pause',
     Enter: 'confirm', NumpadEnter: 'confirm',
     Backspace: 'back',

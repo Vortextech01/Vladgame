@@ -4,6 +4,10 @@
 
 Metroidvania *souls-like* en 2D con estética oscura y gótica. Eres **Vlad III Drăculea**, Voivoda de Valaquia y cristiano ortodoxo, con la **cruz ortodoxa de tres travesaños** bordada en oro sobre el pecho. Defiendes el castillo de Poenari, sus murallas y los caminos de los Cárpatos frente a la invasión otomana de 1462.
 
+## Modo Arcade: La Escalera Divina
+
+Desde el menú principal, la opción **Modo Arcade: La Escalera Divina** abre el segundo juego (`escalera/index.html`). Ese juego usa el mismo motor: un ascenso de plataformas extremas al estilo *Path of Pain* con una sola vida, en el que vences a las ocho pasiones de la tradición ortodoxa con sus virtudes contrarias. Desde su menú, **Volver a VLAD** te regresa aquí. Los detalles están en la rama `claude/divine-ladder`, que también se puede desplegar sola.
+
 ## Cómo jugar
 
 Abre `index.html` en el navegador. El juego está en **español e inglés**: el idioma se cambia desde el menú del título o desde la pausa (*Idioma / Language*). La primera vez se elige según el idioma del navegador. No hace falta instalar ni compilar nada. También puedes servir la carpeta:

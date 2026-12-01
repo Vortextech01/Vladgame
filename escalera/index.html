@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>La Escalera Divina</title>
+<meta name="author" content="Carlos Davila">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#050204">
+<meta name="description" content="Modo arcade de plataformas extremas: sube los ocho peldaños de la Escalera Divina y vence a las ocho pasiones con una sola vida.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@400;600&family=Pirata+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div id="wrap">
+  <canvas id="game" width="1440" height="810" aria-label="La Escalera Divina"></canvas>
+</div>
+<div id="touch" aria-hidden="true">
+  <div id="stick"><div class="knob"></div></div>
+  <div class="acts">
+    <button data-act="jump" class="b big j">Saltar</button>
+    <button data-act="attack" class="b big a">Atacar</button>
+    <button data-act="dash" class="b k">Esquivar</button>
+    <button data-act="parry" class="b p">Parar</button>
+    <button data-act="heal" class="b sm h">Mirra</button>
+    <button data-act="prayer" class="b sm q">Plegaria</button>
+  </div>
+  <div class="top">
+    <button data-act="fullscreen" class="b sm fs">⛶</button>
+    <button data-act="interact" class="b sm wsw">⚔</button>
+    <button data-act="pause" class="b sm pause">❚❚</button>
+  </div>
+</div>
+<script>window.ESCALERA_HOME = "../index.html";</script>
+<script src="../js/engine.js"></script>
+<script src="../js/art.js"></script>
+<script src="../js/rooms.js"></script>
+<script src="../js/i18n.js"></script>
+<script src="../js/entities.js"></script>
+<script src="../js/game.js"></script>
+<script src="../js/arcade/arcade_art.js"></script>
+<script src="../js/arcade/demons_art.js"></script>
+<script src="../js/arcade/world_art.js"></script>
+<script src="../js/arcade/arcade_data.js"></script>
+<script src="../js/arcade/arcade.js"></script>
+<script src="../js/arcade/arcade2.js"></script>
+</body>
+</html>
