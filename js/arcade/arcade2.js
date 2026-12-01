@@ -130,7 +130,7 @@
       if (k === 'parryWin') m.parryWin = (m.parryWin || 0.24) + wm.parryWin;
       else if (k === 'lifesteal') m.lifesteal = (m.lifesteal || 0) + wm.lifesteal;
       else if (k === 'riposte') m.riposte = Math.max(m.riposte || 3, wm.riposte);
-      else if (k === 'prayer') m.prayer = wm.prayer;
+      else if (k === 'prayer') { /* la Q sigue siendo la plegaria del santo; el poder de la virtud va con ↓ + Q */ }
       else m[k] = (m[k] || 1) * wm[k];
     }
     return m;
@@ -261,7 +261,7 @@
       this.equip(this.run.inv[(i + 1) % this.run.inv.length]);
       G.Audio.sfx('move');
       const nw = this.weapon();
-      this.toast(tx(nw.name) + (nw.power ? ' — Q: ' + tx(nw.power.name) : ''));
+      this.toast(tx(nw.name) + (nw.power ? ' — ↓+Q: ' + tx(nw.power.name) : ''));
     }
     // purificación de la arena
     if (this.purifyT != null) {
@@ -420,7 +420,7 @@
     let yy = 140;
     wrap(c, L('Pasiva: ', 'Passive: ') + tx(w.desc), 330, 8).forEach((l) => { text(c, l, W / 2, yy, 8, '#e0d0b0', 'center', F, false); yy += 10; });
     yy += 2;
-    wrap(c, 'Q · ' + tx(w.power.name) + ': ' + tx(w.power.desc), 330, 8).forEach((l) => { text(c, l, W / 2, yy, 8, '#f0cc5a', 'center', F, false); yy += 10; });
+    wrap(c, L('↓ + Q · ', '↓ + Q · ') + tx(w.power.name) + ': ' + tx(w.power.desc), 330, 8).forEach((l) => { text(c, l, W / 2, yy, 8, '#f0cc5a', 'center', F, false); yy += 10; });
     yy += 4;
     wrap(c, tx(w.lesson), 330, 7.5).forEach((l) => { text(c, l, W / 2, yy, 7.5, '#c8b088', 'center', F, false); yy += 9.5; });
     text(c, L('Cambia de virtud con E / Tab', 'Switch virtues with E / Tab'), W / 2, 226, 6.5, '#8a7a68', 'center', F, false);
