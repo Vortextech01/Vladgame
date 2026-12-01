@@ -53,7 +53,7 @@
     switch (kind) {
       case 'v_templanza':
         G.Audio.sfx('slam'); this.shake = 6;
-        for (const dir of [-1, 1]) this.projs.push(new G.Proj({ type: 'orbp', owner: 'player', x: p.x + dir * 10, y: p.y - 7, vx: dir * 270, vy: 0, dmg: 12 + atk * 0.6, w: 16, h: 14, r: 5, life: 1.2, parryable: false }));
+        for (const dir of [-1, 1]) this.projs.push(new G.Proj({ type: 'orbp', owner: 'player', x: p.x + dir * 10, y: p.y - 7, vx: dir * 270, vy: 0, dmg: 36 + atk * 1.5, w: 16, h: 14, r: 5, life: 1.2, parryable: false }));
         this.dust(p.x, p.y, 8);
         p.fastT = 6;
         this.toast(L('Ayuno: 6 s sin cansancio.', 'Fasting: 6 s without tiring.'));
@@ -64,7 +64,7 @@
         let n = 0;
         for (const pr of this.projs) if (pr.owner !== 'player' && Math.hypot(pr.x - p.x, pr.y - p.y + 16) < 170) { pr.life = 0; this.spark(pr.x, pr.y, '#ffffff', 5); n++; }
         p.wardT = 4; p.charmT = 0;
-        hitAll(p.x, p.y - 16, 46, 14 + atk * 0.5);
+        hitAll(p.x, p.y - 16, 60, 60 + atk * 2);
         break;
       }
       case 'v_desprendimiento':
@@ -78,7 +78,7 @@
         G.Audio.sfx('heal');
         p.hp = Math.min(p.maxHp, p.hp + 35); this.healFx(p.x, p.y);
         this.ring(p.x, p.y - 16, '#fff0f0');
-        hitAll(p.x, p.y - 16, 110, 8, 260);
+        hitAll(p.x, p.y - 16, 110, 40 + atk * 1.5, 260);
         p.inv = Math.max(p.inv, 1);
         break;
       case 'v_alegria':
@@ -87,7 +87,7 @@
             if (this.state !== 'play' && this.state !== 'virtue') return;
             G.Audio.sfx('glint'); this.shake = Math.max(this.shake, 3);
             this.ring(p.x, p.y - 16, '#ffe080');
-            hitAll(p.x, p.y - 16, 70 + i * 26, 13 + atk * 0.55);
+            hitAll(p.x, p.y - 16, 70 + i * 26, 32 + atk * 1.3);
             for (let k = 0; k < 10; k++) this.part({ x: p.x, y: p.y - 16, vx: Math.cos(k * 0.63) * 90, vy: Math.sin(k * 0.63) * 90, life: 0.6, col: '#ffe080', sz: 1, glow: true });
           });
         }
@@ -99,7 +99,7 @@
         for (const e of this.enemies) {
           const d = (e.x - p.x) * p.face;
           if (e.dead || d < -6 || d > len + e.w / 2 || Math.abs(e.y - e.h / 2 - y) > e.h / 2 + 12) continue;
-          const res = e.takeHit(40 + atk * 1.6, p.x, { unblockable: true });
+          const res = e.takeHit(95 + atk * 2.5, p.x, { unblockable: true });
           this.onPlayerHit(e, res, { big: true });
           this.spark(e.x, y, '#d8e8ff', 10);
         }
@@ -109,7 +109,7 @@
         G.Audio.sfx('dash');
         p.hiddenT = 3; p.inv = Math.max(p.inv, 3);
         for (let k = 0; k < 16; k++) this.part({ x: p.x + G.rand(-8, 8), y: p.y - G.rand(0, 30), vx: G.rand(-20, 20), vy: G.rand(-30, -5), life: 0.8, col: '#3a3440', sz: 2 });
-        this.toast(L('En lo secreto: tu siguiente golpe hace daño triple.', 'In secret: your next strike deals triple damage.'));
+        this.toast(L('En lo secreto: tu siguiente golpe hace daño cuádruple.', 'In secret: your next strike deals quadruple damage.'));
         break;
       case 'v_humildad': {
         G.Audio.sfx('thunder'); this.flashT = 0.1;
@@ -122,7 +122,7 @@
               this.fx.push({ type: 'pillar', x: e.x, y: e.y, t: 0, dur: 0.4 });
               this.shake = Math.max(this.shake, 4);
               if (e.fake || e.dead) return;
-              const res = e.takeHit(26 + atk, e.x - e.face * 4, { unblockable: true });
+              const res = e.takeHit(48 + atk * 1.5, e.x - e.face * 4, { unblockable: true });
               this.onPlayerHit(e, res, { big: true });
               p.hp = Math.min(p.maxHp, p.hp + 3);
             });
@@ -154,7 +154,7 @@
   G.Enemy.prototype.takeHit = function (dmg, srcX, opt) {
     const p = Gm.player;
     if (opt && opt.melee && p && p.hiddenT > 0 && !this.dead) {
-      dmg *= 3; p.hiddenT = 0; p.inv = Math.min(p.inv, 0.3);
+      dmg *= 4; p.hiddenT = 0; p.inv = Math.min(p.inv, 0.3);
       Gm.spark(this.x, this.y - this.h / 2, '#ffffff', 16);
     }
     return origTake.call(this, dmg, srcX, opt);

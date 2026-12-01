@@ -22,7 +22,7 @@ Juego arcade de plataformas extremas (estilo *Path of Pain*) construido sobre el
   | Mansedumbre | Cruz del Cordero | Paz: te cura 35 y empuja a los enemigos | Ventana de parada enorme; cada parada te cura | Ira |
   | Alegría | Incensario de Pascua | ¡Cristo ha resucitado!: tres repiques que dañan alrededor | Doble fervor; la tristeza no te ralentiza | Tristeza |
   | Vigilancia | Lámpara de las Prudentes | Velar: haz de luz muy largo | Largo alcance; inmune a la lentitud | Acedia |
-  | Modestia | Hoja Sencilla | En lo secreto: invisible 3 s y siguiente golpe triple | Revela las copias falsas | Vanagloria |
+  | Modestia | Hoja Sencilla | En lo secreto: invisible 3 s y siguiente golpe cuádruple | Revela las copias falsas | Vanagloria |
   | Humildad | Cruz de Madera | Kyrie eleison: columnas de fuego del cielo | Más daño, roba vida y permite parar los ataques del dragón | Soberbia |
 
 - **Poderes.** Con el arma del guerrero, **Q** lanza la plegaria de tu personaje. Con una virtud equipada, **Q** usa el poder de esa virtud (cuesta 50 de fervor).

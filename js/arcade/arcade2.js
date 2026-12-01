@@ -92,7 +92,7 @@
   G.Enemy.prototype.takeHit = function (dmg, srcX, opt) {
     if (this.passion && !this.isDecoy && !this.dead && this.state !== 'intro') {
       const w = Gm.weapon(), weak = !!(w && w.vs === this.passion.id);
-      dmg *= weak ? 1.8 : 0.7;
+      dmg *= weak ? 1.8 : opt && opt.melee ? 0.7 : 1;
       if (opt && opt.melee) Gm.weakFx(this, weak);
     }
     return origTake.call(this, dmg, srcX, opt);
