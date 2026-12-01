@@ -562,7 +562,7 @@
       { id: 'go', label: L('Ascender', 'Ascend') },
       { id: 'rec', label: L('Récords', 'Records') },
       { id: 'lang', label: L('Idioma: Español', 'Language: English') },
-    ];
+    ].concat(window.ESCALERA_HOME ? [{ id: 'home', label: L('Volver a VLAD', 'Back to VLAD') }] : []);
   };
   Gm.updateTitle = function (dt) {
     this.titleT += dt;
@@ -576,6 +576,7 @@
       if (o.id === 'lang') G.setLang(G.lang === 'en' ? 'es' : 'en');
       else if (o.id === 'go') { this.state = 'charsel'; this.csIdx = this.run ? this.run.ci : 0; }
       else if (o.id === 'rec') this.state = 'records';
+      else if (o.id === 'home') { G.Audio.stopMusic(); location.href = window.ESCALERA_HOME; return; }
       G.Input.clear();
     }
   };
