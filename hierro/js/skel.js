@@ -1,0 +1,532 @@
+// Hierro con Hierro — esqueleto, poses, animaciones y dibujo de personajes.
+(function () {
+  'use strict';
+  const D2R = H.D2R;
+  const SK = (H.SK = { th: 3.1, sh: 3.1, to: 4.3, nk: 0.5, hr: 1.5, ua: 2.6, fa: 2.4 });
+
+  // Pose base (ángulos en grados; extremidades medidas desde "hacia abajo", + = hacia adelante)
+  const BASE = (H.BASE = { x: 0, y: 0, t: 5, h: 0, r: 0, fa1: 20, fa2: 50, ba1: -6, ba2: 40, fl1: 14, fl2: -8, bl1: -12, bl2: -6, w: 0, wb: 0, sx: 1, sy: 1 });
+  const FIELDS = Object.keys(BASE);
+  H.pose = (o) => Object.assign({}, BASE, o);
+  H.lerpPose = function (a, b, t, out) {
+    out = out || {};
+    for (const k of FIELDS) out[k] = a[k] + (b[k] - a[k]) * t;
+    return out;
+  };
+
+  // ---------- armas ----------
+  const WPN = (H.WPN = {
+    staff: { len: 11, grip: 0.32, idle: 105 },
+    crossStaff: { len: 11.5, grip: 0.3, idle: 105 },
+    crook: { len: 10, grip: 0.3, idle: 105 },
+    sword: { len: 5.6, grip: 0, idle: 40 },
+    jawbone: { len: 3.6, grip: 0.1, idle: 60 },
+    axe: { len: 5.5, grip: 0.08, idle: 70 },
+    oar: { len: 11, grip: 0.4, idle: 100 },
+    keys: { len: 2.2, grip: 0, idle: 10 },
+    scroll: { len: 2.4, grip: 0.5, idle: 90 },
+    tablets: { len: 4.2, grip: 0.1, idle: 100 },
+    pitchfork: { len: 10, grip: 0.3, idle: 105 },
+    lance: { len: 13, grip: 0.3, idle: 80 },
+    harp: { len: 3.6, grip: 0.1, idle: 90 },
+    sling: { len: 3.2, grip: 0, idle: 0 },
+    claws: { len: 1.4, grip: 0, idle: 0 },
+  });
+
+  // ---------- cinemática directa ----------
+  function rot(p, c, cs, sn) {
+    const dx = p[0] - c[0], dy = p[1] - c[1];
+    p[0] = c[0] + dx * cs - dy * sn;
+    p[1] = c[1] + dx * sn + dy * cs;
+  }
+  H.fk = function (p, app, F, grounded, wpnName) {
+    const s = app.scale || 1, lk = app.legK || 1;
+    const th = SK.th * s * lk, sh = SK.sh * s * lk, to = SK.to * s * (app.torsoK || 1), ua = SK.ua * s, fa = SK.fa * s, hr = SK.hr * s * (app.headK || 1), nk = SK.nk * s;
+    const dn = (a, l) => { const r = a * D2R; return [F * Math.sin(r) * l, Math.cos(r) * l]; };
+    const up = (a, l) => { const r = a * D2R; return [F * Math.sin(r) * l, -Math.cos(r) * l]; };
+    const add = (a, b) => [a[0] + b[0], a[1] + b[1]];
+    const hip = [p.x * F, -(th + sh) + p.y];
+    const kF = add(hip, dn(p.fl1, th)), fF = add(kF, dn(p.fl1 + p.fl2, sh));
+    const kB = add(hip, dn(p.bl1, th)), fB = add(kB, dn(p.bl1 + p.bl2, sh));
+    const neck = add(hip, up(p.t, to));
+    const head = add(neck, up(p.t + p.h, nk + hr));
+    const sho = add(neck, up(p.t, -0.5 * s));
+    const shF = [sho[0] + F * 0.25 * s, sho[1]], shB = [sho[0] - F * 0.3 * s, sho[1]];
+    const eF = add(shF, dn(p.fa1, ua)), hF = add(eF, dn(p.fa1 + p.fa2, fa));
+    const eB = add(shB, dn(p.ba1, ua)), hB = add(eB, dn(p.ba1 + p.ba2, fa));
+    const wn = wpnName !== undefined ? wpnName : app.wpn;
+    const W = wn && WPN[wn];
+    const wa = p.fa1 + p.fa2 + p.w;
+    const wd = dn(wa, 1);
+    let wT = hF, wM = hF, wBt = hF;
+    if (W) {
+      const L = W.len * s;
+      wT = [hF[0] + wd[0] * L * (1 - W.grip), hF[1] + wd[1] * L * (1 - W.grip)];
+      wBt = [hF[0] - wd[0] * L * W.grip, hF[1] - wd[1] * L * W.grip];
+      wM = [hF[0] + wd[0] * L * (1 - W.grip) * 0.55, hF[1] + wd[1] * L * (1 - W.grip) * 0.55];
+    }
+    const pts = { hip, kF, fF, kB, fB, neck, head, sho, shF, shB, eF, hF, eB, hB, wT, wM, wBt };
+    const center = add(hip, up(p.t, to * 0.45));
+    pts.body = center;
+    if (p.r) {
+      const a = F * p.r * D2R, cs = Math.cos(a), sn = Math.sin(a);
+      for (const k in pts) if (k !== 'body') rot(pts[k], center, cs, sn);
+    }
+    if (grounded) {
+      let m = Math.max(pts.fF[1], pts.fB[1]);
+      if (p.r || p.t > 60 || p.t < -60) m = Math.max(m, pts.kF[1], pts.kB[1], pts.head[1] + hr * 0.9, pts.hip[1] + 0.6 * s);
+      else m = Math.max(m, pts.kF[1] - 0.2, pts.kB[1] - 0.2);
+      for (const k in pts) pts[k][1] -= m;
+    }
+    pts.F = F; pts.s = s; pts.hr = hr; pts.wa = wa; pts.wpn = wn;
+    pts.ba = p.ba1 + p.ba2 + p.wb;
+    pts.rot = p.r || 0;
+    pts.t = p.t;
+    return pts;
+  };
+
+  // ---------- animaciones por fases ----------
+  // Cada clave: [fase, pose parcial]; fase 0..1 = arranque, 1..2 = golpe activo, 2..3 = recuperación
+  const A = (H.ANIM = {});
+  const k = (ph, o) => [ph, o];
+  A.punch = [k(0, { t: 8, fa1: 0, fa2: 110, ba1: 25, ba2: 70, fl1: 24 }), k(1, { t: 16, fa1: 88, fa2: 2, ba1: -20, ba2: 80, x: 0.8, fl1: 26 }), k(2, { t: 14, fa1: 84, fa2: 8, x: 0.8 }), k(3, {})];
+  A.punch2 = [k(0, { t: 12, fa1: 60, fa2: 40, ba1: -10, ba2: 120 }), k(1, { t: 18, ba1: 88, ba2: 2, fa1: -15, fa2: 90, x: 1 }), k(2, { t: 18, ba1: 84, ba2: 6, x: 1 }), k(3, {})];
+  A.kickJab = [k(0, { t: -4, fl1: 55, fl2: -105, fa1: 10, fa2: 80 }), k(1, { t: -14, fl1: 96, fl2: -2, fa1: -30, ba1: 30, x: 0.6 }), k(2, { t: -12, fl1: 88, fl2: -12 }), k(3, {})];
+  A.slap = [k(0, { t: -6, fa1: 200, fa2: 30, ba1: -20, ba2: 30 }), k(1, { t: 18, fa1: 96, fa2: -4, x: 1 }), k(2, { t: 20, fa1: 62, fa2: -10, x: 1 }), k(3, {})];
+  A.backhand = [k(0, { t: 12, fa1: 30, fa2: 125 }), k(1, { t: -6, fa1: 100, fa2: 0, x: 0.6 }), k(2, { t: -8, fa1: 118, fa2: 0, x: 0.6 }), k(3, {})];
+  A.swingF = [k(0, { t: -8, fa1: 210, fa2: 10, w: 15, fl1: 22, bl1: -22 }), k(1, { t: 18, fa1: 96, fa2: 0, w: 0, x: 1.4, fl1: 34, bl1: -30 }), k(2, { t: 20, fa1: 55, fa2: 5, w: 8, x: 1.4, fl1: 34, bl1: -30 }), k(3, {})];
+  A.swingOver = [k(0, { t: -14, fa1: 192, fa2: 0, w: 0, ba1: 160, ba2: 10 }), k(1, { t: 24, fa1: 82, fa2: 0, w: 0, ba1: 70, x: 2, fl1: 38, fl2: -14, bl1: -32 }), k(2, { t: 26, fa1: 40, fa2: 0, w: 5, ba1: 40, x: 2, fl1: 38, fl2: -14, bl1: -32 }), k(3, {})];
+  A.swingUp = [k(0, { t: 14, fa1: 35, fa2: 25, w: 45, fl1: 50, fl2: -80, bl1: -10, bl2: -60 }), k(1, { t: -4, fa1: 150, fa2: 0, w: 0 }), k(2, { t: -14, fa1: 210, fa2: 0, w: 0, h: -15 }), k(3, {})];
+  A.swingLow = [k(0, { t: 26, fa1: -35, fa2: 20, w: 25, fl1: 70, fl2: -105, bl1: 10, bl2: -100 }), k(1, { t: 30, fa1: 72, fa2: 0, w: 12, fl1: 70, fl2: -105, bl1: 10, bl2: -100 }), k(2, { t: 30, fa1: 95, fa2: 0, w: 12, fl1: 70, fl2: -105, bl1: 10, bl2: -100 }), k(3, { t: 20, fl1: 70, fl2: -105, bl1: 10, bl2: -100 })];
+  A.thrust = [k(0, { t: -4, fa1: -22, fa2: 112, w: 0, fl1: 20 }), k(1, { t: 18, fa1: 90, fa2: 0, w: 0, x: 1.8, fl1: 40, fl2: -10, bl1: -30 }), k(2, { t: 18, fa1: 88, fa2: 2, w: 0, x: 1.8, fl1: 40, fl2: -10, bl1: -30 }), k(3, {})];
+  A.spin = [k(0, { fa1: 60, ba1: -60, fl1: 50, fl2: -90, bl1: -20, bl2: -90 }), k(1, { r: 0, fa1: 95, fa2: 0, ba1: -95, ba2: 0, fl1: 60, fl2: -30, bl1: -50, bl2: -30, w: 0 }), k(2, { r: 360, fa1: 95, fa2: 0, ba1: -95, ba2: 0, fl1: 60, fl2: -30, bl1: -50, bl2: -30, w: 0 }), k(3, { r: 360 })];
+  A.kickF = [k(0, { fl1: 30, fl2: -115, t: -2, fa1: 30, fa2: 70 }), k(1, { fl1: 96, fl2: 0, t: -20, fa1: -40, ba1: -60 }), k(2, { fl1: 90, fl2: -10, t: -18, fa1: -40, ba1: -60 }), k(3, {})];
+  A.kickB = [k(0, { t: 22, bl1: -20, bl2: -100, fl1: 40, fl2: -80 }), k(1, { t: 36, bl1: -100, bl2: -4, h: -20, fa1: 60, ba1: 40 }), k(2, { t: 32, bl1: -94, bl2: -14, h: -18, fa1: 60, ba1: 40 }), k(3, {})];
+  A.flipUp = [k(0, { r: 0, fl1: 25, fl2: -70, t: 5 }), k(1, { r: -120, fl1: 150, fl2: 0, t: -10 }), k(2, { r: -260, fl1: 170, fl2: -10, t: -10 }), k(3, { r: -360 })];
+  A.uairW = [k(0, { fa1: 55, fa2: 0, w: 0, fl1: 30, fl2: -60 }), k(1, { fa1: 140, fa2: 0, w: 0, t: -6 }), k(2, { fa1: 245, fa2: 0, w: 0, t: -10 }), k(3, {})];
+  A.stomp = [k(0, { fl1: 80, fl2: -130, bl1: 60, bl2: -120, fa1: 140, ba1: 140, fa2: 0, ba2: 0, y: -2 }), k(1, { fl1: 6, fl2: 0, bl1: -6, bl2: 0, fa1: 160, ba1: 165, y: 1 }), k(2, { fl1: 6, fl2: 0, bl1: -6, bl2: 0, fa1: 160, ba1: 165, y: 1 }), k(3, {})];
+  A.swingDown = [k(0, { fa1: 175, fa2: 0, w: 0, t: -10, fl1: 60, fl2: -90 }), k(1, { fa1: 12, fa2: 0, w: 0, t: 22, fl1: 40, fl2: -60 }), k(2, { fa1: -14, fa2: 0, w: 0, t: 22 }), k(3, {})];
+  A.hammer = [k(0, { fa1: 195, ba1: 195, fa2: 10, ba2: 10, t: -10 }), k(1, { fa1: 72, ba1: 70, fa2: 0, ba2: 0, t: 20 }), k(2, { fa1: 30, ba1: 30, t: 22 }), k(3, {})];
+  A.uppercut = [k(0, { fa1: 10, fa2: 130, fl1: 70, fl2: -110, bl1: 0, bl2: -90, t: 15 }), k(1, { fa1: 170, fa2: 5, t: -10, fl1: 12, fl2: -5, bl1: -15 }), k(2, { fa1: 176, fa2: 5, t: -12, fl1: 12, fl2: -5, bl1: -15 }), k(3, {})];
+  A.headUp = [k(0, { t: 30, h: 20, fl1: 50, fl2: -90 }), k(1, { t: -20, h: -30, fa1: -40, ba1: -50 }), k(2, { t: -18, h: -25 }), k(3, {})];
+  A.dashAtk = [k(0, { t: 20, fa1: -30, fl1: 30, bl1: -30 }), k(1, { t: 40, fa1: 86, fa2: 0, w: 0, ba1: -60, fl1: 72, fl2: -10, bl1: -60, bl2: -10, x: 2 }), k(2, { t: 38, fa1: 84, fa2: 4, w: 0, ba1: -60, fl1: 70, fl2: -12, bl1: -58, bl2: -12, x: 2 }), k(3, {})];
+  A.dashKick = [k(0, { t: 10, fl1: 40, fl2: -100 }), k(1, { t: -30, r: 0, fl1: 100, fl2: 0, bl1: 30, bl2: -60, fa1: -40, ba1: -50 }), k(2, { t: -28, fl1: 96, fl2: -6, bl1: 30, bl2: -60, fa1: -40, ba1: -50 }), k(3, {})];
+  A.splits = [k(0, { fl1: 30, fl2: -95, bl1: -30, bl2: -95, fa1: 20, ba1: -20 }), k(1, { fl1: 90, fl2: 0, bl1: -90, bl2: 0, fa1: 140, ba1: 150, t: 0 }), k(2, { fl1: 90, fl2: 0, bl1: -90, bl2: 0, fa1: 140, ba1: 150 }), k(3, {})];
+  A.sweep2 = [k(0, { t: 24, fa1: -50, fa2: 0, w: 30, fl1: 60, fl2: -100, bl1: 0, bl2: -90 }), k(1, { t: 30, fa1: 75, fa2: 0, w: 20, fl1: 60, fl2: -100, bl1: 0, bl2: -90 }), k(2, { t: -20, fa1: -95, fa2: 0, w: -10, fl1: 60, fl2: -100, bl1: 0, bl2: -90 }), k(3, {})];
+  A.clap = [k(0, { fa1: 120, fa2: 30, ba1: -60, ba2: 20, t: -6 }), k(1, { fa1: 175, fa2: 0, ba1: 185, ba2: 0, t: -6 }), k(2, { fa1: 178, fa2: 0, ba1: 182, ba2: 0, t: -6 }), k(3, {})];
+  A.cast = [k(0, { fa1: 210, fa2: 20, t: -10, fl1: 26, bl1: -24 }), k(1, { fa1: 88, fa2: 0, w: 0, t: 15, fl1: 30, bl1: -26 }), k(2, { fa1: 72, fa2: 0, w: 0, t: 14, fl1: 30, bl1: -26 }), k(3, {})];
+  A.point = [k(0, { fa1: 40, fa2: 60, t: -4 }), k(1, { fa1: 105, fa2: 0, w: 0, t: 6 }), k(2, { fa1: 105, fa2: 0, w: 0, t: 6 }), k(3, {})];
+  A.raise = [k(0, { fa1: 60, ba1: 60 }), k(1, { fa1: 172, fa2: 0, ba1: 168, ba2: 0, t: -8, h: -20, w: 0 }), k(2, { fa1: 172, fa2: 0, ba1: 168, ba2: 0, t: -8, h: -20, w: 0 }), k(3, {})];
+  A.slam = [k(0, { fa1: 192, fa2: 0, w: 0, t: -10, ba1: 170 }), k(1, { fa1: 38, fa2: 0, w: 0, t: 32, ba1: 30, fl1: 42, fl2: -60, bl1: -20 }), k(2, { fa1: 36, fa2: 0, w: 0, t: 32, ba1: 30, fl1: 42, fl2: -60, bl1: -20 }), k(3, {})];
+  A.grab = [k(0, { t: 10, fa1: 40, ba1: 40 }), k(1, { t: 25, fa1: 90, fa2: 0, ba1: 85, ba2: 0, x: 1 }), k(2, { t: 25, fa1: 90, fa2: 0, ba1: 85, ba2: 0, x: 1 }), k(3, {})];
+  A.pummel = [k(0, { t: 15, fa1: 85, fa2: 10, ba1: 80, ba2: 10 }), k(1, { t: 24, h: 22, fa1: 75, fa2: 10, ba1: 70, ba2: 10, fl1: 70, fl2: -90 }), k(2, { t: 15, fa1: 85, fa2: 10, ba1: 80, ba2: 10 }), k(3, { t: 15, fa1: 85, fa2: 10, ba1: 80, ba2: 10 })];
+  A.throwF = [k(0, { t: -10, fa1: 60, ba1: 60, fa2: 60, ba2: 60 }), k(1, { t: 25, fa1: 95, fa2: 0, ba1: 95, ba2: 0, x: 1.5, fl1: 40, bl1: -30 }), k(2, { t: 25, fa1: 95, fa2: 0, ba1: 95, ba2: 0, x: 1.5, fl1: 40, bl1: -30 }), k(3, {})];
+  A.throwB = [k(0, { t: 10, fa1: 80, ba1: 80 }), k(1, { t: -28, fa1: -70, ba1: -60, h: -20, fl1: 30, bl1: -40 }), k(2, { t: -28, fa1: -70, ba1: -60, h: -20 }), k(3, {})];
+  A.throwU = [k(0, { fa1: 80, ba1: 80, fl1: 60, fl2: -100, t: 12 }), k(1, { fa1: 178, ba1: 178, fa2: 0, ba2: 0, t: -12 }), k(2, { fa1: 178, ba1: 178, fa2: 0, ba2: 0, t: -12 }), k(3, {})];
+  A.throwD = [k(0, { fa1: 175, ba1: 175, t: -8 }), k(1, { fa1: 40, ba1: 40, t: 34, fl1: 60, fl2: -100 }), k(2, { fa1: 40, ba1: 40, t: 34, fl1: 60, fl2: -100 }), k(3, {})];
+  A.getupAtk = [k(0, { r: -80, fa1: 40 }), k(1, { r: -40, fl1: 100, fl2: 0, bl1: -100, bl2: 0, fa1: 140, ba1: -140 }), k(2, { r: 0, fl1: 90, bl1: -90 }), k(3, {})];
+  A.counter = [k(0, { t: -8, fa1: 125, fa2: 30, ba1: 70, ba2: 90 }), k(1, { t: -8, fa1: 125, fa2: 30, ba1: 70, ba2: 90 }), k(2, { t: -8, fa1: 125, fa2: 30, ba1: 70, ba2: 90 }), k(3, {})];
+  A.pray = [k(0, { fl1: 85, fl2: -85, bl1: 0, bl2: -90, fa1: 40, fa2: 105, ba1: 45, ba2: 100, t: 2, h: 10 }), k(3, { fl1: 85, fl2: -85, bl1: 0, bl2: -90, fa1: 40, fa2: 105, ba1: 45, ba2: 100, t: 2, h: 10 })];
+  for (const n in A) A[n] = A[n].map(([ph, o]) => [ph, H.pose(o)]);
+
+  H.animAt = function (name, mf, S, E, T, out) {
+    const K = typeof name === 'string' ? A[name] : name;
+    if (!K) return H.pose({});
+    let ph;
+    if (mf < S) ph = S > 0 ? mf / S : 1;
+    else if (mf <= E) ph = 1 + (E > S ? (mf - S) / (E - S) : 1);
+    else ph = 2 + (T > E ? (mf - E) / (T - E) : 1);
+    ph = Math.min(ph, 3);
+    let i = 0;
+    while (i < K.length - 1 && K[i + 1][0] <= ph) i++;
+    const a = K[i], b = K[Math.min(i + 1, K.length - 1)];
+    if (a === b || b[0] === a[0]) return Object.assign(out || {}, a[1]);
+    let t = (ph - a[0]) / (b[0] - a[0]);
+    t = ph < 1 ? H.ease.in(t) : ph < 2 ? t : H.ease.out(t);
+    return H.lerpPose(a[1], b[1], t, out);
+  };
+
+  // ---------- dibujo ----------
+  const OUT = '#170d14';
+  let MONO = null;
+  const col = (c) => MONO || c;
+  function limb(c, a, b, w, color) {
+    c.strokeStyle = MONO ? MONO : OUT;
+    c.lineWidth = w + 0.55;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    c.strokeStyle = col(color);
+    c.lineWidth = w;
+    c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+  }
+  function dot(c, p, r, color, outline) {
+    c.fillStyle = col(color);
+    c.beginPath(); c.arc(p[0], p[1], r, 0, Math.PI * 2); c.fill();
+    if (outline !== false) { c.strokeStyle = MONO || OUT; c.lineWidth = 0.35; c.stroke(); }
+  }
+  function poly(c, pts, color, lw) {
+    c.beginPath();
+    c.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+    c.closePath();
+    c.fillStyle = col(color);
+    c.fill();
+    c.strokeStyle = MONO || OUT;
+    c.lineWidth = lw || 0.4;
+    c.stroke();
+  }
+  const mix = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+
+  H.drawWeapon = function (c, name, hand, ang, s, F, t) {
+    const W = WPN[name];
+    if (!W) return;
+    const r = ang * D2R, d = [F * Math.sin(r), Math.cos(r)], n = [-d[1], d[0]];
+    const L = W.len * s;
+    const a = [hand[0] - d[0] * L * W.grip, hand[1] - d[1] * L * W.grip];
+    const b = [hand[0] + d[0] * L * (1 - W.grip), hand[1] + d[1] * L * (1 - W.grip)];
+    const P = (u, v) => [a[0] + d[0] * u + n[0] * v, a[1] + d[1] * u + n[1] * v];
+    c.lineCap = 'round';
+    switch (name) {
+      case 'staff': case 'pitchfork': case 'lance': case 'oar':
+        limb(c, a, b, 0.75 * s, name === 'lance' ? '#d9c8a0' : '#7a5230');
+        if (name === 'staff') dot(c, b, 0.55 * s, '#8d6238');
+        if (name === 'pitchfork') {
+          const base = P(L - 1.8 * s, 0);
+          for (const o of [-0.9, 0, 0.9]) limb(c, [base[0] + n[0] * o * s, base[1] + n[1] * o * s], P(L, o * s), 0.3 * s, '#3a2a2a');
+          limb(c, P(L - 1.8 * s, -0.95 * s), P(L - 1.8 * s, 0.95 * s), 0.35 * s, '#3a2a2a');
+        }
+        if (name === 'lance') { poly(c, [P(L, -0.5 * s), P(L + 2 * s, 0), P(L, 0.5 * s)], '#e8e8f0'); poly(c, [P(L - 3 * s, 0), P(L - 4.5 * s, 1.6 * s), P(L - 2.2 * s, 0.4 * s)], '#c0303a', 0.2); }
+        if (name === 'oar') poly(c, [P(L - 3.2 * s, -0.4 * s), P(L, -0.9 * s), P(L + 0.3 * s, 0), P(L, 0.9 * s), P(L - 3.2 * s, 0.4 * s)], '#9a6a3a');
+        break;
+      case 'crossStaff':
+        limb(c, a, b, 0.55 * s, '#7a5230');
+        limb(c, P(L - 1.4 * s, -1.1 * s), P(L - 1.4 * s, 1.1 * s), 0.5 * s, '#d9b44a');
+        limb(c, P(L - 2.6 * s, 0), P(L + 0.2 * s, 0), 0.5 * s, '#d9b44a');
+        break;
+      case 'crook': {
+        limb(c, a, b, 0.6 * s, '#8a5a32');
+        c.strokeStyle = MONO || OUT; c.lineWidth = 1.15 * s;
+        c.beginPath(); c.arc(...P(L, F * -1.2 * s), 1.2 * s, 0, Math.PI * 2); c.stroke();
+        const ctr = P(L, -1.2 * s);
+        c.strokeStyle = col('#8a5a32'); c.lineWidth = 0.6 * s;
+        c.beginPath(); c.arc(ctr[0], ctr[1], 1.2 * s, 0, Math.PI * 2); c.stroke();
+        break;
+      }
+      case 'sword': {
+        const g1 = P(0.7 * s, -1.1 * s), g2 = P(0.7 * s, 1.1 * s);
+        poly(c, [P(0.8 * s, -0.38 * s), P(L - 0.9 * s, -0.33 * s), P(L, 0), P(L - 0.9 * s, 0.33 * s), P(0.8 * s, 0.38 * s)], '#dfe6ef', 0.3);
+        limb(c, P(0.9 * s, 0), P(L - 1 * s, 0), 0.12 * s, '#9aa6b8');
+        limb(c, g1, g2, 0.45 * s, '#c9a13c');
+        dot(c, P(-0.5 * s, 0), 0.4 * s, '#c9a13c');
+        break;
+      }
+      case 'jawbone':
+        poly(c, [P(0, -0.3 * s), P(L * 0.6, -0.6 * s), P(L, -0.1 * s), P(L, 0.6 * s), P(L * 0.55, 0.2 * s), P(0, 0.35 * s)], '#efe6cf', 0.3);
+        for (let i = 0; i < 4; i++) dot(c, P(L * (0.45 + i * 0.13), -0.55 * s), 0.18 * s, '#fff', false);
+        break;
+      case 'axe':
+        limb(c, a, b, 0.5 * s, '#6e4a2a');
+        poly(c, [P(L - 1.6 * s, 0), P(L - 2.2 * s, 2.2 * s), P(L + 0.2 * s, 2.4 * s), P(L - 0.2 * s, 0)], '#b8c0c8', 0.3);
+        break;
+      case 'keys':
+        limb(c, hand, P(L, -0.5 * s), 0.25 * s, '#e3c04a');
+        limb(c, hand, P(L * 0.9, 0.6 * s), 0.25 * s, '#cfd6de');
+        dot(c, P(L, -0.5 * s), 0.35 * s, '#e3c04a');
+        dot(c, P(L * 0.9, 0.6 * s), 0.35 * s, '#cfd6de');
+        break;
+      case 'scroll':
+        limb(c, P(0, 0), P(L, 0), 1.0 * s, '#efe0b8');
+        dot(c, P(0, 0), 0.55 * s, '#b48a4a');
+        dot(c, P(L, 0), 0.55 * s, '#b48a4a');
+        break;
+      case 'tablets':
+        poly(c, [P(0, -1.7 * s), P(L - 0.8 * s, -1.7 * s), P(L, -0.9 * s), P(L, 1.7 * s), P(0, 1.7 * s)], '#a9a196', 0.4);
+        c.strokeStyle = MONO || 'rgba(60,50,40,.7)'; c.lineWidth = 0.15 * s;
+        for (let i = 1; i < 4; i++) { const p1 = P(i * 0.9 * s, -1.2 * s), p2 = P(i * 0.9 * s, 1.2 * s); c.beginPath(); c.moveTo(...p1); c.lineTo(...p2); c.stroke(); }
+        break;
+      case 'harp':
+        c.strokeStyle = MONO || OUT; c.lineWidth = 0.75 * s;
+        c.beginPath(); c.moveTo(...a); c.quadraticCurveTo(...P(L * 0.5, -2.2 * s), ...b); c.stroke();
+        c.strokeStyle = col('#d8a83a'); c.lineWidth = 0.45 * s;
+        c.beginPath(); c.moveTo(...a); c.quadraticCurveTo(...P(L * 0.5, -2.2 * s), ...b); c.stroke();
+        limb(c, a, b, 0.35 * s, '#d8a83a');
+        c.strokeStyle = col('rgba(255,250,220,.8)'); c.lineWidth = 0.08 * s;
+        for (let i = 1; i < 5; i++) { c.beginPath(); c.moveTo(...P(L * i / 5, 0)); c.lineTo(...P(L * i / 5, -1.3 * s)); c.stroke(); }
+        break;
+      case 'sling': {
+        const sw = Math.sin((t || 0) * 0.5) * 1.5;
+        c.strokeStyle = col('#6b4a2a'); c.lineWidth = 0.18 * s;
+        c.beginPath(); c.moveTo(...hand); c.quadraticCurveTo(...P(L * 0.5, sw * s), ...P(L, 0)); c.stroke();
+        dot(c, P(L, 0), 0.45 * s, '#8a8070');
+        break;
+      }
+      case 'claws':
+        for (const o of [-0.5, 0, 0.5]) limb(c, hand, P(L, o * s), 0.18 * s, '#efe6d0');
+        break;
+    }
+  };
+
+  // Dibuja un personaje. o = {x,y,F,pose,app,grounded,mono,alpha,wpn,t}
+  H.drawFighter = function (c, o) {
+    const app = o.app, F = o.F, s = app.scale || 1;
+    const wpn = o.wpn !== undefined ? o.wpn : app.wpn;
+    const P = H.fk(o.pose, app, F, o.grounded, wpn);
+    MONO = o.mono || null;
+    c.save();
+    c.translate(o.x, o.y);
+    if (o.alpha !== undefined) c.globalAlpha *= o.alpha;
+    c.lineCap = 'round';
+    c.lineJoin = 'round';
+    const skin = app.skin, dk = (hex) => H.shade(hex, -0.28);
+    const legW = 1.15 * s * (app.limbK || 1), armW = 0.95 * s * (app.limbK || 1);
+    const t = o.t || 0;
+
+    // halo
+    if (app.halo && !MONO) {
+      const hp = P.head;
+      c.save();
+      c.globalAlpha *= 0.9;
+      const g = c.createRadialGradient(hp[0], hp[1], P.hr * 0.6, hp[0], hp[1], P.hr * 2.1);
+      g.addColorStop(0, 'rgba(255,230,140,.0)');
+      g.addColorStop(0.55, 'rgba(255,220,110,.55)');
+      g.addColorStop(0.75, 'rgba(240,190,70,.9)');
+      g.addColorStop(1, 'rgba(255,210,90,0)');
+      c.fillStyle = g;
+      c.beginPath(); c.arc(hp[0] - F * 0.3 * s, hp[1] - 0.2 * s, P.hr * 2.1, 0, Math.PI * 2); c.fill();
+      c.restore();
+    }
+    // alas de demonio (detrás)
+    if (app.wings) {
+      const base = mix(P.neck, P.hip, 0.25);
+      const flap = Math.sin(t * 0.3) * 0.6;
+      const wc = col(app.wingColor || '#3a1626');
+      for (const side of [1, 0.75]) {
+        poly(c, [base, [base[0] - F * 3 * s * side, base[1] - (4.5 + flap * 2) * s * side], [base[0] - F * 7 * s * side, base[1] - (3 + flap) * s * side], [base[0] - F * 5.5 * s * side, base[1] - 0.5 * s], [base[0] - F * 6 * s * side, base[1] + 1.5 * s], [base[0] - F * 2.5 * s, base[1] + 1 * s]], wc, 0.35);
+      }
+    }
+    // cola
+    if (app.tail) {
+      const tb = P.hip;
+      c.strokeStyle = MONO || OUT; c.lineWidth = 0.9 * s;
+      const tw = Math.sin(t * 0.12) * 2 * s;
+      const p1 = [tb[0] - F * 3 * s, tb[1] + 1 * s], p2 = [tb[0] - F * 5 * s, tb[1] - 2 * s + tw];
+      c.beginPath(); c.moveTo(...tb); c.quadraticCurveTo(...p1, ...p2); c.stroke();
+      c.strokeStyle = col(app.skin); c.lineWidth = 0.5 * s;
+      c.beginPath(); c.moveTo(...tb); c.quadraticCurveTo(...p1, ...p2); c.stroke();
+      poly(c, [p2, [p2[0] - F * 1.2 * s, p2[1] - 0.6 * s], [p2[0] - F * 0.2 * s, p2[1] - 1.3 * s]], app.skin, 0.3);
+    }
+    // arma en la mano de atrás (p. ej. arpa) — detrás del cuerpo
+    if (o.wpnB) H.drawWeapon(c, o.wpnB, P.hB, P.ba, s, F, t);
+    // brazo trasero
+    const sleeve = app.sleeve || app.robe || app.skin;
+    limb(c, P.shB, P.eB, armW * 1.15, dk(sleeve));
+    limb(c, P.eB, P.hB, armW, dk(app.longSleeve ? sleeve : skin));
+    dot(c, P.hB, 0.5 * s, dk(skin));
+    // pierna trasera
+    const legC = app.leg || skin;
+    limb(c, P.hip, P.kB, legW * 1.1, dk(app.thigh || legC));
+    limb(c, P.kB, P.fB, legW, dk(legC));
+    foot(c, P.fB, P.kB, s, F, dk(app.foot || '#5a3a22'));
+    // pierna delantera (si la túnica es corta, delante del cuerpo después)
+    const longRobe = app.robe && (app.robeLen || 0) > 0.6;
+    if (longRobe) {
+      limb(c, P.hip, P.kF, legW * 1.1, app.thigh || legC);
+      limb(c, P.kF, P.fF, legW, legC);
+      foot(c, P.fF, P.kF, s, F, app.foot || '#5a3a22');
+    }
+    // torso / túnica
+    drawTorso(c, P, app, F, s);
+    if (!longRobe) {
+      limb(c, P.hip, P.kF, legW * 1.1, app.thigh || legC);
+      limb(c, P.kF, P.fF, legW, legC);
+      foot(c, P.fF, P.kF, s, F, app.foot || '#5a3a22');
+      if (app.robe && app.robeLen) drawHem(c, P, app, F, s);
+    }
+    // cabeza
+    drawHead(c, P, app, F, s, t);
+    // brazo delantero + arma
+    const wFront = wpn && o.wpnBehind;
+    if (wFront) H.drawWeapon(c, wpn, P.hF, P.wa, s, F, t);
+    limb(c, P.shF, P.eF, armW * 1.15, sleeve);
+    limb(c, P.eF, P.hF, armW, app.longSleeve ? sleeve : skin);
+    if (wpn && !wFront) H.drawWeapon(c, wpn, P.hF, P.wa, s, F, t);
+    if (app.claws && !wpn) H.drawWeapon(c, 'claws', P.hF, P.wa, s, F, t);
+    dot(c, P.hF, 0.52 * s, skin);
+    c.restore();
+    MONO = null;
+    return P;
+  };
+
+  function foot(c, f, k, s, F, color) {
+    const p = [f[0] + F * 0.55 * s, f[1] - 0.15 * s];
+    c.fillStyle = col(color);
+    c.strokeStyle = MONO || OUT;
+    c.lineWidth = 0.3;
+    c.beginPath();
+    c.ellipse(p[0], p[1], 0.95 * s, 0.5 * s, 0, 0, Math.PI * 2);
+    c.fill(); c.stroke();
+  }
+
+  function drawTorso(c, P, app, F, s) {
+    const u = [P.neck[0] - P.hip[0], P.neck[1] - P.hip[1]];
+    const ul = Math.hypot(u[0], u[1]) || 1;
+    const un = [u[0] / ul, u[1] / ul];
+    const pf = [-un[1] * F, un[0] * F]; // perpendicular "hacia adelante"
+    const fw = (app.bulk || 1) * s;
+    const sp = (base, f, up) => [base[0] + pf[0] * f * F * fw + un[0] * up * s, base[1] + pf[1] * f * F * fw + un[1] * up * s];
+    const shF = sp(P.neck, 1.15, -0.35), shB = sp(P.neck, -1.35, -0.35);
+    const wF = sp(P.hip, 1.25, 0.2), wB = sp(P.hip, -1.35, 0.2);
+    if (app.demon) {
+      const chest = sp(P.neck, 1.55, -1.6), belly = sp(P.hip, 1.2, 1.2);
+      poly(c, [shB, sp(P.neck, -0.2, 0.3), shF, chest, belly, wF, wB], app.skin, 0.45);
+      c.strokeStyle = MONO || H.rgba('#000000', 0.25); c.lineWidth = 0.2;
+      c.beginPath(); c.moveTo(...sp(P.neck, 0.6, -1.4)); c.lineTo(...sp(P.hip, 0.6, 1.5)); c.stroke();
+      if (app.loin) poly(c, [sp(P.hip, -1.4, 0.5), sp(P.hip, 1.4, 0.5), mix(P.hip, P.kF, 0.45), mix(P.hip, P.kB, 0.45)], app.loin, 0.35);
+      return;
+    }
+    const robe = app.robe;
+    const len = app.robeLen || 0.5;
+    // dobladillo: sobre ambas piernas
+    const legPt = (k, f, frac) => {
+      const thL = 1, a = frac * 2;
+      if (a <= thL) return mix(P.hip, k, a);
+      return mix(k, f, a - 1);
+    };
+    const hf = legPt(P.kF, P.fF, len), hb = legPt(P.kB, P.fB, len);
+    const flare = 0.9 * s * (len > 0.6 ? 1.3 : 0.8);
+    const front = hf[0] * F > hb[0] * F ? hf : hb, back = front === hf ? hb : hf;
+    const hemF = [front[0] + F * flare, front[1] + 0.2 * s], hemB = [back[0] - F * flare, back[1] + 0.2 * s];
+    const pts = [shB, sp(P.neck, -0.4, 0.25), sp(P.neck, 0.5, 0.25), shF, wF, hemF, mix(hemF, hemB, 0.5).map((v, i) => v + (i ? 0.35 * s : 0)), hemB, wB];
+    poly(c, pts, robe, 0.45);
+    // manto exterior en diagonal
+    if (app.mantle) {
+      const m = [shB, sp(P.neck, 0.3, 0.2), sp(P.neck, 0.9, 0.0), mix(wF, hemF, len > 0.6 ? 0.45 : 0.2), mix(hemF, hemB, 0.55), hemB, wB];
+      poly(c, m, app.mantle, 0.4);
+    }
+    if (app.camel) {
+      c.strokeStyle = MONO || 'rgba(60,35,10,.45)'; c.lineWidth = 0.18;
+      for (let i = 1; i < 6; i++) {
+        const a = mix(shB, hemB, i / 6), b = mix(shF, hemF, i / 6);
+        c.beginPath(); c.moveTo(...a); c.lineTo(...mix(a, b, 0.33)); c.moveTo(...mix(a, b, 0.5)); c.lineTo(...mix(a, b, 0.8)); c.stroke();
+      }
+    }
+    if (app.omophorion) {
+      // banda blanca con cruces (obispo)
+      const a = sp(P.neck, -1.2, 0.1), b = sp(P.neck, 1.0, 0.1), d = mix(wF, hemF, 0.35);
+      c.strokeStyle = MONO || OUT; c.lineWidth = 1.25 * s;
+      c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...d); c.stroke();
+      c.strokeStyle = col('#f3efe6'); c.lineWidth = 0.9 * s;
+      c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.lineTo(...d); c.stroke();
+      for (const q of [mix(b, d, 0.35), mix(b, d, 0.75), mix(a, b, 0.4)]) {
+        c.strokeStyle = col('#1a1a1a'); c.lineWidth = 0.22 * s;
+        c.beginPath(); c.moveTo(q[0] - 0.35 * s, q[1]); c.lineTo(q[0] + 0.35 * s, q[1]); c.moveTo(q[0], q[1] - 0.35 * s); c.lineTo(q[0], q[1] + 0.35 * s); c.stroke();
+      }
+    }
+    if (app.belt) {
+      c.strokeStyle = MONO || OUT; c.lineWidth = 0.85 * s;
+      const b1 = sp(P.hip, -1.3, 0.9), b2 = sp(P.hip, 1.25, 0.9);
+      c.beginPath(); c.moveTo(...b1); c.lineTo(...b2); c.stroke();
+      c.strokeStyle = col(app.belt); c.lineWidth = 0.55 * s;
+      c.beginPath(); c.moveTo(...b1); c.lineTo(...b2); c.stroke();
+    }
+    if (app.armor) {
+      poly(c, [sp(P.neck, -1.1, 0.4), sp(P.neck, 1.1, 0.4), sp(P.hip, 1.05, 1.2), sp(P.hip, -1.15, 1.2)], app.armor, 0.35);
+    }
+    if (app.trim) {
+      c.strokeStyle = col(app.trim); c.lineWidth = 0.35 * s;
+      c.beginPath(); c.moveTo(...hemB); c.lineTo(...hemF); c.stroke();
+    }
+  }
+  function drawHem(c, P, app, F, s) { /* la túnica corta ya cubre la cadera */ }
+
+  function drawHead(c, P, app, F, s, t) {
+    const h = P.head, r = P.hr;
+    const hc = app.hair || '#3a2a1a', bc = app.beardC || hc;
+    const fx = (dx, dy) => [h[0] + F * dx * r, h[1] + dy * r];
+    // pelo trasero
+    c.lineJoin = 'round';
+    if (app.hairStyle === 'long' || app.hairStyle === 'locks' || app.hairStyle === 'wild') {
+      const lenK = app.hairStyle === 'locks' ? 3.2 : app.hairStyle === 'long' ? 2.1 : 1.6;
+      poly(c, [fx(-0.2, -0.95), fx(-1.15, -0.4), fx(-1.35, 0.6 * lenK), fx(-0.5, 0.75 * lenK), fx(0.1, 0.3)], hc, 0.4);
+      if (app.hairStyle === 'locks') {
+        c.strokeStyle = MONO || H.rgba('#000000', 0.35); c.lineWidth = 0.15;
+        for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(...fx(-0.5 - i * 0.2, 0)); c.lineTo(...fx(-0.7 - i * 0.18, 0.6 * lenK)); c.stroke(); }
+      }
+    }
+    // cuernos (demonio) detrás
+    if (app.horns) {
+      const hk = app.horns;
+      poly(c, [fx(-0.1, -0.75), fx(-0.6 * hk, -1.9 * hk), fx(0.25, -1.0)], app.hornC || '#e8dcc0', 0.3);
+      poly(c, [fx(0.5, -0.7), fx(0.4 + 0.5 * hk, -1.85 * hk), fx(0.85, -0.5)], app.hornC || '#e8dcc0', 0.3);
+    }
+    // cabeza
+    dot(c, h, r, app.skin);
+    // oreja
+    dot(c, fx(-0.2, 0.05), 0.28 * r, H.shade(app.skin, -0.12));
+    // pelo superior
+    const hs = app.hairStyle;
+    if (hs && hs !== 'bald') {
+      c.beginPath();
+      if (hs === 'curly') {
+        for (let i = 0; i < 6; i++) { const a = Math.PI * (1.05 + i * 0.17); c.moveTo(h[0] + Math.cos(a) * r * F * 0.9 + 0.5 * r, h[1] + Math.sin(a) * r * 0.9); c.arc(h[0] + Math.cos(a) * r * 0.85 * F, h[1] + Math.sin(a) * r * 0.85, r * 0.42, 0, Math.PI * 2); }
+        c.fillStyle = col(hc); c.fill(); c.strokeStyle = MONO || OUT; c.lineWidth = 0.3; c.stroke();
+      } else if (hs === 'wild') {
+        poly(c, [fx(0.75, -0.55), fx(0.55, -1.2), fx(0.2, -1.05), fx(-0.1, -1.45), fx(-0.4, -1.05), fx(-0.95, -1.25), fx(-1.0, -0.7), fx(-1.4, -0.4), fx(-1.0, 0.1), fx(-0.6, -0.4), fx(0.2, -0.7)], hc, 0.35);
+      } else {
+        poly(c, [fx(0.85, -0.45), fx(0.6, -0.95), fx(-0.1, -1.12), fx(-0.85, -0.8), fx(-1.08, -0.1), fx(-0.6, 0.2), fx(-0.45, -0.45), fx(0.3, -0.6)], hc, 0.35);
+      }
+    } else if (hs === 'bald') {
+      poly(c, [fx(-0.95, -0.35), fx(-1.05, 0.15), fx(-0.55, 0.35), fx(-0.6, -0.1)], hc, 0.3);
+    }
+    if (app.tonsure || app.forelock) poly(c, [fx(0.1, -0.98), fx(0.55, -0.92), fx(0.35, -0.55)], hc, 0.3);
+    // ojos
+    if (app.demon) {
+      c.fillStyle = MONO || app.eye || '#ffdd33';
+      c.beginPath(); c.moveTo(...fx(0.2, -0.25)); c.lineTo(...fx(0.85, -0.1)); c.lineTo(...fx(0.3, 0.05)); c.closePath(); c.fill();
+      if (!MONO) { c.save(); c.globalAlpha *= 0.4; dot(c, fx(0.55, -0.12), 0.5 * r, app.eye || '#ffdd33', false); c.restore(); }
+      c.strokeStyle = MONO || OUT; c.lineWidth = 0.25;
+      c.beginPath(); c.moveTo(...fx(0.4, 0.45)); c.lineTo(...fx(0.95, 0.35)); c.stroke();
+      if (app.fangs) { poly(c, [fx(0.55, 0.38), fx(0.62, 0.7), fx(0.7, 0.38)], '#fff', 0.15); }
+    } else {
+      c.fillStyle = MONO || '#1b1010';
+      c.beginPath(); c.arc(...fx(0.52, -0.12), 0.16 * r, 0, Math.PI * 2); c.fill();
+      c.strokeStyle = MONO || H.rgba(hc, 0.9); c.lineWidth = 0.18;
+      c.beginPath(); c.moveTo(...fx(0.3, -0.4)); c.lineTo(...fx(0.78, -0.35)); c.stroke();
+      // nariz
+      poly(c, [fx(0.92, -0.15), fx(1.12, 0.18), fx(0.9, 0.22)], app.skin, 0.25);
+    }
+    // barba
+    const bd = app.beard;
+    if (bd && bd !== 'none') {
+      const L = bd === 'long' ? 1.9 : bd === 'pointed' ? 2.1 : bd === 'wild' ? 1.6 : 1.0;
+      const pts = [fx(-0.25, 0.1), fx(0.25, 0.45), fx(0.95, 0.38), fx(0.85, 0.75)];
+      if (bd === 'pointed') pts.push(fx(0.45, 0.6 + L), fx(0.0, 0.9));
+      else if (bd === 'wild') pts.push(fx(0.6, 0.55 + L), fx(0.25, 0.45 + L * 0.8), fx(-0.1, 0.55 + L * 0.9), fx(-0.35, 0.8));
+      else pts.push(fx(0.5, 0.5 + L), fx(0.0, 0.4 + L * 0.85), fx(-0.35, 0.8));
+      poly(c, pts, bc, 0.35);
+      c.strokeStyle = MONO || H.rgba('#000000', 0.25); c.lineWidth = 0.15;
+      c.beginPath(); c.moveTo(...fx(0.45, 0.55)); c.lineTo(...fx(0.62, 0.48)); c.stroke();
+    }
+    if (app.rays) {
+      // los rayos de luz de Moisés (Éxodo 34:29)
+      c.save();
+      c.globalAlpha *= 0.85;
+      for (const dx of [0.15, -0.35]) {
+        const b = fx(dx, -0.95);
+        poly(c, [[b[0] - 0.25 * s, b[1]], [b[0] + F * 0.35 * s + dx * 0.6 * F, b[1] - 2.0 * s], [b[0] + 0.3 * s, b[1]]], '#fff0a8', 0.15);
+      }
+      c.restore();
+    }
+    if (app.crown) poly(c, [fx(-0.8, -0.75), fx(-0.85, -1.45), fx(-0.4, -1.1), fx(0.0, -1.55), fx(0.4, -1.1), fx(0.8, -1.4), fx(0.75, -0.7)], app.crown, 0.3);
+    if (app.helmet) poly(c, [fx(-1.05, 0.0), fx(-0.9, -0.8), fx(0.0, -1.15), fx(0.85, -0.8), fx(1.0, -0.2), fx(0.3, -0.35), fx(0.1, 0.1)], app.helmet, 0.35);
+    if (app.headband) { c.strokeStyle = col(app.headband); c.lineWidth = 0.4; c.beginPath(); c.moveTo(...fx(-1.0, -0.4)); c.lineTo(...fx(0.85, -0.55)); c.stroke(); }
+  }
+
+  // Retrato rápido (para menús): dibuja con escala y pose
+  H.drawPortrait = function (c, app, x, y, scale, F, pose, t, opts) {
+    c.save();
+    c.translate(x, y);
+    c.scale(scale, scale);
+    H.drawFighter(c, Object.assign({ x: 0, y: 0, F: F || 1, pose: pose || H.pose({}), app, grounded: true, t: t || 0 }, opts || {}));
+    c.restore();
+  };
+})();

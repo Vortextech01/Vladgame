@@ -662,6 +662,7 @@
       if (o.id === 'new') { this.state = 'intro'; this.introI = 0; this.introT = 0; G.Audio.music('title'); }
       else if (o.id === 'cont') { this.continueGame(); }
       else if (o.id === 'arcade') { G.Audio.stopMusic(); location.href = 'escalera/index.html'; return; }
+      else if (o.id === 'hierro') { G.Audio.stopMusic(); location.href = 'hierro/index.html'; return; }
       G.Input.clear();
     }
   };
@@ -670,6 +671,7 @@
     if (this.hasSave) o.push({ id: 'cont', label: L('Continuar', 'Continue') });
     o.push({ id: 'new', label: L('Nueva partida', 'New game') });
     o.push({ id: 'arcade', label: L('Modo Arcade: La Escalera Divina', 'Arcade Mode: The Divine Ladder') });
+    o.push({ id: 'hierro', label: L('Hierro con Hierro: Batalla de los Santos', 'Iron Sharpens Iron: Battle of the Saints') });
     o.push({ id: 'lang', label: L('Idioma: Español', 'Language: English') });
     return o;
   };
