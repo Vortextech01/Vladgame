@@ -1,4 +1,4 @@
-// Hierro con Hierro — esqueleto, poses, animaciones y dibujo de personajes.
+// Super Bible Bros — esqueleto, poses, animaciones y dibujo de personajes.
 (function () {
   'use strict';
   const D2R = H.D2R;

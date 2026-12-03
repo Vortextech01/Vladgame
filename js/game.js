@@ -671,7 +671,7 @@
     if (this.hasSave) o.push({ id: 'cont', label: L('Continuar', 'Continue') });
     o.push({ id: 'new', label: L('Nueva partida', 'New game') });
     o.push({ id: 'arcade', label: L('Modo Arcade: La Escalera Divina', 'Arcade Mode: The Divine Ladder') });
-    o.push({ id: 'hierro', label: L('Hierro con Hierro: Batalla de los Santos', 'Iron Sharpens Iron: Battle of the Saints') });
+    o.push({ id: 'hierro', label: L('Super Bible Bros: Batalla de los Santos', 'Super Bible Bros: Battle of the Saints') });
     o.push({ id: 'lang', label: L('Idioma: Español', 'Language: English') });
     return o;
   };

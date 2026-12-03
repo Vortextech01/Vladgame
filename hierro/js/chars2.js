@@ -1,4 +1,4 @@
-// Hierro con Hierro — personajes II: San Pablo, San Juan Bautista, David, Sansón.
+// Super Bible Bros — personajes II: San Pablo, San Juan Bautista, David, Sansón.
 (function () {
   'use strict';
   const hb = H.hb, P = H.pose, TAU = Math.PI * 2, kf = H.kf, shoot = H.shoot, countProj = H.countProj, hand = H.handPos, holdCharge = H.holdCharge, ground = H.groundBelow;

@@ -1,4 +1,4 @@
-// Hierro con Hierro — partículas, efectos y proyectiles.
+// Super Bible Bros — partículas, efectos y proyectiles.
 (function () {
   'use strict';
   const TAU = Math.PI * 2;

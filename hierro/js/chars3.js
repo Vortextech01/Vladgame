@@ -1,4 +1,4 @@
-// Hierro con Hierro — personajes III: San Miguel, San Gabriel, San Jorge, Constantino, Balduino IV.
+// Super Bible Bros — personajes III: San Miguel, San Gabriel, San Jorge, Constantino, Balduino IV.
 (function () {
   'use strict';
   const hb = H.hb, P = H.pose, TAU = Math.PI * 2;

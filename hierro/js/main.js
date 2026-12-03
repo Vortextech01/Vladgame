@@ -1,4 +1,4 @@
-// Hierro con Hierro — menús, flujo de juego y bucle principal.
+// Super Bible Bros — menús, flujo de juego y bucle principal.
 (function () {
   'use strict';
   const { clamp } = H;
@@ -138,7 +138,7 @@
         g.addColorStop(0, 'rgba(20,10,30,0)'); g.addColorStop(1, 'rgba(20,10,30,.75)');
         c.fillStyle = g; c.fillRect(0, 560, H.W, 160);
         cross(c, H.W / 2, 74, 56, '#e8c35a');
-        txt(c, L('HIERRO CON HIERRO', 'IRON SHARPENS IRON'), H.W / 2, 168, 72, '#ffe7a8', 'center');
+        txt(c, 'SUPER BIBLE BROS', H.W / 2, 168, 72, '#ffe7a8', 'center');
         txt(c, L('Batalla de los Santos', 'Battle of the Saints'), H.W / 2, 212, 28, '#f0d8b8', 'center');
         c.font = 'italic 19px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,240,210,.85)'; c.textAlign = 'center';
         c.fillText(L('«El hierro se afila con el hierro, y el hombre con el trato de su prójimo» — Proverbios 27:17', '“Iron sharpens iron, and one man sharpens another” — Proverbs 27:17'), H.W / 2, 246);

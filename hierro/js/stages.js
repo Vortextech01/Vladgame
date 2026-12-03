@@ -1,4 +1,4 @@
-// Hierro con Hierro — escenarios en pixel-art: capas con parallax pre-renderizadas + animación.
+// Super Bible Bros — escenarios en pixel-art: capas con parallax pre-renderizadas + animación.
 // Coordenadas de las capas: "pantalla en reposo" de 640×360 (cámara en 0, camY). Escala del mundo: Z px por unidad.
 (function () {
   'use strict';

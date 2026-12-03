@@ -1,4 +1,4 @@
-// Hierro con Hierro — demonios (sólo CPU) y sus variantes por pasión.
+// Super Bible Bros — demonios (sólo CPU) y sus variantes por pasión.
 (function () {
   'use strict';
   const hb = H.hb, P = H.pose, TAU = Math.PI * 2, shoot = H.shoot, countProj = H.countProj, hand = H.handPos;

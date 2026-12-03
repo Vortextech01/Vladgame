@@ -8,9 +8,9 @@ Metroidvania *souls-like* en 2D con estética oscura y gótica. Eres **Vlad III 
 
 Desde el menú principal, la opción **Modo Arcade: La Escalera Divina** abre el segundo juego (`escalera/index.html`). Ese juego usa el mismo motor: un ascenso de plataformas extremas al estilo *Path of Pain* con una sola vida, en el que vences a las ocho pasiones de la tradición ortodoxa con sus virtudes contrarias. Desde su menú, **Volver a VLAD** te regresa aquí. Al llegar a la Vanagloria, San Juan Clímaco y la mano de Dios bendicen la **Cruz de la Misericordia**: desde ahí, si caes, vuelves a esa cruz en vez de empezar de cero. Al vencer a la Soberbia, subes la escalera hasta el cielo. La **Q** siempre lanza la plegaria de tu santo, y **↓ + Q** usa el poder de la virtud que traigas equipada. La opción **Las Ocho Pasiones** del menú explica cada pasión, cómo se relaciona con los siete pecados capitales y qué hace cada arma. Los detalles están en la rama `claude/divine-ladder`, que también se puede desplegar sola.
 
-## Hierro con Hierro: Batalla de los Santos
+## Super Bible Bros: Batalla de los Santos
 
-La opción **Hierro con Hierro** del menú principal abre `hierro/index.html`, un juego de lucha de plataformas al estilo Smash (porcentaje de daño, sacar al rival del escenario, smash cargados, escudo, parry, agarres, recuperación y ultras). El nombre viene de Proverbios 27:17.
+La opción **Super Bible Bros** del menú principal abre `hierro/index.html`, un juego de lucha de plataformas al estilo Smash (porcentaje de daño, sacar al rival del escenario, smash cargados, escudo, parry, agarres, recuperación y ultras). Su lema viene de Proverbios 27:17: «El hierro se afila con el hierro».
 
 - **Personajes (13):** San Miguel Arcángel, San Gabriel Arcángel, San Jorge, San Constantino, Balduino IV, San Pedro, San Pablo, San Juan Bautista, San Nicolás, David, Moisés, Elías y Sansón. Los demonios (Diablillo, Demonio Bruto y Espectro) sólo los controla la CPU.
 - **Escenarios (7):** El Juicio Final, Constantinopla, Roma · Puente Milvio, Mar de Galilea, Catacumbas de Roma, Monasterio en la Nieve y Jerusalén Celestial. Todos están en pixel-art animado y cada uno tiene su propia música de batalla.

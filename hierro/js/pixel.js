@@ -1,4 +1,4 @@
-// Hierro con Hierro — render pixel-art: mundo a baja resolución y luchadores con contorno nítido.
+// Super Bible Bros — render pixel-art: mundo a baja resolución y luchadores con contorno nítido.
 (function () {
   'use strict';
   const PX = (H.PX = { W: 640, H: 360 });

@@ -1,4 +1,4 @@
-// Hierro con Hierro — el combate: bucle, golpes, KO, cámara, ultras y HUD.
+// Super Bible Bros — el combate: bucle, golpes, KO, cámara, ultras y HUD.
 (function () {
   'use strict';
   const { clamp, sign } = H;

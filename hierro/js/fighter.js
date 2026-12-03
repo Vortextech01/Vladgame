@@ -1,4 +1,4 @@
-// Hierro con Hierro — luchador: estados, física, golpes y knockback al estilo Smash.
+// Super Bible Bros — luchador: estados, física, golpes y knockback al estilo Smash.
 (function () {
   'use strict';
   const { clamp, sign, approach } = H;

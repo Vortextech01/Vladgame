@@ -1,4 +1,4 @@
-// Hierro con Hierro — poses por estado y biblioteca de movimientos.
+// Super Bible Bros — poses por estado y biblioteca de movimientos.
 (function () {
   'use strict';
   const A = H.ANIM;

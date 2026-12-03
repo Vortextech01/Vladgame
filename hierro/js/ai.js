@@ -1,4 +1,4 @@
-// Hierro con Hierro — IA de 9 niveles.
+// Super Bible Bros — IA de 9 niveles.
 // La IA "ve" el mundo con un retraso (tiempo de reacción), conoce los frames de los
 // ataques (los suyos y los del rival) y los usa para anticipar, castigar y combear.
 (function () {

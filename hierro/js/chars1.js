@@ -1,4 +1,4 @@
-// Hierro con Hierro — personajes I: Moisés, Elías, San Nicolás, San Pedro.
+// Super Bible Bros — personajes I: Moisés, Elías, San Nicolás, San Pedro.
 (function () {
   'use strict';
   const hb = H.hb, P = H.pose, TAU = Math.PI * 2;

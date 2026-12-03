@@ -1,4 +1,4 @@
-// Hierro con Hierro — núcleo: utilidades, ajustes, entrada y audio sintetizado.
+// Super Bible Bros — núcleo: utilidades, ajustes, entrada y audio sintetizado.
 (function () {
   'use strict';
   const H = (window.H = {});
