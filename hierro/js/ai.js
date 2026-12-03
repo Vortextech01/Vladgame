@@ -10,11 +10,11 @@
     const pick = (arr) => arr[L];
     return {
       L,
-      react: pick([0, 30, 24, 18, 14, 10, 7, 5, 3, 2]),
+      react: pick([0, 30, 24, 19, 15, 12, 10, 7, 5, 3]),
       think: pick([0, 16, 12, 9, 7, 5, 4, 3, 2, 1]),
       aggr: 0.15 + k * 0.8,
-      block: pick([0, 0.03, 0.08, 0.16, 0.27, 0.4, 0.52, 0.64, 0.76, 0.86]),
-      parry: pick([0, 0, 0, 0, 0, 0.03, 0.08, 0.16, 0.26, 0.38]),
+      block: pick([0, 0.03, 0.08, 0.14, 0.22, 0.3, 0.38, 0.48, 0.58, 0.66]),
+      parry: pick([0, 0, 0, 0, 0, 0.02, 0.05, 0.1, 0.16, 0.24]),
       tech: pick([0, 0, 0.05, 0.15, 0.3, 0.45, 0.62, 0.78, 0.9, 0.97]),
       di: pick([0, 0, 0.1, 0.25, 0.4, 0.55, 0.7, 0.82, 0.92, 1]),
       recov: pick([0, 0.4, 0.55, 0.68, 0.78, 0.86, 0.93, 0.99, 1, 1]),
@@ -174,7 +174,14 @@
       const tgt = this.target();
       if (!tgt) { this.idleMove(out); return; }
       // ultra
-      if (f.meterFull() && this.ultraOk(tgt)) { out.b.attack = true; out.b.special = true; out.b.ultra = true; this.wantPress = { ultra: true }; return; }
+      if (f.ultraCharged && this.ultraOk(tgt)) {
+        const d = sign(tgt.x - f.x) || f.F;
+        if (d !== f.F && f.ground) { out.x = d; return; }
+        this.tap(out, 'ultra');
+        return;
+      }
+      // ir por la Esfera de Gracia
+      if (M.orb && this.orbThink(out)) return;
       // defensa
       const threat = this.threat();
       if (threat && H.chance(p.block * (threat.proj ? 0.8 : 1)) && this.defend(out, threat, tgt)) return;
@@ -690,9 +697,34 @@
     }
     ultraOk(tgt) {
       const f = this.f, u = f.def.ultra;
-      if (!u) return false;
-      if (u.catch) { const v = u.catch(f, this.M, {}); return v.length > 0; }
-      return this.M.enemies(f).some((o) => o.state !== 'respawn' && o.damage > 30 + (9 - this.p.L) * 5);
+      if (!u || tgt.intang || tgt.state === 'respawn' || tgt.state === 'ledge') return false;
+      const lead = this.lead();
+      const px = tgt.x + tgt.vx * Math.min(8, lead + 4);
+      const dx = px - f.x, dy = tgt.y - f.y;
+      // la embestida avanza ~40 unidades: hay que tenerlo enfrente y cerca
+      return Math.abs(dy) < 10 && Math.abs(dx) < 30 + this.p.L * 1.2 && Math.abs(dx) > 1;
+    }
+    orbThink(out) {
+      const f = this.f, M = this.M, o = M.orb, p = this.p;
+      if (this.orbBusy === undefined || this.t > this.orbBusy) { this.orbWant = H.chance(0.25 + p.aggr * 0.6); this.orbBusy = this.t + 40; }
+      if (!this.orbWant || f.ultraCharged) return false;
+      const dx = o.x - f.x, dy = o.y - (f.y - 7);
+      if (Math.abs(dx) > 140) return false;
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 9) {
+        if (f.ground) {
+          if (sign(dx) !== f.F && Math.abs(dx) > 1.5) { out.x = sign(dx); return true; }
+          if (dy < -4) out.y = -0.6;
+          this.tap(out, 'attack');
+        } else {
+          if (dy < -4) out.y = -0.8; else if (dy > 4) out.y = 0.8; else out.x = Math.abs(dx) > 1 ? sign(dx) * 0.8 : 0;
+          this.tap(out, 'attack');
+        }
+        return true;
+      }
+      out.x = Math.abs(dx) > 3 ? sign(dx) : 0;
+      if (f.ground && dy < -10 && Math.abs(dx) < 34) { this.tap(out, 'jump'); }
+      else if (!f.ground && dy < -7 && f.jumps > 0 && f.vy > -0.4 && Math.abs(dx) < 26) this.tap(out, 'jump');
+      return true;
     }
   }
   H.CPU = CPU;

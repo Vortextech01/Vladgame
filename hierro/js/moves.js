@@ -129,7 +129,7 @@
     fair: { anim: 'hammer', air: true, T: 42, landLag: 15, hits: [hit(13, 13, 'hF', 0, 0.4, 3.2, 15, 270, 20, 92, { fx: 'big', g: 0 }), hit(14, 16, 'hF', 0, 0, 3.4, 13, 361, 30, 100, { g: 0 })], sfx: 'swingH' },
     bair: { anim: 'kickB', air: true, T: 32, landLag: 10, hits: [hit(7, 10, 'fB', -0.3, 0, 3.2, 12, 361, 22, 104), hit(11, 15, 'fB', -0.3, 0, 2.6, 8, 361, 12, 96)], sfx: 'swing' },
     uair: { anim: 'flipUp', air: true, T: 32, landLag: 8, hits: [hit(5, 10, 'fF', 0, 0, 3.2, 8, 80, 30, 118)], sfx: 'swing' },
-    dair: { anim: 'stomp', air: true, T: 44, landLag: 19, hits: [hit(14, 17, 'fF', 0, 0.5, 3.2, 13, 270, 22, 90, { fx: 'big' }), hit(14, 17, 'fB', 0, 0.5, 3, 13, 270, 22, 90), hit(18, 24, 'fF', 0, 0.5, 2.6, 8, 361, 15, 85)], sfx: 'swingH' },
+    dair: { anim: 'stomp', air: true, T: 42, landLag: 17, hits: [hit(12, 18, 'fF', 0, 0.5, 3.6, 13, 275, 28, 92, { fx: 'big' }), hit(12, 18, 'fB', 0, 0.5, 3.4, 13, 275, 28, 92), hit(12, 18, 'hip', 0, 2, 3.2, 12, 275, 26, 90), hit(18, 24, 'fF', 0, 0.5, 2.6, 8, 361, 15, 85)], sfx: 'swingH' },
   });
   SETS.slap = (o) => {
     const s = SETS.fist(o);
@@ -157,8 +157,18 @@
       fair: { anim: 'swingOver', air: true, T: 40, landLag: 15, hits: [hit(11, 14, W.wT, 0, 0, 3.6, 13, 361, 30, 100, { fx: 'big' }), hit(11, 14, W.wM, 0, 0, 2.8, 11, 361, 28, 96)], sfx: 'swingH' },
       bair: { anim: 'kickB', air: true, T: 32, landLag: 10, hits: [hit(7, 10, 'fB', -0.3, 0, 3.2, 12, 361, 22, 104), hit(11, 15, 'fB', -0.3, 0, 2.6, 8, 361, 12, 96)], sfx: 'swing' },
       uair: { anim: 'uairW', air: true, T: 32, landLag: 8, hits: [hit(6, 12, W.wT, 0, 0, 3.4, 9, 80, 30, 118), hit(6, 12, W.wM, 0, 0, 2.6, 8, 80, 30, 112)], sfx: 'swing' },
-      dair: { anim: 'swingDown', air: true, T: 44, landLag: 19, hits: [hit(13, 16, W.wT, 0, 0, 3.6, 13, 270, 22, 90, { fx: 'big' }), hit(13, 16, W.wM, 0, 0, 2.8, 11, 290, 22, 88)], sfx: 'swingH' },
+      dair: { anim: 'swingDown', air: true, T: 42, landLag: 17, hits: [hit(11, 17, W.wT, 0, 0, 3.8, 13, 275, 28, 92, { fx: 'big' }), hit(11, 17, W.wM, 0, 0, 3.2, 12, 280, 26, 90), hit(11, 17, 'fF', 0, 0.5, 3, 11, 280, 24, 88)], sfx: 'swingH' },
     };
+  };
+  SETS.sword = (o) => {
+    const s = SETS.staff(o);
+    for (const n in s) {
+      const m = s[n];
+      m.hits = m.hits.map((h) => (h.b === 'wT' || h.b === 'wM' ? Object.assign({}, h, { r: h.r + 0.6 }) : h));
+      if (['jab1', 'jab2', 'ftilt', 'utilt', 'dtilt', 'nair', 'fair', 'uair'].includes(n)) m.T = Math.max(m.T - 3, (m.hits[m.hits.length - 1].f[1] || 8) + 6);
+    }
+    s.jab1.anim = 'swingF'; s.jab2.anim = 'backhand';
+    return s;
   };
   SETS.claw = (o) => {
     const s = SETS.fist(o);
@@ -173,8 +183,8 @@
   function common(o) {
     const pw = 1;
     return {
-      grab: { anim: 'grab', T: 30, hits: [hit(6, 7, 'hF', 0.8, 0, 3.0, 0, 0, 0, 0, { grab: true })] },
-      dashgrab: { anim: 'grab', T: 38, hits: [hit(9, 10, 'hF', 0.8, 0, 3.0, 0, 0, 0, 0, { grab: true })], vel: [[1, 9, 1.2, null]], keepVel: true },
+      grab: { anim: 'grab', T: 28, hits: [hit(5, 9, 'hF', 0.6, 0, 3.4, 0, 0, 0, 0, { grab: true }), hit(5, 9, 'body', 2.2, 0, 4.2, 0, 0, 0, 0, { grab: true })] },
+      dashgrab: { anim: 'grab', T: 34, hits: [hit(7, 11, 'hF', 0.6, 0, 3.4, 0, 0, 0, 0, { grab: true }), hit(7, 11, 'body', 2.2, 0, 4.2, 0, 0, 0, 0, { grab: true })], vel: [[1, 9, 1.5, null]], keepVel: true },
       pummel: { anim: 'pummel', T: 18, S: 6, E: 7, frame: (f, M, mf) => { if (mf === 6 && f.grabbed) { const v = f.grabbed; v.addDamage(1.5); f.stats.dealt += 1.5; v.flash = 4; f.freeze = v.freeze = 4; M.fx.spark(v.x, v.y - 7, '#fff', 0.7); H.Audio.sfx('hit', 0.4); } if (f.grabbed) f.holdPos(f.grabbed); }, end: (f) => { if (f.grabbed) { f.setState('grabbing'); f.sf = 10; } } },
       fthrow: mkThrow('throwF', 9, 45, 60, 58, false, o.throws && o.throws.f),
       bthrow: mkThrow('throwB', 11, 45, 60, 72, true, o.throws && o.throws.b),
@@ -183,6 +193,21 @@
       rollF: { anim: 'roll', T: 30, S: 4, E: 18, intang: [4, 18], vel: [[1, 20, 2.0, null]], end: (f) => { f.F = -f.F; }, sfx: 'roll' },
       rollB: { anim: 'roll', T: 30, S: 4, E: 18, intang: [4, 18], vel: [[1, 20, -2.0, null]], sfx: 'roll' },
       spotdodge: { anim: 'spot', T: 24, S: 3, E: 17, intang: [3, 17] },
+      // arranque de la Ultra: una embestida que TIENE que conectar
+      ultraStrike: {
+        anim: 'dashAtk', T: 34, S: 4, E: 19, grav: 0, noTurn: true,
+        start: (f) => { f.ultraVictims = []; f.ultraCatchAt = 0; f.vy = 0; },
+        vel: [[2, 17, 3.0, 0], [18, 22, 0.8, null]],
+        hits: [hit(4, 19, 'body', 3.2, 0, 5.2, 0, 0, 0, 0, { ultraCatch: true }), hit(4, 19, 'hF', 1.5, 0, 4, 0, 0, 0, 0, { ultraCatch: true })],
+        frame: (f, M, mf) => {
+          if (mf % 2 === 0) M.fx.spark(f.x - f.F * 3 + H.rand(-2, 2), f.y - H.rand(2, 12), '#fff0a0', 0.8);
+          if (f.ultraVictims.length && mf >= f.ultraCatchAt + 2) M.beginUltra(f);
+        },
+        end: (f, M) => {
+          if (!f.ultraVictims.length) { M.fx.text(f.x, f.y - 20, H.L('¡Falló!', 'Missed!'), '#ffd0a0', 4, 50); H.Audio.sfx('back'); f.lag = 14; }
+        },
+        landKeep: true,
+      },
       getup: { anim: 'getup', T: 30, S: 10, E: 20, intang: [0, 22] },
       getupRoll: { anim: 'getup', T: 34, S: 10, E: 22, intang: [0, 24], vel: [[1, 22, -1.7, null]] },
       getupAtk: { anim: 'getupAtk', T: 46, intang: [0, 20], hits: [hit(18, 22, 'fF', 0, 0, 3.2, 7, 361, 60, 50), hit(18, 22, 'fB', 0, 0, 3.2, 7, 361, 60, 50, { g: 1 })] },
@@ -230,7 +255,7 @@
 
   // Construye el moveset final de un personaje
   H.buildMoves = function (def) {
-    const sp = def.speed || 1, pw = def.power || 1;
+    const sp = (def.speed || 1) * 0.88, pw = def.power || 1; // ritmo global más rápido
     const base = SETS[def.style || 'fist'](def);
     const all = Object.assign({}, common(def), base, def.normals || {});
     const out = {};
@@ -241,9 +266,14 @@
       m = H.mv(Object.assign({}, m));
       if (isNormal && !m.noScale) m = scale(m, sp, pw);
       if (m.wpn === undefined && def.normalWpn && isNormal) m.wpn = def.normalWpn[n];
+      if (def.normalFx && isNormal && m.hits) m.hits = m.hits.map((h) => (!h.fx && (h.b === 'wT' || h.b === 'wM') ? Object.assign({}, h, { fx: def.normalFx }) : h));
       out[n] = m;
     }
     for (const n in def.specials || {}) out[n] = H.mv(Object.assign({}, def.specials[n]));
+    for (const n in out) {
+      const m = out[n];
+      if (m.hits && !/throw|pummel/.test(n)) m.hits = m.hits.map((h) => (h.grab || h.f[1] - h.f[0] >= 3 ? h : Object.assign({}, h, { f: [h.f[0], h.f[1] + 1] })));
+    }
     for (const n in out) { out[n].name = n; if (out[n].air && out[n].landLag === undefined) out[n].landLag = 10; }
     return out;
   };

@@ -21,6 +21,11 @@
     constructor(def, o) {
       this.def = def;
       this.st = Object.assign({}, STAT, def.stats || {});
+      // ritmo "anime": más rápido y con mejor agarre al suelo (sin patinar)
+      const S = this.st;
+      S.walk *= 1.12; S.run *= 1.14; S.dashInit *= 1.14; S.air *= 1.1;
+      S.traction = Math.max(0.3, S.traction * 2.8); S.accel *= 2; S.airAccel *= 1.35;
+      S.grav *= 1.1; S.fall *= 1.08; S.ff *= 1.08; S.jumpV *= 1.05; S.shortV *= 1.05; S.djumpV *= 1.05;
       this.app = o.app || def.app;
       this.port = o.port;
       this.color = H.PORT_COLORS[o.port % 4];
@@ -55,6 +60,7 @@
       this.flash = 0; this.pendLaunch = null; this.trail = 0; this.dizzy = 0;
       this.lag = 0; this.hitLog = new Map(); this.stun = 0; this.burn = 0; this.poison = 0;
       this.mods = {};
+      this.ultraVictims = []; this.ultraCatchAt = 0;
       this.pose = H.pose({});
       this.pts = null;
     }
@@ -76,11 +82,16 @@
       if ((H.settings.tapJump || this.cpu) && r.y <= -0.7 && this.iy > -0.7) { this.buf.jump = BUFFER; this.tapJ = true; }
       if (r.b.jump) this.tapJ = false;
       if (this.buf.strong === BUFFER) { this.sdx = r.cx || r.x; this.sdy = r.cy || r.y; }
-      // ultra: ataque + especial juntos
-      if (this.buf.attack >= BUFFER - 2 && this.buf.special >= BUFFER - 2 && this.meterFull()) this.buf.ultra = BUFFER;
       this.ix = r.x; this.iy = r.y;
     }
-    meterFull() { return !this.demon && this.M && this.M.meterOn && this.meter >= 100; }
+    meterFull() { return !this.demon && !!this.ultraCharged; }
+    tryUltra(M) {
+      if (!this.ultraCharged || this.demon || !this.def.ultra || M.ultra) return false;
+      if (!(this.pressed('ultra') || this.pressed('special'))) return false;
+      this.use('ultra'); this.use('special');
+      M.startUltra(this);
+      return true;
+    }
     pressed(b) { return this.buf[b] > 0; }
     use(b) { this.buf[b] = 0; }
     get x_() { return this.ix; }
@@ -104,7 +115,9 @@
       this.mvar = {};
       if (m.once) this.used[name] = true;
       if (m.air && !this.ground) { /* conserva el impulso */ }
-      else if (!keepVel && this.ground && !m.keepVel) this.vx *= m.slide !== undefined ? m.slide : 0.6;
+      else if (!keepVel && this.ground && !m.keepVel) this.vx *= m.slide !== undefined ? m.slide : 0.25;
+      // girar al empezar: los ataques neutros/abajo/arriba miran hacia donde apuntas
+      if (this.ground && Math.abs(this.ix) >= 0.5 && ['jab1', 'utilt', 'dtilt', 'nspec', 'dspec', 'uspec', 'usmash', 'dsmash', 'grab'].includes(name)) this.F = sign(this.ix);
       if (m.start) m.start(this, this.M);
       if (m.sfx) H.Audio.sfx(m.sfx);
       return true;
@@ -150,7 +163,7 @@
     // ---------- estados en suelo ----------
     groundActions(M, allowMove) {
       const ix = this.ix, iy = this.iy;
-      if (this.pressed('ultra') && this.meterFull()) { this.use('ultra'); M.startUltra(this); return true; }
+      if (this.tryUltra(M)) return true;
       if (this.pressed('grab')) { this.use('grab'); this.startMove(this.state === 'run' || (this.state === 'dash' && this.sf > 4) ? 'dashgrab' : 'grab'); return true; }
       if (this.pressed('special')) {
         this.use('special');
@@ -159,7 +172,7 @@
         if (Math.abs(ix) >= 0.5) { this.F = sign(ix); return this.startMove('sspec'); }
         return this.startMove('nspec');
       }
-      const tapSmash = (H.settings.tapSmash || this.cpu) && this.pressed('attack') && ((this.flickX <= 3 && Math.abs(ix) >= 0.7) || (this.flickY <= 3 && iy >= 0.7));
+      const tapSmash = (H.settings.smashTap || this.cpu || !this.raw.digital) && this.pressed('attack') && ((this.flickX <= 3 && Math.abs(ix) >= 0.7) || (this.flickY <= 3 && iy >= 0.7));
       if (this.pressed('strong') || tapSmash) {
         const sx = this.pressed('strong') ? this.sdx : ix, sy = this.pressed('strong') ? this.sdy : iy;
         this.use('strong'); this.use('attack');
@@ -228,7 +241,7 @@
       if (this.pressed('attack') || this.pressed('special') || this.pressed('strong') || this.pressed('grab')) { if (this.groundActions(M)) return; }
       this.vx = approach(this.vx, 0, this.st.traction * 1.6);
       if (this.sf === 1) M.fx.dust(this.x, this.y, this.F);
-      if (this.sf >= 12 || Math.abs(this.vx) < 0.05) {
+      if (this.sf >= 6 || Math.abs(this.vx) < 0.05) {
         if (this.turnRun) { this.F = -this.F; this.turnRun = false; this.setState(Math.abs(this.ix) > 0.5 ? 'run' : 'idle'); }
         else this.setState('idle');
       }
@@ -279,7 +292,7 @@
     }
     airActions(M) {
       const ix = this.ix, iy = this.iy;
-      if (this.pressed('ultra') && this.meterFull()) { this.use('ultra'); M.startUltra(this); return true; }
+      if (this.tryUltra(M)) return true;
       if (this.pressed('special')) {
         this.use('special');
         if (iy <= -0.5) return this.startMove('uspec') || true;
@@ -548,6 +561,11 @@
         return;
       }
       this.mf++;
+      // B-reverse: durante el arranque de un especial (o mientras se carga) se puede voltear con la dirección
+      if ((this.mname === 'nspec' || this.mname === 'dspec') && this.mf < (m.S || 6) + 1 && Math.abs(this.ix) >= 0.5 && sign(this.ix) !== this.F && !m.noTurn) {
+        this.F = sign(this.ix);
+        if (!this.ground) this.vx = -this.vx * 0.8;
+      }
       if (m.armor && this.mf >= m.armor[0] && this.mf <= m.armor[1]) this.armor = m.armorK || 999; else this.armor = 0;
       // movimiento declarativo
       if (m.vel) for (const v of m.vel) {
@@ -742,6 +760,11 @@
       if (prev === 'grabbed' || prev === 'respawn') return;
     }
 
+    gainMeter(v) {
+      if (this.ultraCharged) return;
+      this.meter = Math.min(100, this.meter + v);
+      if (this.meter >= 100) { this.ultraCharged = true; H.Audio.sfx('ultraReady'); }
+    }
     // ---------- recibir daño ----------
     addDamage(d) {
       this.damage = Math.min(999, this.damage + d);
@@ -755,8 +778,8 @@
       if (this.state === 'grabbed' && this.grabber && !opt.throw) { /* golpe a alguien agarrado: sigue */ }
       this.leaveLedge();
       this.addDamage(dmg);
-      if (src && src !== this) { src.stats.dealt += dmg; if (M.meterOn && !src.demon) src.meter = Math.min(100, src.meter + dmg * 0.9); }
-      if (M.meterOn && !this.demon) this.meter = Math.min(100, this.meter + dmg * 0.45);
+      if (src && src !== this) { src.stats.dealt += dmg; if (M.meterOn && !src.demon) src.gainMeter(dmg * 0.5); }
+      if (M.meterOn && !this.demon) this.gainMeter(dmg * 0.25);
       if (src) this.lastHit = { by: src, t: M.frame, mv: (src.move && src.mname) || (opt.throw ? 'throw' : h.name || 'proj'), kb: 0 };
       this.flash = 6;
       if (h.burn) this.burn = Math.max(this.burn, h.burn);
@@ -826,6 +849,7 @@
       this.pts = H.fk(this.pose, this.app, this.F, !!this.ground || this.state === 'respawn' || this.state === 'grabbed' && this.grabber && !!this.grabber.ground, wpn);
     }
     wpnNow() {
+      if (this.state === 'ultra' && this.wpnU) return this.wpnU;
       const m = this.state === 'attack' ? this.move : null;
       if (m && m.wpn !== undefined) return typeof m.wpn === 'function' ? m.wpn(this) : m.wpn;
       return this.app.wpn;
@@ -841,7 +865,7 @@
       }
       y1 -= p.hr;
       x1 = Math.min(x1, p.head[0] - p.hr); x2 = Math.max(x2, p.head[0] + p.hr);
-      return [this.x + x1 - 0.6, this.y + y1 - 0.3, this.x + x2 + 0.6, this.y + y2 + 0.3];
+      return [this.x + Math.min(x1, -2.2) - 1.1, this.y + y1 - 0.6, this.x + Math.max(x2, 2.2) + 1.1, this.y + y2 + 0.3];
     }
     // Cajas de golpe activas en este cuadro
     activeHits() {
@@ -850,7 +874,7 @@
       for (const h of this.move.hits) {
         if (this.mf < h.f[0] || this.mf > h.f[1]) continue;
         const base = h.b ? this.pts[h.b] : [0, 0];
-        out.push({ h, x: this.x + base[0] + (h.x || 0) * this.F, y: this.y + base[1] + (h.y || 0), r: h.r * (this.app.scale || 1) });
+        out.push({ h, x: this.x + base[0] + (h.x || 0) * this.F, y: this.y + base[1] + (h.y || 0), r: (h.r * (h.grab ? 1.5 : 1.3) + 0.4) * (this.app.scale || 1) });
       }
       return out;
     }

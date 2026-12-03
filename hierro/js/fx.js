@@ -57,8 +57,9 @@
         if (--p.life <= 0) L.splice(i, 1);
       }
     }
-    draw(c) {
+    draw(c, noText) {
       for (const p of this.list) {
+        if (noText && p.k === 'text') continue;
         const k = p.life / p.max;
         c.globalAlpha = Math.min(1, k * 1.6);
         switch (p.k) {
@@ -105,6 +106,23 @@
       c.globalAlpha = 1;
     }
   }
+  // textos flotantes en alta resolución (toS: mundo → pantalla, z: px por unidad)
+  FX.prototype.drawTexts = function (c, toS, z) {
+    for (const p of this.list) {
+      if (p.k !== 'text') continue;
+      const k = p.life / p.max, [x, y] = toS(p.x, p.y), size = Math.round(p.size * z * 0.8);
+      c.globalAlpha = Math.min(1, k * 1.6);
+      c.font = 'bold ' + size + 'px "Cinzel", Georgia, serif';
+      c.textAlign = 'center';
+      c.lineJoin = 'round';
+      c.lineWidth = Math.max(3, size * 0.16);
+      c.strokeStyle = '#2a0a14';
+      c.strokeText(p.str, x, y);
+      c.fillStyle = p.c;
+      c.fillText(p.str, x, y);
+    }
+    c.globalAlpha = 1;
+  };
   H.FX = FX;
 
   // ---------- proyectiles ----------

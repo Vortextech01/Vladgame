@@ -121,14 +121,14 @@
 
   // Variantes por pasión (para el modo Clásico)
   H.PASSIONS = [
-    { id: 'gula', base: 'bruto', name: ['Demonio de la Gula', 'Demon of Gluttony'], skin: '#5a4a1a', eye: '#c8ff40', stage: 'sinai', line: ['«No sólo de pan vivirá el hombre»', '“Man shall not live by bread alone”'] },
-    { id: 'lujuria', base: 'espectro', name: ['Demonio de la Lujuria', 'Demon of Lust'], skin: '#7a2a5a', eye: '#ff8ad0', stage: 'jerico', line: ['«Bienaventurados los de limpio corazón»', '“Blessed are the pure in heart”'] },
-    { id: 'avaricia', base: 'diablillo', name: ['Demonio de la Avaricia', 'Demon of Greed'], skin: '#8a6a1a', eye: '#fff07a', stage: 'arca', line: ['«Raíz de todos los males es el amor al dinero»', '“The love of money is the root of all evil”'] },
-    { id: 'ira', base: 'bruto', name: ['Demonio de la Ira', 'Demon of Wrath'], skin: '#8a1a10', eye: '#ffb020', stage: 'mar', line: ['«Airaos, pero no pequéis»', '“Be angry, and do not sin”'] },
-    { id: 'tristeza', base: 'espectro', name: ['Demonio de la Tristeza', 'Demon of Despair'], skin: '#2a3a5a', eye: '#a0c8ff', stage: 'athos', line: ['«Bienaventurados los que lloran, porque serán consolados»', '“Blessed are those who mourn, for they shall be comforted”'] },
-    { id: 'acedia', base: 'diablillo', name: ['Demonio de la Acedia', 'Demon of Sloth'], skin: '#4a4a52', eye: '#d0d0d0', stage: 'sinai', line: ['«Velad y orad»', '“Watch and pray”'] },
-    { id: 'vanagloria', base: 'espectro', name: ['Demonio de la Vanagloria', 'Demon of Vainglory'], skin: '#5a2a7a', eye: '#ffd8ff', stage: 'jerico', two: true, line: ['«No a nosotros, Señor, sino a tu nombre da gloria»', '“Not to us, O Lord, but to Your name give glory”'] },
-    { id: 'soberbia', base: 'bruto', name: ['Demonio de la Soberbia', 'Demon of Pride'], skin: '#1a1218', eye: '#ffd84a', hornC: '#d9b44a', stage: 'mar', boss: true, line: ['«Dios resiste a los soberbios y da gracia a los humildes»', '“God resists the proud, but gives grace to the humble”'] },
+    { id: 'gula', base: 'bruto', name: ['Demonio de la Gula', 'Demon of Gluttony'], skin: '#5a4a1a', eye: '#c8ff40', stage: 'galilea', line: ['«No sólo de pan vivirá el hombre»', '“Man shall not live by bread alone”'] },
+    { id: 'lujuria', base: 'espectro', name: ['Demonio de la Lujuria', 'Demon of Lust'], skin: '#7a2a5a', eye: '#ff8ad0', stage: 'constantinopla', line: ['«Bienaventurados los de limpio corazón»', '“Blessed are the pure in heart”'] },
+    { id: 'avaricia', base: 'diablillo', name: ['Demonio de la Avaricia', 'Demon of Greed'], skin: '#8a6a1a', eye: '#fff07a', stage: 'catacumbas', line: ['«Raíz de todos los males es el amor al dinero»', '“The love of money is the root of all evil”'] },
+    { id: 'ira', base: 'bruto', name: ['Demonio de la Ira', 'Demon of Wrath'], skin: '#8a1a10', eye: '#ffb020', stage: 'roma', line: ['«Airaos, pero no pequéis»', '“Be angry, and do not sin”'] },
+    { id: 'tristeza', base: 'espectro', name: ['Demonio de la Tristeza', 'Demon of Despair'], skin: '#2a3a5a', eye: '#a0c8ff', stage: 'celestial', line: ['«Bienaventurados los que lloran, porque serán consolados»', '“Blessed are those who mourn, for they shall be comforted”'] },
+    { id: 'acedia', base: 'diablillo', name: ['Demonio de la Acedia', 'Demon of Sloth'], skin: '#4a4a52', eye: '#d0d0d0', stage: 'monasterio', line: ['«Velad y orad»', '“Watch and pray”'] },
+    { id: 'vanagloria', base: 'espectro', name: ['Demonio de la Vanagloria', 'Demon of Vainglory'], skin: '#5a2a7a', eye: '#ffd8ff', stage: 'roma', two: true, line: ['«No a nosotros, Señor, sino a tu nombre da gloria»', '“Not to us, O Lord, but to Your name give glory”'] },
+    { id: 'soberbia', base: 'bruto', name: ['Demonio de la Soberbia', 'Demon of Pride'], skin: '#1a1218', eye: '#ffd84a', hornC: '#d9b44a', stage: 'juicio', boss: true, line: ['«Dios resiste a los soberbios y da gracia a los humildes»', '“God resists the proud, but gives grace to the humble”'] },
   ];
   H.passionApp = function (p) {
     const base = DM[p.base];

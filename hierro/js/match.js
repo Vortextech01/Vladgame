@@ -10,7 +10,10 @@
       this.stage = cfg.stage;
       H.resetStage(this.stage);
       this.training = !!cfg.training;
-      this.meterOn = cfg.meter !== false;
+      this.ultraMode = cfg.ultraMode || (cfg.meter === false ? 'off' : 'orb');
+      this.meterOn = this.ultraMode === 'meter';
+      this.orb = null;
+      this.orbT = 540 + H.irand(0, 360);
       this.frame = 0;
       this.koLog = [];
       this.fx = new H.FX();
@@ -55,6 +58,8 @@
       this.phaseT++;
       if (this.slow > 0) { this.slow--; if (this.slow % 3) { this.fx.update(); this.updateCam(); return; } }
       if (this.ultra) { this.updateUltra(); this.fx.update(); this.updateCam(); return; }
+      // víctimas atrapadas por una embestida que no llegó a la escena
+      for (const f of this.fighters) if (f.state === 'locked' && !this.fighters.some((o) => o.state === 'attack' && o.mname === 'ultraStrike' && o.ultraVictims.includes(f))) { f.ultraLock = false; f.setState(f.ground ? 'idle' : 'air'); }
       if (this.phase === 'intro') {
         if (this.phaseT === 1 || this.phaseT === 50 || this.phaseT === 100) H.Audio.sfx('count');
         if (this.phaseT === 150) { this.phase = 'play'; this.phaseT = 0; H.Audio.sfx('go'); }
@@ -73,8 +78,10 @@
         f.setInput(raw);
       }
       for (const f of this.fighters) f.update(this);
+      this.separate();
       for (const p of this.projs) p.tick(this);
       this.resolveHits();
+      if (play) this.updateOrb();
       this.projs = this.projs.filter((p) => !p.dead);
       this.checkBlast();
       this.fx.update();
@@ -83,6 +90,23 @@
       if (this.combo.t > 0 && --this.combo.t === 0) { if (this.combo.n > 1) { this.combo.show = 120; this.combo.best = Math.max(this.combo.best, this.combo.n); } }
       if (this.combo.show > 0) this.combo.show--;
       if (this.phase === 'end' && this.phaseT > 170) { this.phase = 'done'; if (this.cfg.onEnd) this.cfg.onEnd(this.results()); }
+    }
+    // los luchadores en el suelo se empujan: no se atraviesan
+    separate() {
+      const busy = ['respawn', 'grabbed', 'grabbing', 'ledge', 'locked', 'ultra', 'ko', 'out', 'down'];
+      const F = this.fighters.filter((f) => f.ground && !busy.includes(f.state) && !f.moveIntang() && f.intang <= 0);
+      for (let i = 0; i < F.length; i++) for (let j = i + 1; j < F.length; j++) {
+        const a = F[i], b = F[j];
+        if (a.ground !== b.ground) continue;
+        const min = 4.4 * ((a.app.scale || 1) + (b.app.scale || 1)) / 2;
+        const dx = b.x - a.x;
+        if (Math.abs(dx) >= min) continue;
+        const dir = dx === 0 ? (a.F || 1) : sign(dx);
+        const push = (min - Math.abs(dx)) * 0.3;
+        const P = a.ground;
+        a.x = clamp(a.x - dir * push, P.x1, P.x2);
+        b.x = clamp(b.x + dir * push, P.x1, P.x2);
+      }
     }
     anyPadStart() {
       for (const p of H.Input.pads) { const b = p.buttons[9] && p.buttons[9].pressed; if (b && !this['ps' + p.index]) { this['ps' + p.index] = true; return true; } if (!b) this['ps' + p.index] = false; }
@@ -110,6 +134,10 @@
             const last = att.hitLog.get(key);
             if (last !== undefined && (!h.h.rehit || att.mf - last < h.h.rehit)) continue;
             if (!H.circRect(h.x, h.y, h.r, hb[0], hb[1], hb[2], hb[3])) continue;
+            if (h.h.ultraCatch) {
+              if (!vic.ultraLock && vic.intang <= 0 && vic.invinc <= 0 && !vic.moveIntang() && vic.state !== 'ledge') this.ultraCatch(att, vic, h.x, h.y);
+              done.add(g); continue;
+            }
             if (h.h.grab) { if (this.tryGrab(att, vic)) { att.hitLog.set(key, att.mf); if (h.h.auto) att.startMove(h.h.auto); } done.add(g); break; }
             if (!vic.canBeHit()) continue;
             att.hitLog.set(key, att.mf);
@@ -315,15 +343,123 @@
       return { order, winner: order[0], fighters: this.fighters, stage: this.stage, cfg: this.cfg };
     }
 
+    // ---------- Esfera de Gracia (la "bola" de la Ultra) ----------
+    updateOrb() {
+      if (this.ultraMode !== 'orb') return;
+      const m = this.stage.main;
+      if (!this.orb) {
+        if (this.ultra || this.fighters.some((f) => f.ultraCharged)) return;
+        if (--this.orbT > 0) return;
+        const x = H.rand(m.x1 + 25, m.x2 - 25);
+        this.orb = { x, y: -95, hp: 26, t: 0, ph: H.rand(0, 6), cd: new Map(), flash: 0, vx: 0, vy: 0, life: 1500 };
+        H.Audio.sfx('harp');
+        return;
+      }
+      const o = this.orb;
+      o.t++;
+      if (o.flash > 0) o.flash--;
+      // flota en una trayectoria suave sobre el escenario
+      const cx = (m.x1 + m.x2) / 2, w = (m.x2 - m.x1) / 2 - 18;
+      const tx = cx + Math.sin(o.t * 0.0105 + o.ph) * w, ty = -38 + Math.sin(o.t * 0.023 + o.ph * 2) * 26 - (o.t < 60 ? (60 - o.t) : 0);
+      o.vx += (tx - o.x) * 0.0016; o.vy += (ty - o.y) * 0.0016;
+      o.vx *= 0.965; o.vy *= 0.965;
+      o.x += o.vx; o.y += o.vy;
+      if (--o.life <= 0) { this.fx.burst(o.x, o.y, '#fff2b0', 1); this.orb = null; this.orbT = 900; return; }
+      for (const [f, c] of o.cd) { if (c <= 1) o.cd.delete(f); else o.cd.set(f, c - 1); }
+      const R = 4.8;
+      const hitOrb = (f, d, dir, px, py) => {
+        o.hp -= Math.max(2, d);
+        o.flash = 6;
+        o.vx += dir * (0.6 + d * 0.05); o.vy -= 0.4;
+        this.fx.hitSpark(px, py, d, 'gold');
+        H.Audio.sfx('hit', 0.6); H.Audio.sfx('coin');
+        if (o.hp <= 0) {
+          this.orb = null; this.orbT = 1200 + H.irand(0, 600);
+          this.fx.burst(o.x, o.y, '#fff4b0', 2.2); this.fx.ring(o.x, o.y, '#ffffff', 16);
+          this.shake(5);
+          if (f && !f.demon && f.def.ultra) {
+            f.ultraCharged = true;
+            this.fx.text(f.x, f.y - 22, H.L('¡ULTRA!', 'ULTRA!'), '#ffe680', 6, 70);
+            H.Audio.sfx('ultraReady');
+          } else H.Audio.sfx('break');
+        }
+      };
+      for (const f of this.fighters) {
+        if (o.cd.has(f) || !f.isAlive()) continue;
+        const hbs = f.activeHits();
+        if (!hbs) continue;
+        for (const h of hbs) {
+          if (h.h.grab || h.h.ultraCatch || !h.h.d) continue;
+          if (Math.hypot(h.x - o.x, h.y - o.y) < h.r + R) { o.cd.set(f, 16); hitOrb(f, h.h.d, sign(o.x - f.x) || f.F, (h.x + o.x) / 2, (h.y + o.y) / 2); break; }
+        }
+        if (!this.orb) return;
+      }
+      for (const p of this.projs) {
+        if (p.dead || !p.hit || !p.owner || o.cd.has(p)) continue;
+        if (Math.hypot(p.x - o.x, p.y - o.y) < p.r + R) { o.cd.set(p, 30); hitOrb(p.owner, p.hit.d || 4, sign(p.vx) || 1, o.x, o.y); if (!p.pierce) p.kill(this); if (!this.orb) return; }
+      }
+    }
+    drawOrb(c) {
+      const o = this.orb;
+      if (!o) return;
+      const t = o.t, k = 1 - Math.max(0, o.hp) / 26;
+      const g = c.createRadialGradient(o.x, o.y, 1, o.x, o.y, 11);
+      g.addColorStop(0, 'rgba(255,246,200,.75)'); g.addColorStop(1, 'rgba(255,210,90,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(o.x, o.y, 11, 0, TAU); c.fill();
+      c.save(); c.translate(o.x, o.y); c.rotate(t * 0.02);
+      c.strokeStyle = 'rgba(255,240,170,.55)'; c.lineWidth = 0.5;
+      for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 5.5); c.lineTo(0, 8 + Math.sin(t * 0.2 + i) * 1.5); c.stroke(); }
+      c.restore();
+      const sg = c.createRadialGradient(o.x - 1.5, o.y - 1.5, 0.5, o.x, o.y, 4.6);
+      sg.addColorStop(0, o.flash ? '#ffffff' : '#fffbe6'); sg.addColorStop(0.5, '#ffd84a'); sg.addColorStop(1, '#c2861e');
+      c.fillStyle = sg; c.beginPath(); c.arc(o.x, o.y, 4.6, 0, TAU); c.fill();
+      c.strokeStyle = '#7a4a10'; c.lineWidth = 0.35; c.stroke();
+      // cruz
+      c.fillStyle = '#fffef4';
+      c.fillRect(o.x - 0.45, o.y - 3, 0.9, 6); c.fillRect(o.x - 2, o.y - 1.6, 4, 0.9);
+      // grietas
+      if (k > 0.05) {
+        c.strokeStyle = 'rgba(90,50,10,.8)'; c.lineWidth = 0.3; c.beginPath();
+        for (let i = 0; i < Math.ceil(k * 5); i++) { const a = i * 2.3 + 0.5; c.moveTo(o.x + Math.cos(a) * 1.5, o.y + Math.sin(a) * 1.5); c.lineTo(o.x + Math.cos(a + 0.3) * 4.4, o.y + Math.sin(a + 0.3) * 4.4); }
+        c.stroke();
+      }
+    }
+
     // ---------- ultras ----------
+    // 1) la embestida (tiene que conectar)
     startUltra(f) {
       if (this.ultra || !f.def.ultra) return;
+      f.ultraCharged = false;
       f.meter = 0;
-      f.setState('ultra');
-      f.vx = f.vy = f.kbx = f.kby = 0;
       f.leaveLedge();
       if (f.grabbed) { const v = f.grabbed; v.grabber = null; v.setState('air'); f.grabbed = null; }
-      this.ultra = { f, u: f.def.ultra, t: -70, victims: [], data: {} };
+      f.startMove('ultraStrike');
+      f.stats.ultTry = (f.stats.ultTry || 0) + 1;
+      this.fx.ring(f.x, f.y - 7, '#fff2b0', 10);
+      H.Audio.sfx('charge');
+    }
+    ultraCatch(att, vic, x, y) {
+      vic.leaveLedge();
+      if (vic.grabbed) { const o = vic.grabbed; o.grabber = null; o.setState('air'); vic.grabbed = null; }
+      if (vic.grabber) { vic.grabber.grabbed = null; vic.grabber = null; }
+      vic.setState('locked');
+      vic.ultraLock = true;
+      vic.vx = vic.vy = vic.kbx = vic.kby = 0;
+      vic.pendLaunch = null;
+      att.ultraVictims.push(vic);
+      if (!att.ultraCatchAt) att.ultraCatchAt = att.mf;
+      vic.flash = 8;
+      this.fx.hitSpark(x, y, 14, 'gold');
+      H.Audio.sfx('hit', 1.4);
+      this.shake(4);
+    }
+    // 2) la escena (sólo con los que atrapó)
+    beginUltra(f) {
+      if (this.ultra) return;
+      f.setState('ultra');
+      f.stats.ult = (f.stats.ult || 0) + 1;
+      f.vx = f.vy = f.kbx = f.kby = 0;
+      this.ultra = { f, u: f.def.ultra, t: -70, victims: f.ultraVictims.slice(), data: {} };
       H.Audio.sfx('ultra');
     }
     updateUltra() {
@@ -332,15 +468,7 @@
       f.t++;
       f.sf++;
       if (U.t === 0) {
-        const vs = u.catch ? u.catch(f, this, U) : this.enemies(f).filter((o) => o.state !== 'respawn');
-        U.victims = vs.filter((v) => v.isAlive() && v.state !== 'respawn' && v.invinc <= 0);
-        for (const v of U.victims) {
-          v.leaveLedge();
-          if (v.grabbed) { const o = v.grabbed; o.grabber = null; o.setState('air'); v.grabbed = null; }
-          v.grabber = null;
-          v.setState('locked');
-          v.ultraLock = true;
-        }
+        U.victims = U.victims.filter((v) => v.isAlive() && v.state === 'locked');
         if (u.start) u.start(U, f, this);
       }
       if (U.t >= 0 && u.update) u.update(U, f, this, U.t);
@@ -351,14 +479,16 @@
     finishUltra() {
       const U = this.ultra, f = U.f, u = U.u;
       this.ultra = null;
+      // potencia moderada: mata a partir de ~60-80 %, no es un KO asegurado
+      const hit = Object.assign({}, u.hit, { d: Math.min(u.hit.d, 22), bk: Math.min(u.hit.bk || 40, 38), kg: Math.min(u.hit.kg || 85, 90) });
       for (const v of U.victims) {
         v.ultraLock = false;
         if (v.state !== 'locked') continue;
         v.state = 'air';
         v.ground = null;
         const dir = u.dir ? u.dir(v, f, U) : sign(v.x - f.x) || f.F;
-        v.takeHit(u.hit, f, dir, this, {});
-        this.fx.hitSpark(v.x, v.y - 7, u.hit.d, u.fx || 'light');
+        v.takeHit(hit, f, dir, this, {});
+        this.fx.hitSpark(v.x, v.y - 7, hit.d, u.fx || 'light');
         v.koFlash = 40;
       }
       if (U.victims.length) { this.shake(10); H.Audio.sfx('hit', 3); this.slow = 30; }
@@ -369,37 +499,36 @@
       f.invinc = Math.max(f.invinc, 50);
     }
 
-    // ---------- cámara ----------
+    // ---------- cámara (zoom fijo, estilo pixel-art; sólo se desplaza) ----------
     camTarget(init) {
+      const st = this.stage, B = st.blast, z = H.Z * 2;
       let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity, n = 0;
-      const B = this.stage.blast;
       for (const f of this.fighters) {
         if (f.state === 'ko' || f.state === 'out') continue;
-        const fx = clamp(f.x, B.l + 30, B.r - 30), fy = clamp(f.y, B.t + 20, B.b - 20);
-        x1 = Math.min(x1, fx); x2 = Math.max(x2, fx); y1 = Math.min(y1, fy - 16); y2 = Math.max(y2, fy); n++;
+        const fx = clamp(f.x, B.l + 20, B.r - 20), fy = clamp(f.y, B.t + 20, B.b - 20);
+        x1 = Math.min(x1, fx); x2 = Math.max(x2, fx); y1 = Math.min(y1, fy - 14); y2 = Math.max(y2, fy); n++;
       }
-      const m = this.stage.main;
-      if (!n || init) { x1 = m.x1 + 20; x2 = m.x2 - 20; y1 = -50; y2 = 10; }
-      // incluir algo del escenario para no perder la referencia
-      x1 = Math.min(x1, -40); x2 = Math.max(x2, 40); y2 = Math.max(y2, 6); y1 = Math.min(y1, -30);
-      const w = x2 - x1 + 70, h = y2 - y1 + 60;
-      const z = clamp(Math.min(H.W / w, H.HT / h), 2.5, 6.4);
-      return { x: (x1 + x2) / 2, y: (y1 + y2) / 2 - 4, z };
+      if (!n || init) return { x: 0, y: st.camY, z };
+      const cx = (x1 + x2) / 2, cy = (y1 + y2) / 2;
+      return { x: clamp(cx * 0.75, -st.camX, st.camX), y: clamp(st.camY + (cy - st.camY + 6) * 0.5, st.camY - 50, st.camY + 12), z };
     }
     updateCam() {
       let T;
       if (this.ultra && this.ultra.t < 0) { const f = this.ultra.f; T = { x: f.x, y: f.y - 10, z: 7 }; }
       else if (this.ultra && this.ultra.u.cam) T = this.ultra.u.cam(this.ultra, this);
       else T = this.camTarget();
-      const k = this.ultra ? 0.12 : 0.07;
+      const k = this.ultra ? 0.12 : 0.08;
       this.cam.x += (T.x - this.cam.x) * k;
       this.cam.y += (T.y - this.cam.y) * k;
-      this.cam.z += (T.z - this.cam.z) * k * 0.8;
+      this.cam.z += (T.z - this.cam.z) * k;
+      if (!this.ultra && Math.abs(this.cam.z - T.z) < 0.02) this.cam.z = T.z;
     }
+    zw() { return clamp(this.cam.z / 2, 1.6, 3.6); }
     viewRect() {
-      const c = this.cam, hw = H.W / 2 / c.z, hh = H.HT / 2 / c.z;
+      const c = this.cam, z = this.zw(), hw = 320 / z, hh = 180 / z;
       return [c.x - hw, c.y - hh, c.x + hw, c.y + hh];
     }
+    toScreen(x, y) { const V = this.V; return [(V.ox + x * V.zw) * 2, (V.oy + y * V.zw) * 2]; }
 
     // ---------- pausa ----------
     updatePause(nav) {
@@ -433,29 +562,42 @@
       }
     }
 
-    // ---------- dibujo ----------
+    // ---------- dibujo: el mundo en un búfer de 640×360 (pixel-art) y la interfaz en alta resolución ----------
     render(c) {
-      const cam = this.cam, SS = H.SS, t = this.frame;
-      this.stage.bg(c, cam, t);
+      const PXo = H.PX, g = PXo.ctx, cam = this.cam, t = this.frame, st = this.stage;
+      const zw = this.zw();
       let sx = 0, sy = 0;
-      if (this.shakeT > 0) { const a = this.shakeA * (this.shakeT / 10); sx = H.rand(-a, a); sy = H.rand(-a, a); }
-      const z = cam.z;
-      c.setTransform(z * SS, 0, 0, z * SS, (H.W / 2 - cam.x * z + sx) * SS, (H.HT / 2 - cam.y * z + sy) * SS);
-      this.stage.draw(c, t);
-      // sombras
-      for (const f of this.fighters) this.drawShadow(c, f);
-      if (this.ultra && this.ultra.u.drawBack) this.ultra.u.drawBack(c, this.ultra, this, this.ultra.t);
-      // proyectiles detrás
-      for (const p of this.projs) if (p.back) p.draw(c, this);
-      // luchadores (el que tiene la ultra, encima)
+      if (this.shakeT > 0) { const a = this.shakeA * (this.shakeT / 10) * 0.5; sx = Math.round(H.rand(-a, a)); sy = Math.round(H.rand(-a, a)); }
+      const V = (this.V = { cam, t, zw, ox: Math.round(320 - cam.x * zw) + sx, oy: Math.round(180 - cam.y * zw) + sy, st });
+      g.imageSmoothingEnabled = false;
+      g.globalAlpha = 1;
+      H.StageR.renderBG(g, st, V);
+      H.StageR.renderPlat(g, st, V);
+      const world = () => g.setTransform(zw, 0, 0, zw, V.ox, V.oy);
+      world();
+      for (const f of this.fighters) this.drawShadow(g, f);
+      if (this.ultra && this.ultra.u.drawBack) this.ultra.u.drawBack(g, this.ultra, this, this.ultra.t);
+      for (const p of this.projs) if (p.back) p.draw(g, this);
       const order = this.fighters.slice().sort((a, b) => (a.state === 'ultra') - (b.state === 'ultra') || (a.state === 'attack') - (b.state === 'attack'));
-      for (const f of order) this.drawFighter(c, f);
-      for (const p of this.projs) if (!p.back) p.draw(c, this);
-      this.fx.draw(c);
-      if (this.ultra && this.ultra.u.draw) this.ultra.u.draw(c, this.ultra, this, this.ultra.t);
-      if (this.stage.fg) this.stage.fg(c, t);
-      c.setTransform(SS, 0, 0, SS, 0, 0);
+      for (const f of order) { world(); this.drawFighter(g, f, V); }
+      world();
+      for (const p of this.projs) if (!p.back) p.draw(g, this);
+      this.drawOrb(g);
+      this.fx.draw(g, true);
+      if (this.ultra && this.ultra.u.draw) this.ultra.u.draw(g, this.ultra, this, this.ultra.t);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = 1;
+      H.StageR.renderFront(g, st, V);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      // al lienzo principal, con píxeles nítidos
+      c.setTransform(H.SS, 0, 0, H.SS, 0, 0);
+      const sm = c.imageSmoothingEnabled;
+      c.imageSmoothingEnabled = false;
+      c.drawImage(PXo.canvas, 0, 0, H.W, H.HT);
+      c.imageSmoothingEnabled = sm;
+      this.fx.drawTexts(c, (x, y) => this.toScreen(x, y), zw * 2);
       if (this.ultra) this.drawUltraOverlay(c);
+      this.drawLabels(c);
       this.drawOffscreen(c);
       this.drawHUD(c);
       this.drawPhase(c);
@@ -468,86 +610,87 @@
       if (!best) return;
       const d = best.y - f.y, k = clamp(1 - d / 80, 0, 1);
       if (k <= 0) return;
-      c.fillStyle = 'rgba(0,0,0,' + 0.28 * k + ')';
-      c.beginPath(); c.ellipse(f.x, best.y + 0.2, 4.2 * (0.6 + 0.4 * k) * (f.app.scale || 1), 0.9, 0, 0, TAU); c.fill();
+      const w = 4.2 * (0.6 + 0.4 * k) * (f.app.scale || 1);
+      c.fillStyle = 'rgba(10,4,12,' + 0.35 * k + ')';
+      c.fillRect(f.x - w, best.y - 0.2, w * 2, 0.9);
+      c.fillRect(f.x - w * 0.7, best.y - 0.5, w * 1.4, 1.4);
     }
-    drawFighter(c, f) {
+    drawFighter(g, f, V) {
       if (!f.isAlive() || f.state === 'ko' || !f.pts) return;
-      const t = f.t;
+      const t = f.t, PXo = H.PX;
       if (f.state === 'respawn') {
-        // nube de reaparición con luz
-        const g = c.createRadialGradient(f.x, f.y + 1, 1, f.x, f.y + 1, 12);
-        g.addColorStop(0, 'rgba(255,250,220,.8)'); g.addColorStop(1, 'rgba(255,240,200,0)');
-        c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y + 1, 12, 0, TAU); c.fill();
-        c.fillStyle = '#f8f4ea';
-        for (const [dx, r] of [[-4, 2.4], [0, 3], [4, 2.4], [-7, 1.8], [7, 1.8]]) { c.beginPath(); c.arc(f.x + dx, f.y + 1.4, r, 0, TAU); c.fill(); }
+        H.PX.S.glow(g, f.x, f.y + 1, 12, '#fff4d0', 0.25, 4);
+        g.fillStyle = '#f8f4ea';
+        for (const [dx, r] of [[-4, 2.4], [0, 3], [4, 2.4], [-7, 1.8], [7, 1.8]]) { g.beginPath(); g.arc(f.x + dx, f.y + 1.4, r, 0, TAU); g.fill(); }
       }
-      // aura de ultra lista
-      if (this.meterOn && f.meter >= 100 && !f.demon && f.state !== 'ultra') {
-        const r = 11 + Math.sin(t * 0.2) * 1.5;
-        const g = c.createRadialGradient(f.x, f.y - 7, 2, f.x, f.y - 7, r);
-        g.addColorStop(0, 'rgba(255,230,120,.35)'); g.addColorStop(1, 'rgba(255,200,80,0)');
-        c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y - 7, r, 0, TAU); c.fill();
+      if (f.ultraCharged && f.state !== 'ultra') {
+        const r = 10 + Math.sin(t * 0.2) * 1.5;
+        g.globalAlpha = 0.22; g.fillStyle = '#ffe680'; g.beginPath(); g.arc(f.x, f.y - 7, r, 0, TAU); g.fill();
+        g.globalAlpha = 0.25; g.beginPath(); g.arc(f.x, f.y - 7, r * 0.65, 0, TAU); g.fill(); g.globalAlpha = 1;
+        if (t % 6 === 0) this.fx.add({ k: 'dot', x: f.x + H.rand(-5, 5), y: f.y - H.rand(0, 14), vx: 0, vy: -0.4, life: 20, max: 20, r: 0.5, c: '#fff0a0' });
       }
-      if (f.state === 'ultra') {
-        const g = c.createRadialGradient(f.x, f.y - 7, 2, f.x, f.y - 7, 22);
-        g.addColorStop(0, 'rgba(255,245,190,.6)'); g.addColorStop(1, 'rgba(255,220,120,0)');
-        c.fillStyle = g; c.beginPath(); c.arc(f.x, f.y - 7, 22, 0, TAU); c.fill();
-      }
+      if (f.state === 'ultra') { g.globalAlpha = 0.3; g.fillStyle = '#fff2b0'; g.beginPath(); g.arc(f.x, f.y - 7, 20, 0, TAU); g.fill(); g.globalAlpha = 1; }
       let alpha = 1, mono = null;
       if (f.invinc > 0 && (t >> 2) % 2) alpha = 0.55;
-      if (f.intang > 0 || f.moveIntang() || (f.state === 'ledge' && f.sf < f.ledgeInt)) mono = null, alpha = Math.min(alpha, 0.72);
+      if (f.intang > 0 || f.moveIntang() || (f.state === 'ledge' && f.sf < f.ledgeInt)) alpha = Math.min(alpha, 0.72);
       if (f.flash > 0 && f.flash % 2) mono = '#ffffff';
       if (f.chargeT > 0 && f.state === 'attack' && f.mf === f.move.charge && t % 8 < 3) mono = '#fff2a0';
       if (f.koFlash > 0) { f.koFlash--; if (t % 4 < 2) mono = '#ffffff'; }
-      if (f.parryT > 0) { f.parryT--; }
+      if (f.parryT > 0) f.parryT--;
       const m = f.state === 'attack' ? f.move : null;
-      if (m && m.drawBack) m.drawBack(c, f, this);
-      // estela de humo al ser lanzado
+      if (m && m.drawBack) m.drawBack(g, f, this);
       if (f.trail > 0 && t % 2 === 0) this.fx.smoke(f.x, f.y - 6);
-      H.drawFighter(c, { x: f.x, y: f.y, F: f.F, pose: f.pose, app: f.app, grounded: !!f.ground || f.state === 'respawn', mono, alpha, wpn: f.wpnNow(), wpnB: m && m.wpnB, t, wpnBehind: m && m.wpnBehind });
-      if (m && m.drawFront) m.drawFront(c, f, this);
-      if (f.def.drawExtra) f.def.drawExtra(c, f, this);
+      // sprite nítido
+      const bx = V.ox + f.x * V.zw, by = V.oy + f.y * V.zw, ix = Math.floor(bx), iy = Math.floor(by);
+      const spr = PXo.renderSprite({ F: f.F, pose: f.pose, app: f.app, grounded: !!f.ground || f.state === 'respawn', mono, wpn: f.wpnNow(), wpnB: m && m.wpnB, t, wpnBehind: m && m.wpnBehind, fx: bx - ix, fy: by - iy }, V.zw);
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.globalAlpha = alpha;
+      g.drawImage(spr, ix - PXo.OX, iy - PXo.OY);
+      g.globalAlpha = 1;
+      g.setTransform(V.zw, 0, 0, V.zw, V.ox, V.oy);
+      if (m && m.drawFront) m.drawFront(g, f, this);
+      if (f.def.drawExtra) f.def.drawExtra(g, f, this);
       if (f.state === 'shield') {
         const r = 7.6 * (0.35 + 0.65 * Math.max(0, f.shieldHP) / 50) * (f.app.scale || 1);
-        c.fillStyle = H.rgba(f.color, 0.3);
-        c.strokeStyle = H.rgba('#ffffff', 0.7);
-        c.lineWidth = 0.4;
-        c.beginPath(); c.arc(f.x, f.y - 7 * (f.app.scale || 1), r, 0, TAU); c.fill(); c.stroke();
+        g.globalAlpha = 0.35; g.fillStyle = f.color; g.beginPath(); g.arc(f.x, f.y - 7 * (f.app.scale || 1), r, 0, TAU); g.fill();
+        g.globalAlpha = 0.8; g.strokeStyle = '#ffffff'; g.lineWidth = 0.45; g.stroke(); g.globalAlpha = 1;
       }
       if (f.state === 'dizzy' || (f.state === 'hitstun' && f.breakFlag)) {
-        for (let i = 0; i < 3; i++) { const a = t * 0.12 + (i * TAU) / 3; c.fillStyle = '#ffe14a'; c.font = '3px serif'; c.fillText('✦', f.x + Math.cos(a) * 3.5 - 1, f.pts.head[1] + f.y - 4 + Math.sin(a) * 1); }
+        for (let i = 0; i < 3; i++) { const a = t * 0.12 + (i * TAU) / 3, x = f.x + Math.cos(a) * 3.5, y = f.pts.head[1] + f.y - 5 + Math.sin(a); g.fillStyle = '#ffe14a'; g.fillRect(x - 0.4, y - 1, 0.8, 2); g.fillRect(x - 1, y - 0.4, 2, 0.8); }
       }
-      if (f.state === 'grabbed' || f.stunMark) {}
-      // etiqueta de jugador
-      if (f.state !== 'ultra') {
-        const hy = f.y + Math.min(f.pts.head[1], f.pts.hF[1]) - f.pts.hr - 4;
+    }
+    drawLabels(c) {
+      for (const f of this.fighters) {
+        if (!f.isAlive() || f.state === 'ko' || !f.pts || f.state === 'ultra') continue;
+        const [x, y] = this.toScreen(f.x, f.y + Math.min(f.pts.head[1], f.pts.hF[1]) - f.pts.hr - 3);
+        if (x < -20 || x > H.W + 20 || y < 0 || y > H.HT) continue;
         c.fillStyle = f.color;
-        c.beginPath(); c.moveTo(f.x - 1.3, hy - 1.6); c.lineTo(f.x + 1.3, hy - 1.6); c.lineTo(f.x, hy); c.closePath(); c.fill();
-        c.font = 'bold 3px Georgia, serif';
-        c.textAlign = 'center';
-        c.lineWidth = 0.5; c.strokeStyle = '#000';
-        const lab = f.label || (f.cpu ? 'CPU' : 'P' + (f.port + 1));
-        c.strokeText(lab, f.x, hy - 2.2);
-        c.fillText(lab, f.x, hy - 2.2);
+        c.beginPath(); c.moveTo(x - 7, y - 9); c.lineTo(x + 7, y - 9); c.lineTo(x, y); c.closePath(); c.fill();
+        c.lineWidth = 2; c.strokeStyle = 'rgba(20,8,16,.9)'; c.stroke();
+        txt(c, f.label || (f.cpu ? 'CPU' : 'P' + (f.port + 1)), x, y - 13, 15, f.color, 'center');
       }
     }
     drawOffscreen(c) {
-      const v = this.viewRect(), cam = this.cam;
+      const v = this.viewRect(), PXo = H.PX;
       for (const f of this.fighters) {
         if (!f.isAlive() || f.state === 'ko' || !f.pts) continue;
         const cx = f.x, cy = f.y - 7;
         if (cx > v[0] && cx < v[2] && cy > v[1] && cy < v[3]) continue;
-        const sx = clamp(H.W / 2 + (cx - cam.x) * cam.z, 46, H.W - 46), sy = clamp(H.HT / 2 + (cy - cam.y) * cam.z, 46, H.HT - 170);
+        const [qx, qy] = this.toScreen(cx, cy);
+        const sx = clamp(qx, 46, H.W - 46), sy = clamp(qy, 46, H.HT - 170);
         c.save();
-        c.fillStyle = 'rgba(20,16,30,.75)';
+        c.fillStyle = 'rgba(20,16,30,.8)';
         c.strokeStyle = f.color; c.lineWidth = 3;
         c.beginPath(); c.arc(sx, sy, 34, 0, TAU); c.fill(); c.stroke();
-        c.beginPath(); c.arc(sx, sy, 34, 0, TAU); c.clip();
-        c.translate(sx, sy + 20);
-        c.scale(3.2, 3.2);
-        H.drawFighter(c, { x: 0, y: 0, F: f.F, pose: f.pose, app: f.app, grounded: false, wpn: f.wpnNow() });
+        const ang = Math.atan2(qy - sy, qx - sx);
+        c.fillStyle = f.color; c.beginPath(); c.moveTo(sx + Math.cos(ang) * 46, sy + Math.sin(ang) * 46); c.lineTo(sx + Math.cos(ang + 0.35) * 35, sy + Math.sin(ang + 0.35) * 35); c.lineTo(sx + Math.cos(ang - 0.35) * 35, sy + Math.sin(ang - 0.35) * 35); c.fill();
+        c.beginPath(); c.arc(sx, sy, 32, 0, TAU); c.clip();
+        const spr = PXo.renderSprite({ F: f.F, pose: f.pose, app: f.app, grounded: false, wpn: f.wpnNow(), fx: 0, fy: 0 }, 1.6);
+        c.imageSmoothingEnabled = false;
+        c.drawImage(spr, sx - PXo.OX * 2, sy + 22 - PXo.OY * 2, PXo.SP * 2, PXo.SP * 2);
         c.restore();
+        const d = Math.round(Math.max(Math.abs(cx - clamp(cx, v[0], v[2])), Math.abs(cy - clamp(cy, v[1], v[3]))));
+        if (d > 8) txt(c, d + 'm', sx, sy + 52, 13, '#fff', 'center');
       }
     }
     drawHUD(c) {
@@ -584,7 +727,7 @@
       // retrato
       c.save();
       c.beginPath(); c.arc(x + 46, y + 46, 36, 0, TAU); c.fillStyle = 'rgba(0,0,0,.35)'; c.fill(); c.clip();
-      H.drawPortrait(c, f.app, x + 46, y + 108, 5.2, 1, H.pose({}), this.frame, { mono: null });
+      H.PX.portrait(c, f.app, x + 46 + (f.app.angel ? 9 : 0), y + 112, 5.2, 1, H.pose({}), 0, { mono: null });
       c.restore();
       // nombre
       txt(c, f.name, x + 90, y + 24, 15, '#fff', 'left', w - 96);
@@ -609,8 +752,8 @@
         const full = f.meter >= 100;
         c.fillStyle = full ? (this.frame % 20 < 10 ? '#fff4b0' : '#ffd84a') : '#e8b83a';
         roundRect(c, mx, my, mw * Math.min(1, f.meter / 100), 7, 3.5); c.fill();
-        if (full) txt(c, H.L('¡ULTRA LISTA!', 'ULTRA READY!'), x + w / 2, y + 112, 13, '#ffe680', 'center');
       }
+      if (f.ultraCharged && !f.demon) txt(c, H.L('¡ULTRA! (especial)', 'ULTRA! (special)'), x + w / 2, y + 112, 13, this.frame % 20 < 10 ? '#fff4b0' : '#ffd84a', 'center');
       c.restore();
     }
     drawPhase(c) {

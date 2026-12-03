@@ -12,7 +12,10 @@ Desde el menú principal, la opción **Modo Arcade: La Escalera Divina** abre el
 
 La opción **Hierro con Hierro** del menú principal abre `hierro/index.html`, un juego de lucha de plataformas al estilo Smash (porcentaje de daño, sacar al rival del escenario, smash cargados, escudo, parry, agarres, recuperación y ultras). El nombre viene de Proverbios 27:17.
 
-- **Personajes:** Moisés, Elías, San Nicolás, San Pedro, San Pablo, San Juan Bautista, David y Sansón. Los demonios (Diablillo, Demonio Bruto y Espectro) sólo los controla la CPU.
+- **Personajes (13):** San Miguel Arcángel, San Gabriel Arcángel, San Jorge, San Constantino, Balduino IV, San Pedro, San Pablo, San Juan Bautista, San Nicolás, David, Moisés, Elías y Sansón. Los demonios (Diablillo, Demonio Bruto y Espectro) sólo los controla la CPU.
+- **Escenarios (7):** El Juicio Final, Constantinopla, Roma · Puente Milvio, Mar de Galilea, Catacumbas de Roma, Monasterio en la Nieve y Jerusalén Celestial. Todos están en pixel-art animado y cada uno tiene su propia música de batalla.
+- **Controles:** flechas + **Z** ataque, **X** especial, **C** saltar, **V** escudo, **F** agarre y **G** smash. Todo se puede reasignar en *Controles*.
+- **Ultra:** de vez en cuando aparece la **Esfera de Gracia**. Quien la rompe a golpes puede pulsar Especial para lanzar una embestida. Si la embestida conecta, se desata el ultra; si falla, se pierde.
 - **Modos:**
   - **Combate:** de 2 a 4 jugadores, humanos (2 teclados y mandos) o CPU de nivel 1 a 9.
   - **Clásico:** 8 combates contra las ocho pasiones.

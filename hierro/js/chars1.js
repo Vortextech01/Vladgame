@@ -33,7 +33,7 @@
     id: 'moises',
     name: ['Moisés', 'Moses'],
     title: ['El legislador', 'The Lawgiver'],
-    bio: ['Guió a Israel fuera de Egipto. Su vara abre mares y hace brotar agua de la roca.', 'Led Israel out of Egypt. His staff parts seas and brings water from the rock.'],
+    bio: ['Guió al pueblo de Dios fuera de la esclavitud: figura de Cristo, que nos libra del pecado. Su vara abre mares.', 'Led God\'s people out of slavery — a figure of Christ, who frees us from sin. His staff parts seas.'],
     app: { skin: '#c99a72', hair: '#ece8e0', hairStyle: 'long', beard: 'long', beardC: '#f1ede4', robe: '#8c2f2a', mantle: '#d9c8a8', robeLen: 0.95, belt: '#6a4a2a', sleeve: '#8c2f2a', longSleeve: true, halo: true, rays: true, wpn: 'staff', foot: '#6a4426' },
     alts: [{ robe: '#2a4a8c', sleeve: '#2a4a8c', mantle: '#e8e0c8' }, { robe: '#3a6a3a', sleeve: '#3a6a3a', mantle: '#c8b890' }],
     stats: { weight: 106, run: 1.75, dashInit: 1.9, air: 1.0, jumpV: 2.65, djumpV: 2.5, fall: 1.75 },
@@ -296,7 +296,7 @@
     },
     ultra: {
       name: ['Carro de Fuego', 'Chariot of Fire'],
-      line: ['«¡Padre mío, carro de Israel y su gente de a caballo!»', '“My father, the chariot of Israel and its horsemen!”'],
+      line: ['«¡El Señor vive, y en su presencia estoy!»', '“As the Lord lives, before whom I stand!”'],
       T: 175, lineT: 100,
       hit: { d: 30, a: 72, bk: 75, kg: 86 },
       fx: 'fire',

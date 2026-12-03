@@ -7,7 +7,7 @@
   H.D2R = Math.PI / 180;
 
   // ---------- ajustes ----------
-  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, tapSmash: true, meter: true, stocks: 3, time: 0 };
+  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', binds: null, stocks: 3, time: 0 };
   H.settings = Object.assign({}, DEF);
   try {
     const s = JSON.parse(localStorage.getItem('hierro_settings') || '{}');
@@ -68,28 +68,58 @@
   const I = (H.Input = { keys, tapped: Object.create(null), mouse: { x: 0, y: 0, down: false, clicked: false, moved: false }, last: null, kb2Active: false });
   addEventListener('keydown', (e) => {
     if (GAME_KEYS.has(e.code)) e.preventDefault();
+    if (I.capture) { e.preventDefault(); const f = I.capture; I.capture = null; f(e.code); return; }
     if (!e.repeat) { keys[e.code] = true; I.tapped[e.code] = true; I.last = e.code; }
     H.Audio.unlock();
   });
   addEventListener('keyup', (e) => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 
-  const KB = {
-    kb1: {
-      left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
-      jump: ['Space'], attack: ['KeyJ'], special: ['KeyK'], shield: ['KeyL'], grab: ['KeyU'], strong: ['KeyI'], ultra: ['KeyO'],
-    },
-    // en solitario, el jugador 1 también puede usar flechas + Z X C V
+  // Controles de teclado (se pueden reasignar en Controles; se guardan en los ajustes)
+  const KB_DEFAULT = {
+    // Jugador 1 en solitario: flechas + Z X C V F G
     kb1solo: {
       left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
-      jump: [], attack: ['KeyZ'], special: ['KeyX'], shield: ['KeyC'], grab: ['KeyV'], strong: ['KeyF'], ultra: ['KeyG'],
+      jump: ['KeyC'], attack: ['KeyZ'], special: ['KeyX'], shield: ['KeyV'], grab: ['KeyF'], strong: ['KeyG'], ultra: [],
+    },
+    kb1: {
+      left: ['KeyA'], right: ['KeyD'], up: ['KeyW'], down: ['KeyS'],
+      jump: ['Space'], attack: ['KeyJ'], special: ['KeyK'], shield: ['KeyL'], grab: ['KeyU'], strong: ['KeyI'], ultra: [],
     },
     kb2: {
       left: ['ArrowLeft'], right: ['ArrowRight'], up: ['ArrowUp'], down: ['ArrowDown'],
       jump: ['ShiftRight', 'Numpad8'], attack: ['Comma', 'Numpad1'], special: ['Period', 'Numpad2'], shield: ['Slash', 'Numpad3'],
-      grab: ['KeyM', 'Numpad0'], strong: ['Semicolon', 'Numpad5'], ultra: ['Quote', 'Numpad6'],
+      grab: ['KeyM', 'Numpad0'], strong: ['Semicolon', 'Numpad5'], ultra: [],
     },
   };
+  const KB = JSON.parse(JSON.stringify(KB_DEFAULT));
+  I.KB_DEFAULT = KB_DEFAULT;
+  I.applyBinds = function () {
+    const b = H.settings.binds;
+    for (const lay in KB_DEFAULT) for (const act in KB_DEFAULT[lay]) KB[lay][act] = (b && b[lay] && b[lay][act]) ? b[lay][act].slice() : KB_DEFAULT[lay][act].slice();
+  };
+  I.setBind = function (lay, act, code) {
+    const b = (H.settings.binds = H.settings.binds || {});
+    b[lay] = b[lay] || {};
+    // quitar la tecla de otras acciones del mismo esquema
+    for (const a in KB[lay]) if (a !== act && KB[lay][a].includes(code)) b[lay][a] = KB[lay][a].filter((k) => k !== code);
+    b[lay][act] = [code];
+    I.applyBinds();
+    H.save();
+  };
+  I.resetBinds = function () { H.settings.binds = null; I.applyBinds(); H.save(); };
+  I.keyName = function (code) {
+    if (!code) return '—';
+    const N = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: H.L('Espacio', 'Space'), ShiftRight: 'Shift der.', ShiftLeft: 'Shift izq.', Comma: ',', Period: '.', Slash: '/', Semicolon: H.L('Ñ', ';'), Quote: "'", Enter: 'Enter', ControlLeft: 'Ctrl', ControlRight: 'Ctrl der.', AltLeft: 'Alt', Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', IntlBackslash: '<' };
+    if (N[code]) return N[code];
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Digit')) return code.slice(5);
+    if (code.startsWith('Numpad')) return 'Num' + code.slice(6);
+    return code;
+  };
+  // captura de tecla para reasignar
+  I.capture = null;
+  I.applyBinds();
   I.KB = KB;
   const any = (list) => { for (const k of list) if (keys[k]) return true; return false; };
   const BTN = ['attack', 'special', 'strong', 'jump', 'shield', 'grab', 'ultra'];
@@ -300,6 +330,7 @@
     if (!this.ctx) return;
     k = k || 1;
     switch (n) {
+      case 'trumpet': for (const [m, d] of [[1, 0], [1.25, 0], [1.5, 0], [2, 0.12]]) this.tone({ f: 294 * m, type: 'sawtooth', dur: 0.5, vol: 0.05, a: 0.03, lp: 2400, delay: d }); break;
       case 'swing': this.noise({ dur: 0.12, vol: 0.18, f: 2600, f2: 700, q: 1.6 }); break;
       case 'swingH': this.noise({ dur: 0.22, vol: 0.3, f: 1600, f2: 260, q: 1.2 }); break;
       case 'jump': this.tone({ f: 240, f2: 420, type: 'triangle', dur: 0.09, vol: 0.07 }); this.noise({ dur: 0.06, vol: 0.08, ft: 'highpass', f: 2500 }); break;
@@ -370,6 +401,35 @@
     arca: { bpm: 112, scale: [0, 2, 4, 5, 7, 9, 11, 12], root: 48, mel: '0.2.4.7.|5.4.2...|3.4.5.4.|2.......|0.2.4.7.|7.6.5.4.|3.2.1.2.|0.......', bass: '0...4...|3...4...|0...4...|1...0...', drum: 'x...s...x.x.s...' },
     athos: { bpm: 96, scale: [0, 2, 3, 5, 7, 8, 10, 12], root: 45, mel: '4...3.2.|3...2.1.|0.1.2.3.|2.......|4.5.7.5.|4...3...|2.1.2.3.|0.......', bass: '0...0...|5...5...|3...3...|0...4...', drum: 'x.......s.......', pad: 1 },
     demon: { bpm: 150, scale: [0, 1, 3, 5, 6, 8, 10, 12], root: 40, mel: '0.0.1.0.|4.3.1.0.|0.0.1.0.|6.5.4.3.|0.1.3.4.|6.4.3.1.|0.1.0.1.|0.......', bass: '0.0.0.0.|0.0.1.1.|0.0.0.0.|4.4.3.3.', drum: 'x.hsx.hsx.hsx.ss' },
+    // ---- canciones de batalla (v2: semicorcheas, acordes, arpegio y bajo)
+    juicio: { v: 2, bpm: 156, root: 50, scale: [0, 2, 3, 5, 7, 8, 11], prog: [0, 0, 5, 4, 0, 0, 3, 4], lead: 'saw',
+      mel: ['7---6-5-4---5-6-', '7---9---8-7-6---', '9---8-7-5---7-9-', '8---7-6-4-------', '4-4-7-4-8-4-9-8-', '7-6-7-9-b---a-9-', 'a-9-8-7-8---a-9-', '8---6---7-------'],
+      bass: 'r.rrr.rro.rr5.r.', arp: '1358135813581358', pad: 1,
+      drum: 'c.h.s.hxx.h.s.hhx.h.s.hxx.h.s.hhx.h.s.hxx.h.s.hhx.h.s.hxx.s.ssss' },
+    constantinopla: { v: 2, bpm: 148, root: 50, scale: [0, 1, 4, 5, 7, 8, 11], prog: [0, 0, 1, 0, 3, 3, 1, 0], lead: 'square',
+      mel: ['7-8-9---8-7-6-7-', '9---a-9-8---7---', '7-8-9-a-b---a-9-', 'a-9-8-7---------', 'a---b-c-b---a-9-', 'a-b-a-9-8-9-a---', '9-8-9-8-7-6-7---', '7---------------'],
+      bass: 'r..rr.r.r..rr.o.', arp: '1.5.8.5.1.5.8.5.',
+      drum: 'c..sx.s.x.hsx.s.x..sx.s.x.hsx.ss' },
+    roma: { v: 2, bpm: 138, root: 52, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 5, 6, 4, 0, 5, 6, 4], lead: 'saw',
+      mel: ['7---7-8-9---7---', '9-a-b---a-9-8---', 'b---a-9-8---a---', 'b-------a---8---', 'e---d-c-b---c-d-', 'c---b-a-9-a-b---', 'a-b-c-d-e---d---', 'b---------------'],
+      bass: 'r.r.r.r.r.r.o.5.', arp: '13581358', pad: 1,
+      drum: 'c.ssx.s.x.ssx.s.x.ssx.s.x.ssx.s.x.ssx.s.x.ssx.s.x.ssx.s.x.sssssss' },
+    galilea: { v: 2, bpm: 164, root: 45, scale: [0, 2, 3, 5, 7, 8, 10], prog: [0, 0, 5, 6, 3, 3, 4, 4], lead: 'saw',
+      mel: ['7-6-7-8-9---8-7-', '6-5-6-7-8---7-6-', 'a---9-8-7-8-9-7-', '9---8-7-6---4---', '7-8-9-a-b-a-9-8-', '9-8-7-8-9---a---', 'b---a-9-8---6---', '8---------------'],
+      bass: 'r.rrr.rrr.rrr.rr', arp: '1358531813585318',
+      drum: 'c..hs.hxx.hhs.h.x..hs.hxx.hhs.h.x..hs.hxx.hhs.h.x..hs.hxx.hhssss' },
+    catacumbas: { v: 2, bpm: 128, root: 52, scale: [0, 1, 3, 5, 7, 8, 10], prog: [0, 0, 1, 0, 5, 5, 1, 0], lead: 'tri',
+      mel: ['7-----8---7---6-', '7-----------4---', '7-----8---9---8-', '7---------------', 'a-----9---8---7-', '8---9---a---b---', 'a---9---8-------', '7---------------'],
+      bass: 'r..r..r.r..r.o..', arp: '1...5...8...5...', pad: 1,
+      drum: 'x.....h.s..x..h.x.....h.s..x.sh.' },
+    monasterio: { v: 2, bpm: 116, root: 50, scale: [0, 2, 3, 5, 7, 9, 10], prog: [0, 3, 6, 0, 2, 3, 4, 0], lead: 'tri', bells: 1, pad: 1,
+      mel: ['7---8---9-------', 'a---9---8---7---', '6---7---8---6---', '7---------------', '9---a---b---9---', 'a---b---c---a---', 'b---a---9---8---', '7---------------'],
+      bass: 'r...r.o.r...r.5.', arp: '1.3.5.8.5.3.1.3.',
+      drum: 'c...h...s...h.h.x...h.x.s...h.hh' },
+    celestial: { v: 2, bpm: 144, root: 50, scale: [0, 2, 4, 5, 7, 9, 11], prog: [0, 4, 5, 3, 0, 4, 3, 4], lead: 'saw', pad: 1,
+      mel: ['7---8-9-b---9---', 'b---a-9-8---b---', 'c---b-a-9---8---', 'a---9-8-7---8---', '7-9-b-e-d---b---', 'd---c-b-a-9-8-9-', 'a---b-c-b-a-9-8-', '9---8---7-------'],
+      bass: 'r.r.o.r.r.r.o.5.', arp: '1358853113588531',
+      drum: 'c.h.s.hxx.h.s.h.x.h.s.hxx.h.s.h.x.h.s.hxx.h.s.h.x.h.s.hxx.s.s.ss' },
     win: { bpm: 100, scale: [0, 2, 4, 5, 7, 9, 11, 12], root: 48, mel: '0.2.4.7.|.......|5.4.5.7.|.......|', bass: '0.......|3.......|4.......|0.......', drum: '................', pad: 1 },
   };
   Au.music = function (name) {
@@ -378,6 +438,7 @@
     this.stopMusic();
     const s = SONGS[name];
     if (!s) return;
+    if (s.v === 2) return this.music2(name, s);
     this.curSong = name;
     const step = 60 / s.bpm / 2;
     const mel = s.mel.replace(/\|/g, ''), bass = s.bass.replace(/\|/g, ''), drum = s.drum;
@@ -412,6 +473,66 @@
     };
     tick();
     this.musTimer = setInterval(tick, 60);
+  };
+  // secuenciador v2: semicorcheas, progresión de acordes, bajo, arpegio, voz principal y batería
+  Au.music2 = function (name, s) {
+    this.curSong = name;
+    const ctx = this.ctx, G = this.musG, step = 60 / s.bpm / 4;
+    const sc = s.scale, N = (n) => s.root + sc[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7);
+    const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
+    const dig = (ch) => (ch >= '0' && ch <= '9' ? +ch : ch.charCodeAt(0) - 87);
+    const mel = s.mel.join(''), bars = s.prog.length, drum = s.drum, bass = s.bass, arp = s.arp || '';
+    const AT = { '1': 0, '3': 2, '5': 4, '8': 7 };
+    const lead = (f, dur, delay) => {
+      if (s.lead === 'square') {
+        this.tone({ f, type: 'square', dur, vol: 0.038, a: 0.008, lp: 2600, delay, dest: G });
+        this.tone({ f: f * 2, type: 'triangle', dur: dur * 0.8, vol: 0.016, delay, dest: G });
+      } else if (s.lead === 'tri') {
+        this.tone({ f, type: 'triangle', dur: dur * 1.2, vol: 0.08, a: 0.02, delay, dest: G, rev: 1 });
+        this.tone({ f: f * 2, type: 'sine', dur, vol: 0.022, a: 0.02, delay, dest: G });
+      } else {
+        for (const d of [-7, 7]) this.tone({ f: f * Math.pow(2, d / 1200), type: 'sawtooth', dur, vol: 0.026, a: 0.01, lp: 3000, delay, dest: G });
+        this.tone({ f: f / 2, type: 'square', dur: dur * 0.7, vol: 0.012, lp: 1400, delay, dest: G });
+      }
+    };
+    let i = 0, next = ctx.currentTime + 0.1;
+    const tick = () => {
+      if (!this.ctx || this.curSong !== name) return;
+      while (next < ctx.currentTime + 0.25) {
+        const delay = next - ctx.currentTime, pos = i % 16, ch = s.prog[Math.floor(i / 16) % bars];
+        const m = mel[i % mel.length];
+        if (m && m !== '.' && m !== '-') {
+          let L = 1;
+          while (L < 32 && mel[(i + L) % mel.length] === '-') L++;
+          lead(hz(N(dig(m)) + 12), Math.max(step * 1.6, L * step * 0.95), delay);
+        }
+        const b = bass[pos];
+        if (b && b !== '.') {
+          const n = b === '5' ? N(ch + 4) - 24 : N(ch) - 24 + (b === 'o' ? 12 : 0);
+          this.tone({ f: hz(n), type: 'sawtooth', dur: step * 1.7, vol: 0.06, a: 0.004, lp: 520, delay, dest: G });
+          this.tone({ f: hz(n), type: 'triangle', dur: step * 1.9, vol: 0.1, delay, dest: G });
+        }
+        const a = arp[pos % arp.length];
+        if (a && AT[a] !== undefined) this.tone({ f: hz(N(ch + AT[a]) + 12), type: 'square', dur: step * 0.9, vol: 0.011, lp: 2000, delay, dest: G });
+        if (pos === 0) {
+          if (s.pad) for (const k of [0, 2, 4]) this.tone({ f: hz(N(ch + k)), type: 'sawtooth', dur: step * 15, vol: 0.011, a: 0.3, lp: 1100, delay, dest: G });
+          if (s.bells && (i / 16) % 2 === 0) this.bell(hz(N(ch) + 12), 0.03, delay);
+        }
+        const d = drum[i % drum.length];
+        if (d === 'x' || d === 'c') {
+          this.tone({ f: 130, f2: 42, type: 'sine', dur: 0.17, vol: 0.3, delay, dest: G });
+          this.noise({ dur: 0.02, vol: 0.06, ft: 'highpass', f: 3000, delay, dest: G });
+        }
+        if (d === 'c') this.noise({ dur: 1.1, vol: 0.07, ft: 'highpass', f: 4500, delay, dest: G });
+        else if (d === 's') { this.noise({ dur: 0.13, vol: 0.15, ft: 'bandpass', f: 1900, q: 0.7, delay, dest: G }); this.tone({ f: 200, f2: 150, type: 'triangle', dur: 0.06, vol: 0.06, delay, dest: G }); }
+        else if (d === 'h') this.noise({ dur: 0.025, vol: 0.045, ft: 'highpass', f: 8000, delay, dest: G });
+        else if (d === 'o') this.noise({ dur: 0.14, vol: 0.05, ft: 'highpass', f: 7000, delay, dest: G });
+        i++;
+        next += step;
+      }
+    };
+    tick();
+    this.musTimer = setInterval(tick, 50);
   };
   Au.stopMusic = function () {
     if (this.musTimer) clearInterval(this.musTimer);

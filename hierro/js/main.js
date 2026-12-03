@@ -5,7 +5,7 @@
   const TAU = Math.PI * 2;
   const txt = H.txt, rr = H.roundRect;
   const L = H.L;
-  const ORDER = ['moises', 'elias', 'nicolas', 'pedro', 'pablo', 'juan', 'david', 'sanson'];
+  const ORDER = ['miguel', 'gabriel', 'jorge', 'constantino', 'balduino', 'pedro', 'pablo', 'juan', 'nicolas', 'david', 'moises', 'elias', 'sanson'];
   const DEMON_ORDER = ['diablillo', 'bruto', 'espectro'];
 
   // ---------- preparación ----------
@@ -132,7 +132,7 @@
         ORDER.forEach((id, i) => {
           const x = 130 + i * 146, y = 690;
           const ph = Math.sin(t * 0.03 + i);
-          H.drawPortrait(c, defOf(id).app, x, y, 7.2, i < 4 ? 1 : -1, H.pose({ t: 4 + ph, fa1: 20 + ph * 3, w: H.WPN[defOf(id).app.wpn] ? H.WPN[defOf(id).app.wpn].idle : 0 }), t);
+          H.PX.portrait(c, defOf(id).app, x, y, 7.2, i < 4 ? 1 : -1, H.pose({ t: 4 + ph, fa1: 20 + ph * 3, w: H.WPN[defOf(id).app.wpn] ? H.WPN[defOf(id).app.wpn].idle : 0 }), t);
         });
         const g = c.createLinearGradient(0, 560, 0, 720);
         g.addColorStop(0, 'rgba(20,10,30,0)'); g.addColorStop(1, 'rgba(20,10,30,.75)');
@@ -174,11 +174,11 @@
       if (isVS) { slots.push({ type: 'off', lvl: 3, alt: 2 }); slots.push({ type: 'off', lvl: 3, alt: 3 }); }
     }
     let active = 0;
-    const COLS = 4;
-    const cards = ORDER.map((id, i) => ({ id, x: 150 + (i % COLS) * 175, y: 92 + Math.floor(i / COLS) * 186, w: 160, h: 172 }));
+    const COLS = 5, ROWS = Math.ceil(ORDER.length / COLS);
+    const cards = ORDER.map((id, i) => ({ id, x: 40 + (i % COLS) * 164, y: 84 + Math.floor(i / COLS) * 114, w: 154, h: 106 }));
     const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 880 + 0, y: 92 + i * 124, w: 250, h: 112, demon: true }));
     const showDemons = !isCl;
-    function cardAt(cx, cy) { return cards[cy * COLS + cx]; }
+    function cardAt(cx, cy) { return cards[Math.min(cards.length - 1, cy * COLS + cx)]; }
     function humans() { return slots.filter((s) => s.type === 'human'); }
     function allReady() {
       const on = slots.filter((s) => s.type !== 'off');
@@ -241,9 +241,11 @@
           if (s.joined) { s.joined--; return; }
           const n = H.Input.devNav(s.dev);
           if (!s.char) {
-            if (n.left) { s.cx = (s.cx + COLS - 1) % COLS; H.Audio.sfx('menu'); }
-            if (n.right) { s.cx = (s.cx + 1) % COLS; H.Audio.sfx('menu'); }
-            if (n.up || n.down) { s.cy = 1 - s.cy; H.Audio.sfx('menu'); }
+            const rowLen = (cy) => Math.min(COLS, ORDER.length - cy * COLS);
+            if (n.left) { s.cx = (s.cx + rowLen(s.cy) - 1) % rowLen(s.cy); H.Audio.sfx('menu'); }
+            if (n.right) { s.cx = (s.cx + 1) % rowLen(s.cy); H.Audio.sfx('menu'); }
+            if (n.up) { s.cy = (s.cy + ROWS - 1) % ROWS; s.cx = Math.min(s.cx, rowLen(s.cy) - 1); H.Audio.sfx('menu'); }
+            if (n.down) { s.cy = (s.cy + 1) % ROWS; s.cx = Math.min(s.cx, rowLen(s.cy) - 1); H.Audio.sfx('menu'); }
             if (n.ok) { s.char = cardAt(s.cx, s.cy).id; s.ready = true; H.Audio.sfx('select'); s.alt = slots.filter((q) => q !== s && q.char === s.char).length ? (i % 3) + 1 : 0; }
             if (n.back && s.dev !== 'kb2' && i === 0) { H.Audio.sfx('back'); go(Title()); }
           } else {
@@ -277,13 +279,13 @@
           g.addColorStop(0, '#3a2440'); g.addColorStop(1, '#1a0e20');
           c.fillStyle = g; rr(c, cd.x, cd.y, cd.w, cd.h, 12); c.fill();
           c.save(); rr(c, cd.x, cd.y, cd.w, cd.h, 12); c.clip();
-          const rg = c.createRadialGradient(cd.x + cd.w / 2, cd.y + 50, 5, cd.x + cd.w / 2, cd.y + 50, 110);
+          const rg = c.createRadialGradient(cd.x + cd.w / 2, cd.y + 40, 5, cd.x + cd.w / 2, cd.y + 40, 90);
           rg.addColorStop(0, 'rgba(255,220,150,.35)'); rg.addColorStop(1, 'rgba(255,220,150,0)');
           c.fillStyle = rg; c.fillRect(cd.x, cd.y, cd.w, cd.h);
-          H.drawPortrait(c, d.app, cd.x + cd.w / 2 - 6, cd.y + cd.h + 62, 14 / (d.app.scale || 1), 1, H.pose({ w: H.WPN[d.app.wpn] ? H.WPN[d.app.wpn].idle : 0, t: 4 + Math.sin(t * 0.04) }), t);
+          H.PX.portrait(c, d.app, cd.x + cd.w / 2 - 4 + (d.app.angel ? 16 : 0), cd.y + cd.h + 74, 9.3 / (d.app.scale || 1), 1, H.pose({ w: H.WPN[d.app.wpn] ? H.WPN[d.app.wpn].idle : 0, t: 4 }), 0);
           c.restore();
-          c.fillStyle = 'rgba(10,5,15,.72)'; c.fillRect(cd.x, cd.y + cd.h - 32, cd.w, 32);
-          txt(c, H.T(d.name), cd.x + cd.w / 2, cd.y + cd.h - 10, 17, '#fff', 'center', cd.w - 10);
+          c.fillStyle = 'rgba(10,5,15,.72)'; c.fillRect(cd.x, cd.y + cd.h - 26, cd.w, 26);
+          txt(c, H.T(d.name).replace(/ Arcángel| Archangel|the /g, ''), cd.x + cd.w / 2, cd.y + cd.h - 8, 15, '#fff', 'center', cd.w - 8);
           c.strokeStyle = hov ? '#ffd98a' : 'rgba(217,180,90,.45)'; c.lineWidth = hov ? 3 : 1.5; rr(c, cd.x, cd.y, cd.w, cd.h, 12); c.stroke();
           if (hov) { hoverAny = true; }
           if (clicked(cd.x, cd.y, cd.w, cd.h)) {
@@ -299,7 +301,7 @@
             const hov = hit(cd.x, cd.y, cd.w, cd.h);
             c.fillStyle = 'rgba(40,8,14,.85)'; rr(c, cd.x, cd.y, cd.w, cd.h, 10); c.fill();
             c.save(); rr(c, cd.x, cd.y, cd.w, cd.h, 10); c.clip();
-            H.drawPortrait(c, d.app, cd.x + 60, cd.y + cd.h + 70, 12 / (d.app.scale || 1), 1, H.pose({}), t);
+            H.PX.portrait(c, d.app, cd.x + 60, cd.y + cd.h + 70, 12 / (d.app.scale || 1), 1, H.pose({}), t);
             c.restore();
             txt(c, H.T(d.name), cd.x + 120, cd.y + 62, 17, '#ffcfc0', 'left', 124);
             c.strokeStyle = hov ? '#ff9a7a' : 'rgba(200,80,60,.5)'; c.lineWidth = hov ? 3 : 1.5; rr(c, cd.x, cd.y, cd.w, cd.h, 10); c.stroke();
@@ -315,7 +317,7 @@
           if (s.type !== 'human' || s.char) return;
           const cd = cardAt(s.cx, s.cy);
           const bob = Math.sin(t * 0.15 + i) * 3;
-          const x = cd.x + 18 + i * 30, y = cd.y + 16 + bob;
+          const x = cd.x + 16 + i * 28, y = cd.y + 15 + bob;
           c.fillStyle = H.PORT_COLORS[i];
           c.beginPath(); c.arc(x, y, 15, 0, TAU); c.fill();
           c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
@@ -348,7 +350,7 @@
           if (s.char) {
             const d = defOf(s.char);
             c.save(); rr(c, x + 6, y + 48, sw - 12, h - 54, 10); c.clip();
-            H.drawPortrait(c, appOf(s.char, s.alt), x + sw * 0.32, y + h + 40, 8.5 / (d.app.scale || 1), 1, H.pose({ w: H.WPN[d.app.wpn] ? H.WPN[d.app.wpn].idle : 0 }), t);
+            H.PX.portrait(c, appOf(s.char, s.alt), x + sw * 0.32, y + h + 40, 8.5 / (d.app.scale || 1), 1, H.pose({ w: H.WPN[d.app.wpn] ? H.WPN[d.app.wpn].idle : 0 }), t);
             c.restore();
             txt(c, H.T(d.name), x + sw * 0.62, y + 90, 20, '#fff', 'center', sw * 0.62);
             if (d.title) { c.font = 'italic 16px "EB Garamond", Georgia, serif'; c.fillStyle = '#f0dcc0'; c.textAlign = 'center'; c.fillText(H.T(d.title), x + sw * 0.62, y + 114, sw * 0.6); }
@@ -366,7 +368,7 @@
           c.globalAlpha = 1;
         } else {
           c.font = 'italic 17px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,240,210,.8)'; c.textAlign = 'center';
-          c.fillText(isCl ? L('Elige con WASD + J, o con el ratón.', 'Pick with WASD + J, or the mouse.') : L('Cada jugador elige con su control (J / , / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (J / , / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2, 469);
+          c.fillText(isCl ? L('Elige con las flechas + Z, o con el ratón.', 'Pick with the arrows + Z, or the mouse.') : L('Cada jugador elige con su control (Z o J / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (Z or J / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2, 469);
         }
         cv.style.cursor = hoverAny ? 'pointer' : 'default';
       },
@@ -400,28 +402,13 @@
         txt(c, desc, H.W / 2, 430, 30, lvl >= 7 ? '#ff9a7a' : '#ffe7a8', 'center');
         if (button(c, L('¡Comenzar!', 'Begin!'), H.W / 2 - 150, 480, 300, 54, true, { size: 26 })) { H.Audio.sfx('select'); startClassic(pick, lvl); }
         if (button(c, '◀ ' + L('Atrás', 'Back'), 40, 40, 140, 40, false, { size: 18 })) go(CharSelect('classic'));
-        H.drawPortrait(c, appOf(pick.char, pick.alt), 200, 690, 11, 1, H.pose({ w: H.WPN[defOf(pick.char).app.wpn] ? H.WPN[defOf(pick.char).app.wpn].idle : 0 }), t);
+        H.PX.portrait(c, appOf(pick.char, pick.alt), 200, 690, 11, 1, H.pose({ w: H.WPN[defOf(pick.char).app.wpn] ? H.WPN[defOf(pick.char).app.wpn].idle : 0 }), t);
       },
     };
   }
 
   // ===== Escenario y reglas =====
-  const previews = {};
-  function stagePreview(st) {
-    if (previews[st.id]) return previews[st.id];
-    const cnv = document.createElement('canvas');
-    cnv.width = 384; cnv.height = 216;
-    const c = cnv.getContext('2d');
-    const save = H.SS;
-    H.SS = 0.3;
-    const cam = { x: 0, y: -40, z: 2.9 };
-    st.bg(c, cam, 400);
-    c.setTransform(cam.z * H.SS, 0, 0, cam.z * H.SS, (H.W / 2 - cam.x * cam.z) * H.SS, (H.HT / 2 - cam.y * cam.z) * H.SS);
-    st.draw(c, 400);
-    H.SS = save;
-    previews[st.id] = cnv;
-    return cnv;
-  }
+  const stagePreview = (st) => H.StageR.preview(st);
   function StageSelect(mode, picks) {
     let sel = 0, t = 0, row = 0;
     const isTr = mode === 'training';
@@ -429,7 +416,7 @@
     const TIMES = [0, 2, 3, 5, 7];
     const start = (st) => {
       H.Audio.sfx('go');
-      startMatch({ mode, picks, stage: st, stocks: rules.stocks, time: isTr ? 0 : rules.time, meter: rules.meter });
+      startMatch({ mode, picks, stage: st, stocks: rules.stocks, time: isTr ? 0 : rules.time, ultraMode: rules.ultraMode });
     };
     return {
       update() {
@@ -446,7 +433,7 @@
       adj(r, d) {
         if (r === 1) rules.stocks = clamp(rules.stocks + d, 1, 5);
         if (r === 2) { let i = TIMES.indexOf(rules.time); i = (i + d + TIMES.length) % TIMES.length; rules.time = TIMES[i]; }
-        if (r === 3) rules.meter = !rules.meter;
+        if (r === 3) { const U = ['orb', 'meter', 'off']; rules.ultraMode = U[(U.indexOf(rules.ultraMode) + d + 3) % 3]; }
         H.save();
       },
       render(c) {
@@ -472,7 +459,7 @@
           const lbls = [
             [L('Vidas', 'Stocks'), String(rules.stocks)],
             [L('Tiempo', 'Time'), rules.time ? rules.time + ' min' : '∞'],
-            [L('Ultra', 'Ultra'), rules.meter ? L('Sí', 'On') : L('No', 'Off')],
+            [L('Ultra', 'Ultra'), { orb: L('Esfera', 'Orb'), meter: L('Medidor', 'Meter'), off: L('No', 'Off') }[rules.ultraMode] || L('Esfera', 'Orb')],
           ];
           lbls.forEach(([a, b], i) => {
             const x = rx + i * 390;
@@ -505,7 +492,7 @@
     const training = cfg.mode === 'training';
     const players = buildPlayers(cfg.picks, training);
     const ms = MatchScene({
-      stage: cfg.stage, players, stocks: cfg.stocks, time: cfg.time, meter: cfg.meter, training,
+      stage: cfg.stage, players, stocks: cfg.stocks, time: cfg.time, ultraMode: cfg.ultraMode, training,
       onEnd: (res) => go(Results(res, cfg)),
       onQuit: () => go(CharSelect(cfg.mode)),
       onRestart: () => startMatch(cfg),
@@ -606,7 +593,7 @@
             pose = f.demon ? H.pose({ fa1: 170, fa2: 0, ba1: 160, t: -10, h: -20 }) : H.pose({ t: 30, h: 25, fa1: 10, ba1: -10, fl1: 30, fl2: -40 });
           }
           const y = gy + 10 + (kind === 'heaven' ? Math.sin(t * 0.04 + i) * 4 : 0);
-          H.drawPortrait(c, app, x, y, sc / (app.scale || 1) * (i === 0 ? 1.08 : 1), F, pose, t, { wpn: kind === 'pray' || kind === 'hug' ? null : app.wpn });
+          H.PX.portrait(c, app, x, y, sc / (app.scale || 1) * (i === 0 ? 1.08 : 1), F, pose, t, { wpn: kind === 'pray' || kind === 'hug' ? null : app.wpn });
           if (i === 0 && !f.demon) {
             c.fillStyle = '#ffd84a';
             for (let k = 0; k < 3; k++) { const a = t * 0.05 + (k * TAU) / 3; c.beginPath(); c.arc(x + Math.cos(a) * 40, y - 230 + Math.sin(a) * 10, 4, 0, TAU); c.fill(); }
@@ -617,7 +604,7 @@
           demons.forEach((d, i) => {
             const k = Math.min(1, t / 150);
             const x = 150 + i * 120 + (i % 2 ? 900 : 0) - (i % 2 ? i * 60 : 0), y = 300 + k * 500 + i * 30;
-            H.drawPortrait(c, d.app, x, y, 7, i % 2 ? -1 : 1, H.pose({ r: t * 4 + i * 50, fa1: 170, ba1: -150 }), t);
+            H.PX.portrait(c, d.app, x, y, 7, i % 2 ? -1 : 1, H.pose({ r: t * 4 + i * 50, fa1: 170, ba1: -150 }), t);
           });
         }
         // texto
@@ -672,7 +659,7 @@
         const n = P.two ? 2 : 1;
         for (let i = 0; i < n; i++) players.push({ def, app: H.passionApp(P), cpu: L0, port: i + 1, team: 1, stocks: 1, label: H.T(P.name).split(' ').pop(), dmgMul: P.boss ? 1.15 : 1, kbTake: P.boss ? 0.82 : 1 });
         for (const p of players) p.def = Object.assign({}, p.def, p.port ? { name: P.name } : {});
-        const M = new H.Match({ stage, players, stocks: 2, meter: H.settings.meter, onEnd: (res) => this.done(res), onQuit: () => go(Title()), onRestart: () => go(RoundCard(run)) });
+        const M = new H.Match({ stage, players, stocks: 2, ultraMode: H.settings.ultraMode, onEnd: (res) => this.done(res), onQuit: () => go(Title()), onRestart: () => go(RoundCard(run)) });
         H.curMatch = M;
         go({ M, update() { if (mouse.clicked && M.paused) { M.clickPause(mouse.x, mouse.y); mouse.clicked = false; } M.update(); }, render(c) { M.render(c); cv.style.cursor = M.paused ? 'default' : 'none'; } });
       },
@@ -691,10 +678,10 @@
         txt(c, H.T(P.name), H.W / 2 + (1 - k) * 200, 190, 58, '#ff9a7a', 'center');
         c.font = 'italic 24px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,240,220,.95)'; c.textAlign = 'center';
         c.fillText(H.T(P.line), H.W / 2, 240);
-        H.drawPortrait(c, appOf(run.pick.char, run.pick.alt), 330, 640, 15, 1, H.pose({ w: H.WPN[defOf(run.pick.char).app.wpn] ? H.WPN[defOf(run.pick.char).app.wpn].idle : 0 }), t);
+        H.PX.portrait(c, appOf(run.pick.char, run.pick.alt), 330, 640, 15, 1, H.pose({ w: H.WPN[defOf(run.pick.char).app.wpn] ? H.WPN[defOf(run.pick.char).app.wpn].idle : 0 }), t);
         txt(c, 'VS', H.W / 2, 470, 80, '#fff', 'center');
-        H.drawPortrait(c, H.passionApp(P), 950, 640, 15 / (P.boss ? 1.2 : 1), -1, H.pose({}), t);
-        if (P.two) H.drawPortrait(c, H.passionApp(P), 1090, 640, 12, -1, H.pose({}), t, { alpha: 0.7 });
+        H.PX.portrait(c, H.passionApp(P), 950, 640, 15 / (P.boss ? 1.2 : 1), -1, H.pose({}), t);
+        if (P.two) H.PX.portrait(c, H.passionApp(P), 1090, 640, 12, -1, H.pose({}), t, { alpha: 0.7 });
         txt(c, H.L('Dificultad ', 'Difficulty ') + run.lvl, 30, H.HT - 24, 16, 'rgba(255,255,255,.6)', 'left');
       },
     };
@@ -732,7 +719,7 @@
         g.addColorStop(0, 'rgba(255,255,255,' + k + ')'); g.addColorStop(1, 'rgba(255,240,200,0)');
         c.fillStyle = g; c.fillRect(0, 0, H.W, H.HT);
         cross(c, H.W / 2, 180, 110, '#d9a83a');
-        H.drawPortrait(c, appOf(run.pick.char, run.pick.alt), H.W / 2, 600, 15, 1, H.animAt('pray', 0, 1, 2, 3, {}), t, { wpn: null });
+        H.PX.portrait(c, appOf(run.pick.char, run.pick.alt), H.W / 2, 600, 15, 1, H.animAt('pray', 0, 1, 2, 3, {}), t, { wpn: null });
         txt(c, L('Has peleado la buena batalla', 'You have fought the good fight'), H.W / 2, 330, 44, '#5a3010', 'center');
         c.font = 'italic 22px "EB Garamond", Georgia, serif'; c.fillStyle = '#4a2a10'; c.textAlign = 'center';
         c.fillText(L('«He peleado la buena batalla, he acabado la carrera, he guardado la fe» — 2 Timoteo 4:7', '“I have fought the good fight, I have finished the race, I have kept the faith” — 2 Timothy 4:7'), H.W / 2, 372);
@@ -741,38 +728,84 @@
     };
   }
 
-  // ===== Controles =====
+  // ===== Controles (reasignables) =====
   function Controls() {
-    let t = 0;
+    let t = 0, col = 0, row = 4, capturing = null, msg = 0;
+    const ACTS = ['left', 'right', 'up', 'down', 'jump', 'attack', 'special', 'strong', 'shield', 'grab', 'ultra'];
+    const NAMES = {
+      left: L('Izquierda', 'Left'), right: L('Derecha', 'Right'), up: L('Arriba', 'Up'), down: L('Abajo', 'Down'),
+      jump: L('Saltar', 'Jump'), attack: L('Ataque', 'Attack'), special: L('Especial', 'Special'), strong: L('Smash (fuerte)', 'Smash (strong)'),
+      shield: L('Escudo / esquiva', 'Shield / dodge'), grab: L('Agarre', 'Grab'), ultra: L('Ultra (opcional)', 'Ultra (optional)'),
+    };
+    const LAYS = [
+      ['kb1solo', L('Jugador 1 · flechas', 'Player 1 · arrows')],
+      ['kb1', L('Jugador 1 · WASD', 'Player 1 · WASD')],
+      ['kb2', L('Jugador 2', 'Player 2')],
+    ];
+    const capture = (lay, act) => {
+      capturing = [lay, act];
+      H.Audio.sfx('select');
+      H.Input.capture = (code) => {
+        if (code !== 'Escape') { H.Input.setBind(lay, act, code); H.Audio.sfx('coin'); }
+        capturing = null;
+      };
+    };
+    const K = () => Object.assign({}, H.Input.keys, H.Input.tapped);
+    let prevK = {};
     return {
-      update() { t++; const n = H.Input.nav(); if (n.back || n.ok) { H.Audio.sfx('back'); go(Title()); } },
+      update() {
+        t++;
+        if (capturing) return;
+        const k = K(), e = (c) => k[c] && !prevK[c];
+        if (e('ArrowLeft') || e('KeyA')) { col = (col + 2) % 3; H.Audio.sfx('menu'); }
+        if (e('ArrowRight') || e('KeyD')) { col = (col + 1) % 3; H.Audio.sfx('menu'); }
+        if (e('ArrowUp') || e('KeyW')) { row = (row + ACTS.length) % (ACTS.length + 1); H.Audio.sfx('menu'); }
+        if (e('ArrowDown') || e('KeyS')) { row = (row + 1) % (ACTS.length + 1); H.Audio.sfx('menu'); }
+        if (e('Enter') || e('NumpadEnter') || e('Space')) {
+          if (row === ACTS.length) { H.Input.resetBinds(); msg = 90; H.Audio.sfx('select'); }
+          else capture(LAYS[col][0], ACTS[row]);
+        }
+        if (e('Escape') || e('Backspace')) { H.Audio.sfx('back'); go(Title()); }
+        prevK = k;
+        if (msg > 0) msg--;
+      },
       render(c) {
         bgHoly(c, t, ['#101826', '#1a2236', '#2a2032']);
         hoverAny = false;
-        txt(c, L('Controles', 'Controls'), 40, 60, 40, '#ffe7a8', 'left');
-        if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 24, 140, 40, false, { size: 18 })) { go(Title()); return; }
-        const col = (x, title, rows) => {
-          txt(c, title, x, 120, 24, '#ffd98a', 'left');
-          rows.forEach(([a, b], i) => { txt(c, a, x, 160 + i * 34, 18, '#fff', 'left'); txt(c, b, x + 170, 160 + i * 34, 18, '#e8dcc0', 'left', 220); });
-        };
-        col(40, L('Jugador 1 (teclado)', 'Player 1 (keyboard)'), [
-          [L('Moverse', 'Move'), 'W A S D'], [L('Saltar', 'Jump'), L('W / Espacio', 'W / Space')], [L('Ataque', 'Attack'), 'J'], [L('Especial', 'Special'), 'K'], [L('Smash (fuerte)', 'Smash'), 'I'], [L('Escudo / esquiva', 'Shield / dodge'), 'L'], [L('Agarre', 'Grab'), 'U'], ['Ultra', L('O  (o J + K)', 'O  (or J + K)')], [L('Pausa', 'Pause'), 'Esc / Enter'],
-        ]);
-        col(450, L('Jugador 2 (teclado)', 'Player 2 (keyboard)'), [
-          [L('Moverse', 'Move'), L('Flechas', 'Arrows')], [L('Saltar', 'Jump'), '↑ / Shift der.'], [L('Ataque', 'Attack'), ', / Num1'], [L('Especial', 'Special'), '. / Num2'], [L('Smash (fuerte)', 'Smash'), L('Ñ / Num5', '; / Num5')], [L('Escudo', 'Shield'), L('- / Num3', '/ / Num3')], [L('Agarre', 'Grab'), 'M / Num0'], ['Ultra', L(", + .  o  ´", ', + .  or  \'')],
-        ]);
-        col(860, L('Mando', 'Gamepad'), [
-          [L('Moverse', 'Move'), L('Stick / cruceta', 'Stick / D-pad')], [L('Ataque', 'Attack'), 'A'], [L('Especial', 'Special'), 'X'], [L('Saltar', 'Jump'), 'B / Y'], ['Smash', L('Stick derecho', 'Right stick')], [L('Escudo', 'Shield'), 'RB / LT / RT'], [L('Agarre', 'Grab'), 'LB'], ['Ultra', 'A + X'], [L('Pausa', 'Pause'), 'Start'],
-        ]);
+        txt(c, L('Controles', 'Controls'), 40, 56, 38, '#ffe7a8', 'left');
+        c.font = 'italic 17px "EB Garamond", Georgia, serif'; c.fillStyle = '#f0e4cc'; c.textAlign = 'left';
+        c.fillText(L('Haz clic en una tecla (o Enter) y pulsa la nueva. Esc: volver.', 'Click a key (or Enter) and press the new one. Esc: back.'), 330, 50);
+        if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 20, 140, 40, false, { size: 18 })) { go(Title()); return; }
+        const x0 = 40, y0 = 104, rh = 34, cw = 250, lw = 190;
+        LAYS.forEach(([lay, name], ci) => txt(c, name, x0 + lw + ci * (cw + 10) + cw / 2 - 5, y0 - 12, 17, '#ffd98a', 'center'));
+        ACTS.forEach((act, ri) => {
+          const y = y0 + ri * rh;
+          txt(c, NAMES[act], x0, y + 23, 17, '#fff', 'left', lw - 10);
+          LAYS.forEach(([lay], ci) => {
+            const x = x0 + lw + ci * (cw + 10);
+            const codes = H.Input.KB[lay][act] || [];
+            const cap = capturing && capturing[0] === lay && capturing[1] === act;
+            const lab = cap ? L('Pulsa una tecla…', 'Press a key…') : codes.length ? codes.map(H.Input.keyName).join(' / ') : '—';
+            if (hit(x, y, cw - 10, rh - 4) && mouse.moved) { col = ci; row = ri; }
+            if (button(c, lab, x, y, cw - 10, rh - 4, (col === ci && row === ri) || cap, { size: 16 })) capture(lay, act);
+          });
+        });
+        const ry = y0 + ACTS.length * rh + 4;
+        if (button(c, msg ? L('¡Restablecido!', 'Reset!') : L('Restablecer controles', 'Reset controls'), x0 + lw, ry, cw - 10, 34, row === ACTS.length, { size: 16 })) { H.Input.resetBinds(); msg = 90; }
+        // mando + consejos
+        const gx = 1040;
+        txt(c, L('Mando', 'Gamepad'), gx, y0 - 12, 17, '#ffd98a', 'left');
+        [[L('Mover', 'Move'), L('Stick / cruceta', 'Stick / D-pad')], [L('Ataque', 'Attack'), 'A'], [L('Especial', 'Special'), 'X'], [L('Saltar', 'Jump'), 'B / Y'], ['Smash', L('Stick der.', 'R-stick')], [L('Escudo', 'Shield'), 'RB / LT / RT'], [L('Agarre', 'Grab'), 'LB'], [L('Pausa', 'Pause'), 'Start']].forEach(([a, b], i) => {
+          txt(c, a, gx, y0 + 22 + i * 30, 15, '#fff', 'left'); txt(c, b, gx + 100, y0 + 22 + i * 30, 15, '#e8dcc0', 'left', 130);
+        });
         const tips = [
-          L('• Smash: toca una dirección y el ataque a la vez (o usa I). Mantén para cargar.', '• Smash: tap a direction and attack together (or use I). Hold to charge.'),
-          L('• Especiales: K sola, o con ↑ ↓ ← →. ↑ + K es tu recuperación si caes del escenario.', '• Specials: K alone, or with ↑ ↓ ← →. ↑ + K is your recovery if you fall off.'),
-          L('• Escudo justo antes del golpe = PARRY. En el aire, el escudo es una esquiva (con dirección).', '• Shield right before a hit = PARRY. In the air, shield is a dodge (with direction).'),
-          L('• Si te lanzan, pulsa escudo justo al tocar el suelo para levantarte rápido. Inclina el stick para sobrevivir (DI).', '• When launched, press shield as you touch the ground to tech. Hold away to survive (DI).'),
-          L('• Más % = vuelas más lejos. Saca al rival del escenario para ganar. Llena el medidor dorado para la Ultra.', '• Higher % = you fly farther. Knock rivals off the stage to win. Fill the golden meter for the Ultra.'),
-          L('• En solitario, el jugador 1 también puede usar flechas + Z X C V F G.', '• Solo, player 1 can also use arrows + Z X C V F G.'),
+          L('• Smash: botón de Smash + dirección. Mantén para cargar. (Con mando también: stick derecho.)', '• Smash: Smash button + direction. Hold to charge. (Gamepad: right stick too.)'),
+          L('• Especiales: Especial sola o con ↑ ↓ ← →. ↑ + Especial te recupera. Puedes voltearte al inicio del especial.', '• Specials: Special alone or with ↑ ↓ ← →. ↑ + Special recovers. You can turn around as the special starts.'),
+          L('• Ultra: rompe la Esfera de Gracia a golpes y pulsa Especial. Es una embestida: ¡tienes que atinarle!', '• Ultra: break the Grace Orb and press Special. It is a lunge: you must land it!'),
+          L('• Escudo justo antes del golpe = PARRY. Pulsa escudo al caer para levantarte rápido. Agarre: muy cerca o encima del rival.', '• Shield right before a hit = PARRY. Shield as you land to tech. Grab: when close or overlapping.'),
         ];
-        tips.forEach((s, i) => { c.font = '19px "EB Garamond", Georgia, serif'; c.fillStyle = '#f4ead8'; c.textAlign = 'left'; c.fillText(s, 40, 500 + i * 32); });
+        tips.forEach((s2, i) => { c.font = '18px "EB Garamond", Georgia, serif'; c.fillStyle = '#f4ead8'; c.textAlign = 'left'; c.fillText(s2, 40, 560 + i * 30, H.W - 80); });
+        cv.style.cursor = hoverAny ? 'pointer' : 'default';
       },
     };
   }
@@ -786,7 +819,7 @@
       { label: L('Sonido', 'Sound'), val: S.sound ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.sound = !S.sound; H.Audio.applySettings(); } },
       { label: L('Música', 'Music'), val: S.music ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.music = !S.music; H.Audio.applySettings(); } },
       { label: L('Saltar con ↑ / W', 'Jump with ↑ / W'), val: S.tapJump ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.tapJump = !S.tapJump; } },
-      { label: L('Smash tocando dirección + ataque', 'Smash by tapping direction + attack'), val: S.tapSmash ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.tapSmash = !S.tapSmash; } },
+      { label: L('Smash con dirección + ataque rápido', 'Smash by flicking direction + attack'), val: S.smashTap ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.smashTap = !S.smashTap; } },
       { label: L('Pantalla completa', 'Fullscreen'), val: document.fullscreenElement ? L('Sí', 'On') : L('No', 'Off'), act: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } },
     ];
     return {
@@ -842,6 +875,6 @@
     go(Title());
     requestAnimationFrame(frame);
   };
-  H.scenes = { Title, CharSelect, StageSelect, Results, startMatch, startClassic, RoundCard, defOf, appOf, ORDER };
+  H.scenes = { Title, Controls, CharSelect, StageSelect, Results, startMatch, startClassic, RoundCard, defOf, appOf, ORDER };
   H.boot();
 })();
