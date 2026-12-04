@@ -1,18 +1,45 @@
-// Super Bible Bros — música de la playlist de YouTube («HYPER»).
-// Menús: «temponaut» en bucle. Combates: canción al azar de la playlist.
-// Si YouTube no carga (sin red, bloqueado o video no insertable), vuelve a la música sintetizada.
+// Super Bible Bros — música de la playlist «HYPER» de YouTube, canción por canción.
+// Menús: temponaut (si su dueño no deja insertarla fuera de YouTube, la siguiente de MENU_ORDER).
+// Combates: una canción al azar; al terminar, otra. Las que den error se saltan y se recuerdan.
+// Canción propia del menú: un archivo de audio elegido en Opciones, guardado sólo en este navegador.
+// Si YouTube no carga, vuelve a la música sintetizada.
 (function () {
   'use strict';
-  const LIST = 'PLUs7ngiLtFAA';
-  const MENU = 'Z_REYButdaY'; // temponaut
+  const IDS = {
+    Z_REYButdaY: 'temponaut',
+    CGflfTFwv_M: 'Twilight Labyrinth',
+    tuxwCEhiRSI: "IT'SALLMINE",
+    VSCTs7eI42g: 'R3DHOT',
+    '0WHWBjjJbz0': 'DASSHIT',
+    'JF-enLzZiqs': 'tore up',
+    '-pj24dQYGRc': 'STREETPOP',
+  };
+  const ALL = Object.keys(IDS);
+  const MENU_ORDER = ['Z_REYButdaY', 'CGflfTFwv_M', 'tuxwCEhiRSI'];
   const Au = H.Audio;
   const synthMusic = Au.music, synthStop = Au.stopMusic, synthUnlock = Au.unlock, synthApply = Au.applySettings;
-  const Y = (H.YTM = { player: null, ready: false, failed: false, loading: false, mode: null, lastName: null, errors: 0, n: 7, pendingKind: null });
-  const VOL = 55;
+  const Y = (H.YTM = { player: null, ready: false, failed: false, loading: false, mode: null, lastName: null, errors: 0, cur: null, reason: '' });
+  const VOL = 60;
   const HIDE = 'position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0.01;pointer-events:none;z-index:-1;overflow:hidden';
   const SHOW = 'position:fixed;right:16px;bottom:16px;width:220px;height:220px;opacity:1;pointer-events:auto;z-index:50;overflow:hidden;border:4px solid #fff;outline:4px solid #0b0b0d;transform:rotate(-2deg);box-shadow:8px 8px 0 #e3001b;background:#000';
   const activated = () => !navigator.userActivation || navigator.userActivation.hasBeenActive;
-  // aviso con el nombre de la canción (estilo Persona 5)
+
+  // canciones que YouTube no deja insertar (error 101/150) o que no existen: se recuerdan
+  let bad = new Set();
+  try { bad = new Set(JSON.parse(localStorage.getItem('sbb_yt_bad') || '[]')); } catch (e) {}
+  const saveBad = () => { try { localStorage.setItem('sbb_yt_bad', JSON.stringify([...bad])); } catch (e) {} };
+  const menuId = () => MENU_ORDER.find((id) => !bad.has(id)) || ALL.find((id) => !bad.has(id));
+  function battleId() {
+    const m = menuId();
+    let ok = ALL.filter((id) => !bad.has(id) && id !== m && id !== Y.cur);
+    if (!ok.length) ok = ALL.filter((id) => !bad.has(id));
+    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
+  }
+
+  const useYT = () => H.settings.musicSrc !== 'synth' && !Y.failed;
+  const kindOf = (name) => (name === 'title' || name === 'demon' ? 'menu' : name === 'win' || name === 'lose' ? null : 'battle');
+
+  // ---------- aviso con el nombre de la canción (estilo Persona 5) ----------
   let toast = null;
   function showToast(text, sticky) {
     if (!toast) {
@@ -27,20 +54,71 @@
   }
   function hideToast() { if (toast) toast.style.opacity = '0'; }
 
-  const useYT = () => H.settings.musicSrc !== 'synth' && !Y.failed;
-  const kindOf = (name) => (name === 'title' || name === 'demon' ? 'menu' : name === 'win' || name === 'lose' ? null : 'battle');
+  // ---------- canción propia del menú (IndexedDB, sólo en este navegador) ----------
+  const C = (Y.custom = { url: null, name: null, aud: null });
+  function idb(fn) {
+    try {
+      const rq = indexedDB.open('sbb_music', 1);
+      rq.onupgradeneeded = () => rq.result.createObjectStore('files');
+      rq.onsuccess = () => { try { fn(rq.result); } catch (e) {} };
+    } catch (e) {}
+  }
+  function setCustom(blob, name) {
+    if (C.url) URL.revokeObjectURL(C.url);
+    C.url = blob ? URL.createObjectURL(blob) : null;
+    C.name = blob ? name : null;
+    if (!C.aud) { C.aud = new Audio(); C.aud.loop = true; }
+    C.aud.pause();
+    if (C.url) C.aud.src = C.url; else C.aud.removeAttribute('src');
+    C.aud.volume = 0.7;
+  }
+  idb((db) => {
+    const rq = db.transaction('files').objectStore('files').get('menu');
+    rq.onsuccess = () => { const v = rq.result; if (v && v.blob) { setCustom(v.blob, v.name); if (Y.mode === 'menu') play('menu', true); } };
+  });
+  const customOn = () => !!C.url && H.settings.music && H.settings.musicSrc !== 'synth';
+  function playCustom() {
+    try { Y.player && Y.ready && Y.player.pauseVideo(); } catch (e) {}
+    synthStop.call(Au);
+    const p = C.aud.play();
+    if (p && p.catch) p.catch(() => {});
+  }
+  function stopCustom() { if (C.aud) C.aud.pause(); }
+  Au.pickMenuFile = function () {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'audio/*';
+    inp.onchange = () => {
+      const f = inp.files && inp.files[0];
+      if (!f) return;
+      idb((db) => { db.transaction('files', 'readwrite').objectStore('files').put({ blob: f, name: f.name }, 'menu'); });
+      setCustom(f, f.name);
+      showToast('♪ ' + f.name.replace(/\.[^.]+$/, ''));
+      if (Y.mode === 'menu' || kindOf(Y.lastName) === 'menu') { Y.mode = 'menu'; playCustom(); }
+    };
+    inp.click();
+  };
+  Au.clearMenuFile = function () {
+    idb((db) => { db.transaction('files', 'readwrite').objectStore('files').delete('menu'); });
+    setCustom(null);
+    if (Y.mode === 'menu') play('menu', true);
+  };
+  Au.menuSongLabel = () => (C.name ? C.name.replace(/\.[^.]+$/, '') : IDS[menuId()] || '—');
+  Au.hasMenuFile = () => !!C.url;
 
-  function fail() {
+  // ---------- reproductor de YouTube ----------
+  function fail(reason) {
     if (Y.failed) return;
     Y.failed = true;
+    Y.reason = reason || Y.reason;
     try { Y.player && Y.player.stopVideo(); } catch (e) {}
     if (Y.box) { Y.box.style.cssText = HIDE; Y.shown = false; }
-    if (Y.lastName) { Au.curSong = null; synthMusic.call(Au, Y.lastName); }
+    if (Y.lastName && !(Y.mode === 'menu' && customOn())) { Au.curSong = null; synthMusic.call(Au, Y.lastName); }
   }
 
   function load() {
     if (Y.loading || Y.ready) return;
     Y.loading = true;
+    if (Y.box) Y.box.remove();
     const box = document.createElement('div');
     box.style.cssText = HIDE;
     Y.box = box;
@@ -53,7 +131,7 @@
     el.setAttribute('frameborder', '0');
     el.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     el.style.cssText = 'width:100%;height:100%;border:0';
-    el.src = 'https://www.youtube.com/embed/' + MENU + '?enablejsapi=1&controls=1&disablekb=1&playsinline=1&rel=0&modestbranding=1' + (org ? '&origin=' + encodeURIComponent(org) : '');
+    el.src = 'https://www.youtube.com/embed/CGflfTFwv_M?enablejsapi=1&controls=1&disablekb=1&playsinline=1&rel=0' + (org ? '&origin=' + encodeURIComponent(org) : '');
     box.appendChild(el);
     document.body.appendChild(box);
     const prev = window.onYouTubeIframeAPIReady;
@@ -62,18 +140,22 @@
       try {
         Y.player = new YT.Player('ytm-player', {
           events: {
-            onReady() { Y.ready = true; try { Y.player.setVolume(VOL); } catch (e) {} apply(); if (Y.pendingKind) { const k = Y.pendingKind; Y.pendingKind = null; play(k, true); } },
+            onReady() {
+              Y.ready = true;
+              try { Y.player.setVolume(VOL); } catch (e) {}
+              if (Y.pendingKind) { const k = Y.pendingKind; Y.pendingKind = null; play(k, true); } else apply();
+            },
             onStateChange: onState,
             onError: onError,
           },
         });
-      } catch (e) { fail(); }
+      } catch (e) { fail('api'); }
     };
     const s = document.createElement('script');
     s.src = 'https://www.youtube.com/iframe_api';
-    s.onerror = fail;
+    s.onerror = () => fail(H.L('no se pudo cargar YouTube', 'YouTube did not load'));
     document.head.appendChild(s);
-    setTimeout(() => { if (!Y.ready) fail(); }, 15000);
+    setTimeout(() => { if (!Y.ready) fail(H.L('YouTube no respondió', 'YouTube did not respond')); }, 15000);
   }
 
   function onState(e) {
@@ -82,42 +164,42 @@
       Y.errors = 0;
       if (activated()) { try { P.unMute(); P.setVolume(VOL); } catch (er) {} }
       const vd = (P.getVideoData && P.getVideoData()) || {};
-      const id = vd.video_id;
-      if (id && id !== Y.shownId && !(Y.mode === 'battle' && id === MENU)) { Y.shownId = id; showToast('♪ ' + (vd.title || 'HYPER')); }
-      if (Y.shown) { Y.shown = false; Y.box.style.cssText = HIDE; }
-      const pl = P.getPlaylist && P.getPlaylist();
-      void id;
-      if (pl && pl.length) Y.n = pl.length;
-      // en combate nunca suena la canción del menú
-      if (Y.mode === 'battle' && id === MENU) P.nextVideo();
+      if (vd.video_id && vd.video_id !== Y.shownId) { Y.shownId = vd.video_id; showToast('♪ ' + (vd.title || IDS[vd.video_id] || 'HYPER')); }
+      if (Y.shown) { Y.shown = false; Y.box.style.cssText = HIDE; hideToast(); }
     } else if (e.data === 0) {
+      // fin de la canción: el menú repite la suya, el combate pasa a otra al azar
       if (Y.mode === 'menu') { P.seekTo(0, true); P.playVideo(); }
+      else if (Y.mode === 'battle') play('battle', true);
     }
   }
-  function onError() {
+  function onError(e) {
+    const code = e && e.data;
+    if (Y.cur && (code === 100 || code === 101 || code === 150 || code === 2)) { bad.add(Y.cur); saveBad(); }
     Y.errors++;
-    if (Y.errors > 4 || Y.mode === 'menu') { fail(); return; }
-    try { Y.player.nextVideo(); } catch (e) { fail(); }
+    if (Y.errors > ALL.length) { fail(H.L('YouTube no deja reproducir ninguna (error ', 'YouTube refused every song (error ') + code + ')'); return; }
+    play(Y.mode || 'menu', true);
   }
 
   function play(kind, force) {
+    if (kind === 'menu' && customOn()) { Y.mode = 'menu'; playCustom(); return; }
+    stopCustom();
+    if (!useYT()) { if (Y.lastName) { Au.curSong = null; synthMusic.call(Au, Y.lastName); } return; }
     if (!Y.ready) { Y.pendingKind = kind; load(); return; }
     const P = Y.player;
     if (!force && kind === 'menu' && Y.mode === 'menu') { kick(); return; }
     Y.mode = kind;
-    Y.errors = 0;
     if (!H.settings.music) { Y.needLoad = true; return; }
     Y.needLoad = false;
-    if (kind === 'menu') P.loadVideoById(MENU);
-    else {
-      let i = Math.floor(Math.random() * Y.n);
-      P.loadPlaylist({ list: LIST, listType: 'playlist', index: i });
-      setTimeout(() => { try { P.setLoop(true); P.setShuffle(true); } catch (e) {} }, 1200);
-    }
+    const id = kind === 'menu' ? menuId() : battleId();
+    if (!id) { fail(H.L('ninguna canción se puede insertar', 'no song can be embedded')); return; }
+    Y.cur = id;
+    try { P.loadVideoById(id); } catch (e) { fail('load'); }
   }
   // tras la primera tecla/clic el navegador ya deja sonar el video
   function kick() {
-    if (!Y.ready || !H.settings.music || !useYT() || !Y.mode) return;
+    if (!H.settings.music || H.settings.musicSrc === 'synth' || !Y.mode) return;
+    if (Y.mode === 'menu' && customOn()) { if (C.aud.paused) playCustom(); return; }
+    if (!Y.ready || Y.failed) return;
     try {
       const P = Y.player;
       P.unMute(); P.setVolume(VOL);
@@ -126,18 +208,15 @@
     } catch (e) {}
   }
   function apply() {
-    if (!Y.ready) return;
-    try {
-      if (!H.settings.music || !useYT()) Y.player.pauseVideo();
-      else if (Y.needLoad && Y.mode) play(Y.mode, true);
-      else kick();
-    } catch (e) {}
+    if (!H.settings.music || H.settings.musicSrc === 'synth') { stopCustom(); try { Y.ready && Y.player.pauseVideo(); } catch (e) {} return; }
+    if (Y.needLoad && Y.mode) play(Y.mode, true);
+    else kick();
   }
 
   // vigilante: si tras interactuar no suena (bloqueado o silenciado), reintenta y, si no,
   // muestra el reproductor para que baste un clic en él
   setInterval(() => {
-    if (!Y.ready || !Y.mode || !H.settings.music || !useYT() || !activated() || document.hidden) { Y.stuck = 0; return; }
+    if (!Y.ready || !Y.mode || !H.settings.music || !useYT() || !activated() || document.hidden || (Y.mode === 'menu' && customOn())) { Y.stuck = 0; return; }
     let st = -1, muted = false;
     try { st = Y.player.getPlayerState(); muted = Y.player.isMuted(); } catch (e) {}
     if (st === 1 && !muted) { Y.stuck = 0; return; }
@@ -148,14 +227,16 @@
       Y.shown = true; Y.box.style.cssText = SHOW;
       showToast(H.L('♪ Clic en el reproductor para activar la música', '♪ Click the player to start the music'), true);
     }
-    if (Y.stuck === 40) { Y.box.style.cssText = HIDE; Y.shown = false; hideToast(); fail(); }
+    if (Y.stuck === 40) { hideToast(); fail(H.L('el navegador bloqueó el video', 'the browser blocked the video')); }
   }, 1000);
 
   Au.music = function (name) {
     Y.lastName = name;
-    if (!useYT()) return synthMusic.call(this, name);
     const k = kindOf(name);
+    if (k === 'menu' && customOn()) { synthStop.call(this); this.curSong = null; play('menu'); return; }
+    if (!useYT()) { stopCustom(); return synthMusic.call(this, name); }
     synthStop.call(this);
+    this.curSong = null;
     if (!k) return;
     play(k);
   };
@@ -164,10 +245,12 @@
   // cambiar de fuente (YouTube / sintetizada) desde Opciones
   Au.setMusicSrc = function (src) {
     H.settings.musicSrc = src;
-    if (src === 'synth') { try { Y.player && Y.player.pauseVideo(); } catch (e) {} Y.mode = null; if (Y.box) { Y.box.style.cssText = HIDE; Y.shown = false; } hideToast(); }
-    else { Y.failed = false; synthStop.call(this); }
+    if (src === 'synth') { stopCustom(); try { Y.player && Y.ready && Y.player.pauseVideo(); } catch (e) {} Y.mode = null; if (Y.box) { Y.box.style.cssText = HIDE; Y.shown = false; } hideToast(); }
+    else { Y.failed = false; Y.errors = 0; if (!Y.ready) Y.loading = false; synthStop.call(this); }
     this.curSong = null;
     if (Y.lastName) this.music(Y.lastName);
   };
-  Au.musicLabel = () => (H.settings.musicSrc === 'synth' ? H.L('Sintetizada', 'Synth') : Y.failed ? H.L('Playlist (no cargó: suena la sintetizada)', 'Playlist (failed: synth)') : !Y.ready ? H.L('Playlist HYPER (cargando…)', 'Playlist HYPER (loading…)') : 'Playlist HYPER');
+  // volver a probar todas las canciones (por si el dueño cambió el permiso)
+  Au.resetYT = function () { bad = new Set(); saveBad(); Y.failed = false; Y.errors = 0; if (!Y.ready) Y.loading = false; if (Y.lastName) this.music(Y.lastName); };
+  Au.musicLabel = () => (H.settings.musicSrc === 'synth' ? H.L('Sintetizada', 'Synth') : Y.failed ? H.L('Sintetizada (YouTube: ', 'Synth (YouTube: ') + (Y.reason || '?') + ')' : !Y.ready ? H.L('Playlist HYPER (cargando…)', 'Playlist HYPER (loading…)') : 'Playlist HYPER');
 })();

@@ -853,7 +853,9 @@
       { label: L('Idioma', 'Language'), val: S.lang === 'en' ? 'English' : 'Español', act: () => { S.lang = S.lang === 'en' ? 'es' : 'en'; } },
       { label: L('Sonido', 'Sound'), val: S.sound ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.sound = !S.sound; H.Audio.applySettings(); } },
       { label: L('Música', 'Music'), val: S.music ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.music = !S.music; H.Audio.applySettings(); } },
-      { label: L('Fuente de música', 'Music source'), val: H.Audio.musicLabel(), act: () => { H.Audio.setMusicSrc(S.musicSrc === 'synth' ? 'yt' : 'synth'); } },
+      { label: L('Fuente de música', 'Music source'), val: H.Audio.musicLabel(), act: () => { H.Audio.setMusicSrc(S.musicSrc === 'synth' || H.YTM.failed ? 'yt' : 'synth'); } },
+      { label: L('Canción del menú (clic: elegir MP3 propio)', 'Menu song (click: pick your own MP3)'), val: H.Audio.menuSongLabel(), act: () => { H.Audio.pickMenuFile(); } },
+      ...(H.Audio.hasMenuFile() ? [{ label: L('Quitar canción propia del menú', 'Remove own menu song'), val: '✕', act: () => { H.Audio.clearMenuFile(); } }] : []),
       { label: L('Saltar con ↑ / W', 'Jump with ↑ / W'), val: S.tapJump ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.tapJump = !S.tapJump; } },
       { label: L('Smash con dirección + ataque rápido', 'Smash by flicking direction + attack'), val: S.smashTap ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.smashTap = !S.smashTap; } },
       { label: L('Pantalla completa', 'Fullscreen'), val: document.fullscreenElement ? L('Sí', 'On') : L('No', 'Off'), act: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } },
@@ -873,9 +875,9 @@
         H.P5.ransom(c, L('OPCIONES', 'OPTIONS'), H.W / 2, 110, 54, { align: 'center' });
         if (button(c, '◀ ' + L('Atrás', 'Back'), 40, 30, 140, 40, false, { size: 18 })) { go(Title()); return; }
         rows().forEach((r, i) => {
-          const y = 170 + i * 66;
-          if (hit(H.W / 2 - 360, y, 720, 54) && mouse.moved) sel = i;
-          if (button(c, r.label + ':  ' + r.val, H.W / 2 - 360, y, 720, 54, i === sel, { size: 22 })) { r.act(); H.save(); H.Audio.sfx('select'); }
+          const y = 150 + i * 54;
+          if (hit(H.W / 2 - 380, y, 760, 46) && mouse.moved) sel = i;
+          if (button(c, r.label + ':  ' + r.val, H.W / 2 - 380, y, 760, 46, i === sel, { size: 20 })) { r.act(); H.save(); H.Audio.sfx('select'); }
         });
         cv.style.cursor = hoverAny ? 'pointer' : 'default';
       },
