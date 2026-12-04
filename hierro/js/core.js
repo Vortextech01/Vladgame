@@ -14,6 +14,7 @@
     Object.assign(H.settings, s);
     const l = localStorage.getItem('vlad_lang');
     if (l && !s.lang) H.settings.lang = l;
+    else if (!l && !s.lang) H.settings.lang = /^es/i.test(navigator.language || '') ? 'es' : 'en';
   } catch (e) {}
   H.save = function () {
     try {

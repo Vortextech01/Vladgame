@@ -35,8 +35,9 @@
     const r = cv.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * H.W, ((e.clientY - r.top) / r.height) * H.HT];
   }
-  cv.addEventListener('mousemove', (e) => { const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.moved = true; });
-  cv.addEventListener('mousedown', (e) => { const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.clicked = true; H.Audio.unlock(); });
+  cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.moved = true; });
+  // pointerdown sirve para ratón y para toques (móvil)
+  cv.addEventListener('pointerdown', (e) => { const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.clicked = true; if (e.pointerType === 'touch') mouse.moved = true; H.Audio.unlock(); });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------- utilidades de UI ----------
@@ -61,6 +62,7 @@
   // ---------- escenas ----------
   let scene = null;
   let sceneLock = 0;
+  H.curScene = () => scene;
   const go = (H.go = (s) => { scene = s; mouse.clicked = false; sceneLock = 8; if (s.enter) s.enter(); });
   // consume la entrada que siga pulsada al cambiar de escena (evita que una tecla "atraviese" dos menús)
   function drainInput() {
@@ -78,6 +80,7 @@
       { id: 'training', label: L('Entrenamiento', 'Training') },
       { id: 'controls', label: L('Controles', 'Controls') },
       { id: 'options', label: L('Opciones', 'Options') },
+      ...(H.fullscreen && H.fullscreen.can ? [{ id: 'fs', label: H.fullscreen.is() ? L('Salir de pantalla completa', 'Exit fullscreen') : L('Pantalla completa', 'Fullscreen') }] : []),
       { id: 'vlad', label: L('Volver a VLAD', 'Back to VLAD') },
     ];
     const act = (id) => {
@@ -87,6 +90,7 @@
       else if (id === 'training') go(CharSelect('training'));
       else if (id === 'controls') go(Controls());
       else if (id === 'options') go(Options());
+      else if (id === 'fs') H.fullscreen.toggle();
       else if (id === 'vlad') location.href = window.HIERRO_HOME || '../index.html';
     };
     return {
@@ -114,7 +118,7 @@
         c.restore();
         c.save(); c.translate(1000 + slide * 0.5, 655); c.rotate(-0.06);
         c.fillStyle = P5.BLK; P5.para(c, -230, -44, 460, 62, 12); c.fill();
-        P5.ransom(c, H.T(d.name).toUpperCase(), 0, 0, 34, { align: 'center' });
+        { const nm = H.T(d.name).toUpperCase(); P5.ransom(c, nm, 0, 0, Math.min(34, 640 / nm.length), { align: 'center' }); }
         c.restore();
         // título
         c.save(); c.translate(52, 96); c.rotate(-0.05);
@@ -124,11 +128,13 @@
         P5.star(c, 470, 50, 26, P5.RED); P5.star(c, 470, 50, 12, '#fff');
         c.restore();
         txt(c, L('BATALLA DE LOS SANTOS', 'BATTLE OF THE SAINTS'), 70, 236, 24, '#fff', 'left');
+        // idioma, siempre visible: muestra el idioma al que se cambia
+        if (button(c, H.settings.lang === 'en' ? 'ESPAÑOL' : 'ENGLISH', H.W - 214, 0, 190, 36, false, { size: 20 })) { H.settings.lang = H.settings.lang === 'en' ? 'es' : 'en'; H.save(); H.Audio.sfx('select'); if (H.touch) H.touch.refresh(); }
         // menú en diagonal
         const o = opts();
         hoverAny = false;
         o.forEach((op, i) => {
-          const x = 70 + i * 20, y = 300 + i * 56, on = i === sel;
+          const x = 70 + i * 18, y = 296 + i * (o.length > 6 ? 50 : 56), on = i === sel;
           const w = Math.max(240, op.label.length * 17 + 60);
           if (hit(x - 10, y - 40, w, 52)) { if (mouse.moved) sel = i; hoverAny = true; }
           c.save(); c.translate(x, y); c.rotate(-0.06);
@@ -153,7 +159,7 @@
 
   // ===== Selección de personajes =====
   function devName(d) {
-    if (d === 'kb1') return L('Teclado 1', 'Keyboard 1');
+    if (d === 'kb1') return H.touch && H.touch.on ? L('Táctil', 'Touch') : L('Teclado 1', 'Keyboard 1');
     if (d === 'kb2') return L('Teclado 2', 'Keyboard 2');
     if (d && d.startsWith('pad')) return L('Mando ', 'Pad ') + (+d.slice(3) + 1);
     return '';
@@ -175,15 +181,14 @@
         if (tog || n.ok || n.back || tp.Escape || tp.Enter || mouse.clicked) { ml = null; H.Audio.sfx('back'); this.escHeld = true; this.entHeld = true; mouse.clicked = false; }
         return;
       }
-      if (tog) { const id = H._csHov || H._csCur; if (id && H.CHARS[id]) { ml = id; H.Audio.sfx('select'); return; } }
+      if (tog) { const id = H._csHov || H._csCur || H._csPick; if (id && H.CHARS[id]) { ml = id; H.Audio.sfx('select'); return; } }
       H._csHov = null;
       return u0.call(this);
     };
     S.render = function (c) {
       H._csCur = null;
       r0.call(this, c);
-      c.save(); c.font = '15px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = 'rgba(255,255,255,.85)';
-      c.fillText(L('M / Tab / Y: ver movimientos', 'M / Tab / Y: move list'), 40, 404); c.restore();
+      if (!ml && button(c, L('Ver movimientos (M / Y)', 'Move list (M / Y)'), 34, 380, 250, 34, false, { size: 16 })) { const id = H._csHov || H._csPick || H._csCur; if (id && H.CHARS[id]) { ml = id; H.Audio.sfx('select'); } }
       if (ml) H.drawMoveList(c, H.CHARS[ml], mT, H.CHARS[ml].app);
     };
     return S;
@@ -299,6 +304,7 @@
         P5.header(c, isCl ? L('CLÁSICO: ELIGE A TU SANTO', 'CLASSIC: CHOOSE YOUR SAINT') : isTr ? L('ENTRENAMIENTO', 'TRAINING') : L('ELIGE A TU SANTO', 'CHOOSE YOUR SAINT'), 40, 52, 36);
         if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { H.Audio.sfx('back'); go(Title()); return; }
         const sk = 8;
+        H._csPick = slots[0] && slots[0].char;
         // tarjetas
         cards.forEach((cd, i) => {
           const d = defOf(cd.id);
@@ -892,7 +898,8 @@
       ...(H.Audio.hasMenuFile() ? [{ label: L('Quitar canción propia del menú', 'Remove own menu song'), val: '✕', act: () => { H.Audio.clearMenuFile(); } }] : []),
       { label: L('Saltar con ↑ / W', 'Jump with ↑ / W'), val: S.tapJump ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.tapJump = !S.tapJump; } },
       { label: L('Smash con dirección + ataque rápido', 'Smash by flicking direction + attack'), val: S.smashTap ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.smashTap = !S.smashTap; } },
-      { label: L('Pantalla completa', 'Fullscreen'), val: document.fullscreenElement ? L('Sí', 'On') : L('No', 'Off'), act: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } },
+      { label: L('Pantalla completa', 'Fullscreen'), val: H.fullscreen.is() ? L('Sí', 'On') : L('No', 'Off'), act: () => H.fullscreen.toggle() },
+      { label: L('Pantalla completa al tocar (móvil)', 'Fullscreen on touch (mobile)'), val: S.autoFS ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.autoFS = !S.autoFS; } },
     ];
     return {
       update() {
@@ -929,7 +936,7 @@
     let n = 0;
     while (acc >= STEP && n < 4) {
       H.Input.pollPads();
-      if (sceneLock > 0) { sceneLock--; drainInput(); mouse.clicked = false; }
+      if (sceneLock > 0) { sceneLock--; drainInput(); } // (los toques/clics nuevos no se descartan: go() ya limpia el clic anterior)
       else scene.update();
       acc -= STEP;
       n++;

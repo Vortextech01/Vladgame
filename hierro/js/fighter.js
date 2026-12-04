@@ -83,7 +83,7 @@
       const ax = Math.abs(r.x), pax = Math.abs(this.ix), ay = Math.abs(r.y), pay = Math.abs(this.iy);
       if (ax >= 0.7 && (pax < 0.7 || sign(r.x) !== sign(this.ix))) this.flickX = 0; else this.flickX++;
       if (ay >= 0.7 && (pay < 0.7 || sign(r.y) !== sign(this.iy))) this.flickY = 0; else this.flickY++;
-      if ((H.settings.tapJump || this.cpu) && r.y <= -0.7 && this.iy > -0.7) {
+      if (((H.settings.tapJump && !r.noTap) || this.cpu) && r.y <= -0.7 && this.iy > -0.7) {
         // con teclado, en el suelo, el salto con ↑ espera 3 cuadros: si llega el ataque, es golpe hacia arriba
         if (r.digital && this.ground && !this.cpu) this.tapPend = 3;
         else this.buf.jump = BUFFER;
