@@ -93,7 +93,7 @@
       else if (id === 'options') go(Options());
       else if (id === 'fs') H.fullscreen.toggle();
       else if (id === 'lang') { H.settings.lang = H.settings.lang === 'en' ? 'es' : 'en'; H.save(); if (H.touch) H.touch.refresh(); }
-      else if (id === 'vlad') location.href = window.HIERRO_HOME || '../index.html';
+      else if (id === 'vlad') location.href = window.HIERRO_HOME || (/\/hierro\//.test(location.pathname) ? '../index.html' : 'https://orthodox-vlad.vercel.app'); // desplegado aparte: enlace al sitio de VLAD
     };
     return {
       enter() { H.Audio.music('title'); },
