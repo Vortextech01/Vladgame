@@ -60,21 +60,24 @@
   let bad = new Set();
   try { bad = new Set(JSON.parse(localStorage.getItem('sbb_yt_bad') || '[]')); } catch (e) {}
   const saveBad = () => { try { localStorage.setItem('sbb_yt_bad', JSON.stringify([...bad])); } catch (e) {} };
-  const menuId = () => MENU_ORDER.find((id) => !bad.has(id)) || ALL.find((id) => !bad.has(id));
+  // canciones que ya no están en la playlist (se detecta al cargar): no se tocan
+  const gone = new Set();
+  const out = (id) => bad.has(id) || gone.has(id);
+  const menuId = () => MENU_ORDER.find((id) => !out(id)) || ALL.find((id) => !out(id));
   const recent = [];
   function battleId() {
     const m = menuId(), sel = H.settings.song || 'map';
-    if (sel !== 'map' && sel !== 'random' && IDS[sel] && !bad.has(sel)) return sel;
-    const fresh = (ids) => { const ok = ids.filter((id) => !bad.has(id) && id !== m); const nr = ok.filter((id) => !recent.includes(id)); return nr.length ? nr : ok; };
+    if (sel !== 'map' && sel !== 'random' && IDS[sel] && !out(sel)) return sel;
+    const fresh = (ids) => { const ok = ids.filter((id) => !out(id) && id !== m); const nr = ok.filter((id) => !recent.includes(id)); return nr.length ? nr : ok; };
     let pool = sel === 'map' ? fresh(MAP[Y.lastName] || []) : [];
     // del mapa, pero a veces (o si ya sonaron todas) una cualquiera
     if (!pool.length || (sel === 'map' && Math.random() < 0.25)) pool = fresh(ALL);
-    if (!pool.length) pool = ALL.filter((id) => !bad.has(id));
+    if (!pool.length) pool = ALL.filter((id) => !out(id));
     const id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
     if (id) { recent.push(id); if (recent.length > 4) recent.shift(); }
     return id;
   }
-  Au.songOptions = () => ['map', 'random'].concat(ALL.filter((id) => !bad.has(id) && !MENU_ORDER.slice(0, 1).includes(id)));
+  Au.songOptions = () => ['map', 'random'].concat(ALL.filter((id) => !out(id) && !MENU_ORDER.slice(0, 1).includes(id)));
   Au.songLabel = (v) => (v === 'map' || !v ? H.L('Del escenario', 'Per stage') : v === 'random' ? H.L('Al azar', 'Random') : IDS[v] || v);
 
   const useYT = () => H.settings.musicSrc !== 'synth' && !Y.failed;
@@ -211,6 +214,8 @@
       try { pl = Y.player.getPlaylist(); } catch (e) {}
       if ((pl && pl.length) || ++n > 12) {
         clearInterval(iv);
+        // las que se quitaron de la playlist dejan de sonar
+        if (pl && pl.length) for (const id of ALL) if (!pl.includes(id)) gone.add(id);
         for (const id of pl || []) {
           if (IDS[id]) continue;
           IDS[id] = '…'; ALL.push(id);
