@@ -37,6 +37,10 @@
     trumpet: { len: 4.6, grip: 0, idle: 60 },
     labarum: { len: 12.5, grip: 0.32, idle: 100 },
     mace: { len: 5.4, grip: 0.04, idle: 45 },
+    hammer: { len: 5.2, grip: 0.06, idle: 50 },
+    dagger: { len: 3.4, grip: 0, idle: 30 },
+    gospel: { len: 3, grip: 0.4, idle: 85 },
+    bigMace: { len: 6.4, grip: 0.04, idle: 45 },
     saltire: { len: 11.5, grip: 0.3, idle: 100 },
     greatsword: { len: 8.6, grip: 0, idle: 35 },
   });
@@ -281,6 +285,32 @@
         for (const k of [0, 1, 2, 3]) { const a = (k / 4) * Math.PI + (t || 0) * 0; const dx = Math.cos(a) * 1.25 * s, dy = Math.sin(a) * 1.25 * s; limb(c, [hd[0] - dx, hd[1] - dy], [hd[0] + dx, hd[1] + dy], 0.55 * s, '#aab2bc', true); }
         dot(c, hd, 0.85 * s, '#c8ced6');
         dot(c, P(L + 0.1 * s, 0), 0.35 * s, '#d8b44a');
+        break;
+      }
+      case 'hammer': {
+        limb(c, a, P(L - 0.6 * s, 0), 0.45 * s, '#8a5a32');
+        const hd = P(L - 0.6 * s, 0);
+        limb(c, [hd[0] - n[0] * 1.5 * s, hd[1] - n[1] * 1.5 * s], [hd[0] + n[0] * 1.5 * s, hd[1] + n[1] * 1.5 * s], 1.1 * s, '#9aa2ac', true);
+        limb(c, [hd[0] - n[0] * 1.4 * s, hd[1] - n[1] * 1.4 * s], [hd[0] - n[0] * 0.2 * s, hd[1] - n[1] * 0.2 * s], 0.35 * s, '#c8d0d8', true);
+        break;
+      }
+      case 'dagger':
+        poly(c, [P(0.6 * s, -0.35 * s), P(L - 0.6 * s, -0.3 * s), P(L, 0), P(L - 0.6 * s, 0.3 * s), P(0.6 * s, 0.35 * s)], '#e4eaf2', 0.3);
+        limb(c, P(0.5 * s, -0.9 * s), P(0.5 * s, 0.9 * s), 0.35 * s, '#c9a13c', true);
+        limb(c, P(-0.9 * s, 0), P(0.4 * s, 0), 0.35 * s, '#4a2a1a', true);
+        break;
+      case 'gospel': {
+        const ce = P(L * 0.5, 0);
+        poly(c, [[ce[0] - 1.5 * s, ce[1] - 1.9 * s], [ce[0] + 1.5 * s, ce[1] - 1.9 * s], [ce[0] + 1.5 * s, ce[1] + 1.9 * s], [ce[0] - 1.5 * s, ce[1] + 1.9 * s]], '#b8862a', 0.3);
+        limb(c, [ce[0], ce[1] - 1.3 * s], [ce[0], ce[1] + 1.3 * s], 0.35 * s, '#fff0b0', true);
+        limb(c, [ce[0] - 0.9 * s, ce[1] - 0.4 * s], [ce[0] + 0.9 * s, ce[1] - 0.4 * s], 0.35 * s, '#fff0b0', true);
+        break;
+      }
+      case 'bigMace': {
+        limb(c, P(0, 0), P(L - 1.8 * s, 0), 0.6 * s, '#4a2e1a');
+        const hd = P(L - 1.2 * s, 0);
+        for (const k of [0, 1, 2, 3]) { const an = (k / 4) * Math.PI; const dx = Math.cos(an) * 1.7 * s, dy = Math.sin(an) * 1.7 * s; limb(c, [hd[0] - dx, hd[1] - dy], [hd[0] + dx, hd[1] + dy], 0.7 * s, '#8a929c', true); }
+        dot(c, hd, 1.15 * s, '#b0b8c2');
         break;
       }
       case 'saltire': {

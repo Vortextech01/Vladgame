@@ -5,7 +5,7 @@
   const TAU = Math.PI * 2;
   const txt = H.txt, rr = H.roundRect;
   const L = H.L;
-  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'pablo', 'juan', 'nicolas', 'david', 'moises', 'elias', 'sanson'];
+  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'pablo', 'juan', 'nicolas', 'david', 'moises', 'elias', 'sanson', 'ilya', 'sergio', 'espiridon', 'crisostomo', 'simon', 'teologo', 'tomas'];
   const DEMON_ORDER = ['diablillo', 'bruto', 'espectro'];
 
   // ---------- preparación ----------
@@ -200,8 +200,8 @@
       if (isVS) { slots.push({ type: 'off', lvl: 3, alt: 2 }); slots.push({ type: 'off', lvl: 3, alt: 3 }); }
     }
     let active = 0;
-    const COLS = 10, ROWS = Math.ceil(ORDER.length / COLS);
-    const cards = ORDER.map((id, i) => ({ id, x: 34 + (i % COLS) * 122, y: 78 + Math.floor(i / COLS) * 110, w: 112, h: 102 }));
+    const COLS = 14, ROWS = Math.ceil(ORDER.length / COLS);
+    const cards = ORDER.map((id, i) => ({ id, x: 34 + (i % COLS) * 86, y: 80 + Math.floor(i / COLS) * 108, w: 80, h: 100 }));
     const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 300 + i * 214, y: 300, w: 200, h: 60, demon: true }));
     const showDemons = !isCl;
     function cardAt(cx, cy) { return cards[Math.min(cards.length - 1, cy * COLS + cx)]; }
@@ -310,10 +310,10 @@
           c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, sk); c.fill();
           c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, sk); c.clip();
           P5.cardBg(c, cd.x - sk, cd.y, cd.w + 2 * sk, cd.h, on ? P5.RED : i % 2 ? '#b80016' : '#9a0012');
-          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 6.6, { below: 6 });
-          c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
-          c.font = '15px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
-          c.fillText(H.T(d.name).replace(/ Arcángel| Archangel|the /g, '').toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
+          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 5.6, { below: 6 });
+          c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 20, cd.w + 2 * sk, 20);
+          c.font = '13px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+          c.fillText((d.short ? H.T(d.short) : H.T(d.name)).replace(/ Arcángel| Archangel|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
           c.restore();
           c.restore();
           if (hov) hoverAny = true;

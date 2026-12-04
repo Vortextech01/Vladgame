@@ -265,11 +265,19 @@
     return m;
   }
   H.traitPower = power;
+  // agarres que duran más (luchadores)
+  const tg0 = H.Match.prototype.tryGrab;
+  H.Match.prototype.tryGrab = function (att, vic) {
+    const ok = tg0.call(this, att, vic);
+    if (ok && att.def.grabHold) vic.grabTimer *= att.def.grabHold;
+    return ok;
+  };
 
   const up0 = F.update;
   F.update = function (M) {
     up0.call(this, M);
     const k = this.def.trait;
+    if (this.def.tick && this.isAlive()) this.def.tick(this, M, this.tr || (this.tr = {}));
     if (!k || !this.isAlive()) return;
     const tr = this.tr || (this.tr = {});
     if (!tr.init) {
@@ -334,6 +342,7 @@
   const th0 = F.takeHit;
   F.takeHit = function (h, src, dir, M, opt) {
     opt = opt || {};
+    if (opt.throw && src && src.def.throwMul) opt = Object.assign({}, opt, { mul: (opt.mul || 1) * src.def.throwMul });
     if (opt.throw && src && src.def.trait === 'fisher') opt = Object.assign({}, opt, { mul: (opt.mul || 1) * 1.25 });
     if (opt.throw && src && src !== this) opt = Object.assign({}, opt, { mul: (opt.mul || 1) * power(src) });
     const r = th0.call(this, h, src, dir, M, opt);
@@ -382,6 +391,8 @@
     if (!r || r.parry) return r;
     const real = !r.armored && r.kb !== undefined;
     if (extra && real) extra();
+    if (att && att !== vic && att.def.onDealt) att.def.onDealt(att, vic, h, r, this, proj, real);
+    if (vic.def.onTaken) vic.def.onTaken(vic, att, h, r, this, proj, real);
     if (att && att !== vic && real) {
       const ta = att.tr || (att.tr = {});
       if (ka === 'fury') {
@@ -414,6 +425,7 @@
     df0.call(this, g, f, V);
     const tr = f.tr;
     if (!tr || !f.isAlive() || f.state === 'ko' || !f.pts) return;
+    if (f.def.drawTrait) f.def.drawTrait(g, f, this, tr);
     const t = f.t, sc = f.app.scale || 1, k = f.def.trait;
     const aura = (c, a, r) => { g.globalAlpha = a; g.fillStyle = c; g.beginPath(); g.arc(f.x, f.y - 7 * sc, r * sc, 0, TAU); g.fill(); g.globalAlpha = 1; };
     if (tr.frozenT > 0) { g.globalAlpha = 0.45; g.fillStyle = '#bfe8ff'; g.fillRect(f.x - 4 * sc, f.y - 15 * sc, 8 * sc, 15 * sc); g.globalAlpha = 0.9; g.fillStyle = '#ffffff'; g.fillRect(f.x - 3 * sc, f.y - 14 * sc, 1, 4); g.globalAlpha = 1; }

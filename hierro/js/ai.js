@@ -456,6 +456,14 @@
           }
         }
       }
+      // 6b) trampas / construcciones (sello, pluma, fuente, bloque…): de vez en cuando, cerca del rival
+      {
+        const pr = this.prof.dspec;
+        if (pr && pr.ai && pr.ai.kind === 'trap' && f.ground && ad >= pr.ai.range[0] && ad <= pr.ai.range[1] + 24 && Math.abs(dy) < 14 && H.chance(0.04 + p.zone * 0.06)) {
+          if (sign(dx) !== f.F) { this.seq = [{ n: 1, x: sign(dx) * 0.4 }]; return; }
+          out.x = 0; out.y = 0.6; this.tap(out, 'special'); return;
+        }
+      }
       // 7) plataformas: objetivo arriba
       if (dy < -18 && ad < 50 && H.chance(0.6)) { this.jumpTo(out, { x: tgt.x, y: tgt.y }, tgt, true); return; }
       if (dy > 18 && f.ground && f.ground.soft && ad < 40) { out.y = 1; return; }
