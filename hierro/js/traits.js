@@ -262,6 +262,7 @@
       case 'rage': if (tr.rageT > 0) m *= 1.2; break;
       case 'arms': if (tr.armed) m *= 1.3; break;
     }
+    if (f.def.powerFn) m *= f.def.powerFn(f, tr);
     return m;
   }
   H.traitPower = power;

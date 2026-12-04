@@ -587,17 +587,45 @@
     d: ['Barrida / Picada', 'Sweep / Dive', 'En el suelo barre y lanza; en el aire patada en picada.', 'Sweeps on the ground; dive kick in the air.'],
   };
 
-  // ======================= SAN JUAN EL TEÓLOGO =======================
+  // ======================= SAN JUAN APÓSTOL (joven y veloz; en su ultra, el anciano de Patmos) =======================
+  // «Corrían los dos juntos, pero el otro discípulo corrió más aprisa que Pedro y llegó primero al sepulcro» (Jn 20:4)
+  const JUAN_OLD = { skin: '#d8b090', hair: '#ece8e0', hairStyle: 'bald', beard: 'long', beardC: '#efebe3', robeLen: 0.95, longSleeve: true, leg: undefined, scale: 1 };
   CH.teologo = {
     id: 'teologo',
-    name: ['San Juan el Teólogo', 'Saint John the Theologian'],
-    short: ['Juan Teólogo', 'John Theologian'],
-    title: ['El discípulo amado', 'The Beloved Disciple'],
-    bio: ['Apóstol y evangelista, el discípulo amado que estuvo al pie de la Cruz. Desterrado en Patmos, recibió el Apocalipsis. Su símbolo es el águila.', 'Apostle and evangelist, the beloved disciple who stood at the foot of the Cross. Exiled on Patmos, he received the Revelation. His symbol is the eagle.'],
-    app: { skin: '#d8b090', hair: '#ece8e0', hairStyle: 'bald', beard: 'long', beardC: '#efebe3', robe: '#2a4a8a', mantle: '#b8302a', robeLen: 0.95, sleeve: '#2a4a8a', longSleeve: true, halo: true, wpn: 'gospel', foot: '#5a3a22' },
-    alts: [{ robe: '#3a6a4a', mantle: '#e0b84a' }, { robe: '#5a2a6a', mantle: '#e8e0cc' }],
-    stats: { weight: 88, run: 1.8, dashInit: 1.9, air: 1.1, airAccel: 0.075, jumpV: 2.75, djumpV: 2.55, grav: 0.09, fall: 1.6, ff: 2.6 },
-    style: 'fist', speed: 0.96, power: 0.95,
+    name: ['San Juan Apóstol', 'Saint John the Apostle'],
+    short: ['Juan Apóstol', 'John Apostle'],
+    title: ['El discípulo que corrió más que Pedro', 'The Disciple Who Outran Peter'],
+    bio: ['El discípulo amado y el más joven de los Doce. La mañana de la Resurrección corrió con Pedro al sepulcro, «pero el otro discípulo corrió más aprisa que Pedro y llegó primero» (Jn 20:4), y se aseguró de dejarlo por escrito. Ya anciano, desterrado en Patmos, recibió el Apocalipsis.', 'The beloved disciple and the youngest of the Twelve. On Resurrection morning he ran to the tomb with Peter, “but the other disciple outran Peter and reached the tomb first” (Jn 20:4), and he made sure to write it down. As an old man, exiled on Patmos, he received the Revelation.'],
+    app: { skin: '#e6bc98', hair: '#6a3e1e', hairStyle: 'curly', beard: 'none', robe: '#2e7a46', mantle: '#c4302a', robeLen: 0.55, belt: '#e0b84a', sleeve: '#2e7a46', longSleeve: false, leg: '#e6bc98', boots: '#7a4a24', foot: '#7a4a24', bracer: '#7a4a24', halo: true, wpn: 'gospel', scale: 0.96 },
+    alts: [{ robe: '#2a4a8a', sleeve: '#2a4a8a', mantle: '#e0b84a' }, { robe: '#e8e0cc', sleeve: '#e8e0cc', mantle: '#2e7a46' }],
+    stats: { weight: 82, run: 2.75, dashInit: 2.7, air: 1.22, airAccel: 0.09, jumpV: 2.85, shortV: 1.85, djumpV: 2.6, grav: 0.115, fall: 2.1, ff: 3.2 },
+    style: 'fist', speed: 0.84, power: 0.88,
+    // Impulso: tras correr un rato, su siguiente golpe hace +20 %; contra Pedro, corre aún más
+    tick(f, M, tr) {
+      if (!tr.init) {
+        tr.init = 1;
+        if (M.fighters.some((o) => o !== f && o.def.id === 'pedro')) { tr.pedro = 1; f.st.run *= 1.08; f.st.dashInit *= 1.08; M.fx.text(f.x, f.y - 24, H.L('¡Te gano, Pedro!', 'Race you, Peter!'), '#ffe08a', 4, 80); }
+      }
+      if (f.state === 'run' || (f.state === 'dash' && f.sf > 4)) { tr.runT = (tr.runT || 0) + 1; if (tr.runT >= 24) { if (!(tr.momT > 0)) M.fx.ring(f.x, f.y - 6, '#ffe08a', 4); tr.momT = 45; } }
+      else { tr.runT = 0; if (tr.momT > 0) tr.momT--; }
+      if (tr.pT > 0) tr.pT--;
+    },
+    powerFn: (f, tr) => (tr.momT > 0 ? 1.2 : 1),
+    onDealt(att, vic, h, r, M, proj, real) {
+      if (!real) return;
+      const tr = att.tr || (att.tr = {});
+      if (!proj && tr.momT > 0) { tr.momT = 0; M.fx.burst(vic.x, vic.y - 7, '#ffe08a', 0.6); }
+      if (vic.def.id === 'pedro' && !(tr.pT > 0)) { tr.pT = 900; M.fx.text(att.x, att.y - 24, H.L('¡Llegué primero! (Jn 20:4)', 'I got there first! (Jn 20:4)'), '#ffe08a', 4, 70); }
+    },
+    drawTrait(g, f, M, tr) {
+      // líneas de velocidad al correr; brillo dorado con el impulso cargado
+      const sp = Math.abs(f.vx);
+      if (sp > 1.3 && f.state !== 'ultra') {
+        g.strokeStyle = tr.momT > 0 ? 'rgba(255,224,138,.85)' : 'rgba(255,255,255,.6)'; g.lineWidth = 0.45;
+        for (let i = 0; i < 4; i++) { const y = f.y - 2 - i * 3.2 - ((f.t + i * 3) % 4) * 0.3, x = f.x - Math.sign(f.vx) * (3 + (i % 2) * 2); g.beginPath(); g.moveTo(x, y); g.lineTo(x - Math.sign(f.vx) * (3 + sp * 2), y); g.stroke(); }
+      }
+      if (tr.momT > 0) glow(g, f.x, f.y - 7, 7, '#ffe08a', 0.25);
+    },
     specials: {
       // Águila de Patmos: vuela y persigue un poco al rival
       nspec: {
@@ -621,28 +649,48 @@
           });
         },
       },
-      // Las siete copas: derrama fuego delante
+      // Carrera al sepulcro: un sprint relámpago que atraviesa al rival; sirve para volver al escenario (una vez por salto)
       sspec: {
-        anim: 'swingF', T: 36, S: 10, E: 12, iasa: 30, sfx: 'fire',
-        ai: { kind: 'proj', range: [6, 40], dy: [-8, 6] },
+        anim: 'dash', T: 34, S: 4, E: 17, once: true, sfx: 'wind',
+        vel: [[3, 16, 3.7, 0]],
+        hits: [hb(4, 14, 'body', 1.5, 0, 4.2, 1.6, 40, 14, 6, { rehit: 4 }), hb(15, 17, 'body', 2, 0, 4.6, 6, 38, 50, 80)],
+        ai: { kind: 'dash' },
         frame(f, M, mf) {
-          if (mf !== 10) return;
-          const h = hand(f);
-          for (let i = 0; i < 3; i++) shoot(f, M, { kind: 'copa', x: h[0], y: h[1], vx: f.F * (0.8 + i * 0.5), vy: -1.6 + i * 0.3, grav: 0.12, r: 1.8, life: 60, softHit: true, hit: { d: 3, a: 60, bk: 30, kg: 40, fx: 'fire', burn: 40 },
-            drawFn(c, p) { glow(c, p.x, p.y, 3.5, '#ff6a2a', 0.6); c.fillStyle = '#ffc040'; c.beginPath(); c.arc(p.x, p.y, 1, 0, TAU); c.fill(); } });
+          if (mf > 16) { f.vx *= 0.7; return; }
+          if (mf >= 3 && mf % 2 === 0) M.fx.add({ k: 'dot', x: f.x - f.F * 2, y: f.y - 3 - (mf % 3) * 3, vx: -f.F * 0.6, vy: 0, life: 12, max: 12, r: 1.1, c: '#ffe08a' });
+          if (f.ground && mf % 3 === 0) M.fx.dust(f.x, f.y, 0, 1);
         },
-        drawFront(c, f) { if (f.mf >= 6 && f.mf <= 14) { const h = hand(f); c.fillStyle = '#d8a830'; c.beginPath(); c.moveTo(h[0] - 1.5, h[1] - 1.5); c.lineTo(h[0] + 1.5, h[1] - 1.5); c.lineTo(h[0] + 0.8, h[1] + 0.6); c.lineTo(h[0] - 0.8, h[1] + 0.6); c.fill(); } },
+        drawBack(c, f) {
+          if (f.mf < 3 || f.mf > 17) return;
+          c.strokeStyle = 'rgba(255,240,200,.8)'; c.lineWidth = 0.6;
+          for (let i = 0; i < 5; i++) { const y = f.y - 1 - i * 2.6; c.beginPath(); c.moveTo(f.x - f.F * 3, y); c.lineTo(f.x - f.F * (12 + (i % 2) * 6), y); c.stroke(); }
+        },
       },
       // Arrebatado en el Espíritu: teletransporte en la dirección del stick
       uspec: {
         T: 40, S: 18, E: 22, ledge: 16, helpless: true, drift: 0.7, sfx: 'light', intang: [4, 19], grav: 0,
         pose: (f, mf) => P({ fa1: 140, fa2: 20, ba1: 140, ba2: 20, t: 0, h: -10 }),
         hits: [hb(19, 22, 'body', 0, 0, 5, 6, 80, 42, 62, { fx: 'light' })],
-        ai: { kind: 'recover', up: 60, side: 34 },
+        ai: { kind: 'recover', up: 74, side: 46 },
         start(f) { f.vx = 0; f.vy = 0; },
         frame(f, M, mf) {
-          if (mf === 4) { let dx = f.ix, dy = f.iy; const m = Math.hypot(dx, dy); if (m < 0.3) { dx = 0; dy = -1; } else { dx /= m; dy /= m; } f.mvar.d = [dx, dy]; M.fx.burst(f.x, f.y - 7, '#fff4d0', 0.8); }
-          if (mf >= 6 && mf <= 17) { const d = f.mvar.d; f.x += d[0] * 3.2; f.y += d[1] * 3.2; f.vx = 0; f.vy = 0; if (d[1] < 0) f.ground = null; if (mf % 2 === 0) M.fx.add({ k: 'dot', x: f.x, y: f.y - 7, vx: 0, vy: 0, life: 14, max: 14, r: 1.2, c: '#fff4d0' }); }
+          if (mf === 4) {
+            let dx = f.ix, dy = f.iy; const m = Math.hypot(dx, dy); if (m < 0.3) { dx = 0; dy = -1; } else { dx /= m; dy /= m; }
+            // la CPU, fuera del escenario, apunta a la orilla más cercana
+            const main = M.stage.plats.filter((q) => !q.soft).sort((a2, b2) => (b2.x2 - b2.x1) - (a2.x2 - a2.x1))[0];
+            if (f.cpu && main && (f.x < main.x1 || f.x > main.x2 || f.y > main.y + 1)) { const tx = clamp(f.x, main.x1 + 6, main.x2 - 6), ty = main.y - 6, l = Math.hypot(tx - f.x, ty - f.y) || 1; dx = (tx - f.x) / l; dy = (ty - f.y) / l; }
+            f.mvar.d = [dx, dy]; M.fx.burst(f.x, f.y - 7, '#fff4d0', 0.8);
+          }
+          if (mf >= 6 && mf <= 17 && !f.mvar.stop) {
+            const d = f.mvar.d, oy = f.y;
+            f.x += d[0] * 4.1; f.y += d[1] * 4.1;
+            // no atraviesa el suelo: si baja, se detiene en la plataforma; si queda dentro de un bloque sólido, sale por arriba
+            for (const q of M.stage.plats) {
+              if (f.x < q.x1 || f.x > q.x2) continue;
+              if (d[1] > 0 && oy <= q.y + 0.5 && f.y >= q.y && !(q.soft && f.iy > 0.5)) { f.y = q.y; f.mvar.stop = 1; break; }
+              if (!q.soft && f.y > q.y && f.y < q.y + (q.depth || 2) + 6) { f.y = q.y; f.mvar.stop = 1; break; }
+            }
+            f.vx = 0; f.vy = 0; if (d[1] < 0) f.ground = null; if (mf % 2 === 0) M.fx.add({ k: 'dot', x: f.x, y: f.y - 7, vx: 0, vy: 0, life: 14, max: 14, r: 1.2, c: '#fff4d0' }); }
           if (mf === 18) { M.fx.ring(f.x, f.y - 7, '#fff4d0', 8); if (f.mvar.d[0]) f.F = Math.sign(f.mvar.d[0]); }
         },
       },
@@ -671,26 +719,81 @@
         },
       },
     },
-    ultra: gatherUltra({
-      name: ['Los Siete Sellos', 'The Seven Seals'],
-      line: ['«He aquí, yo hago nuevas todas las cosas»', '“Behold, I make all things new”'],
-      hit: { d: 30, a: 70, bk: 82, kg: 90 },
-      fx: 'light',
-      draw(c, d, t) {
-        glow(c, d.cx, -26, 50 * clamp(t / 40, 0, 1), '#fff4d0', 0.45);
-        for (let i = 0; i < 7; i++) {
-          const a = (i * TAU) / 7 + t * 0.02, r = 22, x = d.cx + Math.cos(a) * r, y = -26 + Math.sin(a) * r * 0.75, open = t > 60 + i * 12;
-          c.fillStyle = open ? '#ffe08a' : '#9a1a1a'; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill();
-          c.fillStyle = open ? '#ffffff' : '#ffd060'; c.fillRect(x - 0.3, y - 1.6, 0.6, 3.2); c.fillRect(x - 1.2, y - 0.6, 2.4, 0.6);
-          if (open && t < 60 + i * 12 + 10) { c.strokeStyle = '#fff4d0'; c.lineWidth = 0.6; c.beginPath(); c.arc(x, y, 4 + (t - 60 - i * 12), 0, TAU); c.stroke(); }
-        }
-      },
-    }),
+    ultra: (function () {
+      const U0 = gatherUltra({
+        name: ['El Hombre Inmortal', 'The Immortal Man'],
+        line: ['«Yo, Juan, vuestro hermano… estaba en la isla llamada Patmos»', '“I, John, your brother… was on the island called Patmos”'],
+        T: 200,
+        hit: { d: 32, a: 70, bk: 84, kg: 92 },
+        fx: 'light',
+        vy: -26,
+        pose: (t) => (t < 24 ? P({ fa1: 90, fa2: -40, ba1: 90, ba2: -40, t: 10, h: 8 }) : P({ fa1: 165, fa2: 0, w: 0, ba1: 40, ba2: 30, t: -6, h: -12 })),
+        start(U, f) { U.data.young = f.app; U.data.oldApp = Object.assign({}, f.app, JUAN_OLD); },
+        update(U, f, M, t) {
+          // se transforma en el anciano de Patmos
+          if (t === 18) { f.app = U.data.oldApp; M.fx.burst(f.x, f.y - 8, '#fff4d0', 1.6); M.shake(6); H.Audio.sfx('light'); }
+          if (t > 60 && t < 160 && t % 12 === 0) { const i = (t - 60) / 12 | 0; if (i < 7) { const a = (i * TAU) / 7 + t * 0.02; M.fx.burst(U.data.cx + Math.cos(a) * 24, -26 + Math.sin(a) * 18, '#ffe08a', 0.7); H.Audio.sfx('trumpet'); } }
+          if (t > 90 && t % 5 === 0) M.fx.add({ k: 'dot', x: U.data.cx + H.rand(-50, 50), y: -110, vx: H.rand(-0.3, 0.3), vy: 2.2, life: 40, max: 40, r: 1.2, c: H.pick(['#ff6a2a', '#ffd060', '#ffffff']) });
+        },
+        draw(c, d, t, f) {
+          const k = clamp((t - 10) / 30, 0, 1), cx = d.cx;
+          // cielo de Apocalipsis: luna de sangre, mar de cristal y siete candeleros
+          c.save(); c.globalAlpha = 0.75 * k; c.fillStyle = '#2a0614'; c.fillRect(cx - 240, -200, 480, 260); c.restore();
+          glow(c, cx + 34, -84, 30 * k, '#ff3a2a', 0.5);
+          c.fillStyle = H.rgba('#b01818', k); c.beginPath(); c.arc(cx + 34, -84, 11, 0, TAU); c.fill();
+          c.save(); c.globalAlpha = 0.5 * k; c.fillStyle = '#bfe8ff'; c.fillRect(cx - 240, 2, 480, 3); c.fillStyle = '#e8f8ff'; for (let i = 0; i < 12; i++) c.fillRect(cx - 230 + ((i * 41 + t) % 460), 3, 6, 0.6); c.restore();
+          for (let i = 0; i < 7; i++) {
+            const x = cx - 66 + i * 22, y = -4, on = t > 30 + i * 6;
+            c.fillStyle = H.rgba('#d8a830', k); c.fillRect(x - 0.6, y - 16, 1.2, 16); c.fillRect(x - 3, y - 1, 6, 1.2); c.fillRect(x - 2.4, y - 17, 4.8, 1);
+            if (on) { glow(c, x, y - 19, 5, '#ffb040', 0.7); c.fillStyle = '#ffe08a'; c.beginPath(); c.ellipse(x, y - 19 - Math.sin(t * 0.4 + i) * 0.3, 0.9, 1.8, 0, 0, TAU); c.fill(); }
+          }
+          // siete estrellas en la mano del anciano
+          if (t > 24) for (let i = 0; i < 7; i++) { const a = t * 0.05 + (i * TAU) / 7, x = f.x + f.F * 2 + Math.cos(a) * 6, y = f.y - 22 + Math.sin(a) * 3; c.fillStyle = '#fff6c0'; c.fillRect(x - 0.5, y - 1.5, 1, 3); c.fillRect(x - 1.5, y - 0.5, 3, 1); }
+          // los siete sellos se abren sobre las víctimas
+          glow(c, cx, -26, 44 * k, '#fff4d0', 0.35);
+          for (let i = 0; i < 7; i++) {
+            const a = (i * TAU) / 7 + t * 0.02, x = cx + Math.cos(a) * 24, y = -26 + Math.sin(a) * 18, open = t > 60 + i * 12;
+            c.fillStyle = open ? '#ffe08a' : '#9a1a1a'; c.beginPath(); c.arc(x, y, 3, 0, TAU); c.fill();
+            c.fillStyle = open ? '#ffffff' : '#ffd060'; c.fillRect(x - 0.3, y - 1.6, 0.6, 3.2); c.fillRect(x - 1.2, y - 0.6, 2.4, 0.6);
+            if (open && t < 60 + i * 12 + 10) { c.strokeStyle = '#fff4d0'; c.lineWidth = 0.6; c.beginPath(); c.arc(x, y, 4 + (t - 60 - i * 12), 0, TAU); c.stroke(); }
+          }
+          // la Jerusalén celestial desciende al final
+          if (t > 150) {
+            const q = clamp((t - 150) / 30, 0, 1), y = -150 + q * 70;
+            glow(c, cx, y, 40, '#fff8dc', 0.6 * q);
+            c.save(); c.globalAlpha = q; c.strokeStyle = '#ffe08a'; c.lineWidth = 0.8; c.strokeRect(cx - 16, y - 10, 32, 20);
+            for (let i = 0; i < 4; i++) { c.fillStyle = '#fff6c0'; c.fillRect(cx - 14 + i * 9, y - 13, 3, 4); }
+            c.fillStyle = '#d8a830'; c.fillRect(cx - 0.6, y - 22, 1.2, 9); c.fillRect(cx - 2.8, y - 19, 5.6, 1.2);
+            c.restore();
+          }
+        },
+      });
+      U0.end = (U, f) => { if (U.data.young) f.app = U.data.young; };
+      U0.drawScreen = (c, U, M, t) => {
+        const P5 = H.P5;
+        if (t < 18 || t > 192) return;
+        const a = Math.min(1, (t - 18) / 10, (192 - t) / 12);
+        c.save(); c.globalAlpha = a;
+        const g = c.createRadialGradient(H.W / 2, H.HT / 2, H.HT * 0.35, H.W / 2, H.HT / 2, H.HT * 0.9);
+        g.addColorStop(0, 'rgba(60,0,20,0)'); g.addColorStop(1, 'rgba(60,0,20,.7)'); c.fillStyle = g; c.fillRect(0, 0, H.W, H.HT);
+        c.restore();
+        // retrato del anciano de Patmos que entra al transformarse
+        const sl = Math.max(0, 1 - (t - 18) / 14) * -420;
+        c.save(); c.globalAlpha = a;
+        c.save(); c.translate(150 + sl, 0); c.fillStyle = P5.BLK; P5.para(c, -150, 150, 330, 440, 40); c.fill(); c.fillStyle = '#5a0a1a'; P5.para(c, -140, 160, 310, 420, 38); c.fill();
+        c.beginPath(); P5.para(c, -140, 160, 310, 420, 38); c.clip(); P5.drawCut(c, U.data.oldApp || U.f.app, 30, 640, 30, { below: 6 }); c.restore();
+        c.translate(H.W - 330 - sl * 0.6, 196); c.rotate(-0.05);
+        c.fillStyle = P5.BLK; P5.para(c, -290, -42, 580, 58, 14); c.fill();
+        P5.ransom(c, H.L('EL HOMBRE INMORTAL', 'THE IMMORTAL MAN'), 0, 4, 40, { align: 'center', seed: 7 });
+        c.restore();
+      };
+      return U0;
+    })(),
   };
   MI.teologo = {
-    trait: ['seer', 'Visión de Patmos', 'Vision of Patmos', 'Flota más que nadie; su Arriba+B es un teletransporte y sus sellos son trampas.', 'The floatiest; his Up+B teleports and his seals are traps.'],
+    trait: ['race', 'Corrió más que Pedro', 'Outran Peter', 'El más veloz del juego. Tras correr un momento, su siguiente golpe hace +20 %. Si Pedro está en el combate, corre aún más.', 'The fastest in the game. After running for a moment, his next hit deals +20%. If Peter is in the match, he runs even faster.'],
     n: ['Águila de Patmos', 'Eagle of Patmos', 'Un águila que persigue al rival.', 'An eagle that homes in on the foe.'],
-    s: ['Las siete copas', 'The Seven Bowls', 'Derrama fuego delante.', 'Pours fire ahead.'],
+    s: ['Carrera al sepulcro', 'Race to the Tomb', 'Sprint relámpago que atraviesa al rival; también para volver al escenario.', 'Lightning sprint through the foe; also a recovery.'],
     u: ['Arrebatado en el Espíritu', 'Caught Up in the Spirit', 'Teletransporte hacia donde apuntes.', 'Teleports where you aim.'],
     d: ['Sello', 'Seal', 'Trampa que se arma y estalla al tocarla (máx. 3).', 'Trap that arms and bursts on contact (max 3).'],
   };
