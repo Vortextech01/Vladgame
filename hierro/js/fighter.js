@@ -149,6 +149,7 @@
       if (this.trail > 0) this.trail--;
       if (this.state !== 'shield' && this.shieldHP < 50) this.shieldHP = Math.min(50, this.shieldHP + 0.09);
       if (this.burn > 0) { this.burn--; if (this.burn % 30 === 0) this.addDamage(1); if (this.t % 4 === 0) M.fx.ember(this.x + H.rand(-2, 2), this.y - H.rand(2, 12)); }
+      if (this.healCD > 0) this.healCD--;
       if (this.poison > 0) { this.poison--; if (this.poison % 40 === 0) this.addDamage(1); }
       // tech: escudo pulsado durante el hitstun/caída
       if ((this.state === 'hitstun' || (this.state === 'air' && this.tumble)) && this.buf.shield === BUFFER && this.techLock <= 0) { this.techT = 20; this.techLock = 40; }

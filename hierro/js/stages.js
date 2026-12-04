@@ -121,6 +121,8 @@
     ST.push(o);
     return o;
   }
+  H.defStage = def;
+  Object.assign(S, { fadeDown, clipX, windows, speckle, umbrella, halfDisc, u, rect: R });
   H.resetStage = function (st) { for (const L of st.ledges) L.occ = null; };
 
   // pre-renderizado

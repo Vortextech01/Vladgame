@@ -27,7 +27,8 @@
     switch (s) {
       case 'idle': case 'respawn': {
         const b = Math.sin(t * 0.07);
-        p = P({ t: 5 + b * 1.5, fa1: 20 + b * 3, ba1: -6 - b * 2, w: wIdle, fl1: 14, fl2: -8 - Math.max(0, b) * 4, bl1: -12, bl2: -6 - Math.max(0, b) * 4 });
+        // guardia de combate: piernas abiertas, pecho fuera, puño arriba
+        p = P({ t: 3 + b * 1.5, h: -4, fa1: 38 + b * 3, fa2: 78, ba1: 18 - b * 2, ba2: 85, w: wIdle - 10, fl1: 24, fl2: -14 - Math.max(0, b) * 5, bl1: -22, bl2: -4 - Math.max(0, b) * 4 });
         if (f.def.idlePose) Object.assign(p, f.def.idlePose(t));
         break;
       }

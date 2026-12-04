@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const D2R = H.D2R;
-  const SK = (H.SK = { th: 3.1, sh: 3.1, to: 4.3, nk: 0.5, hr: 1.5, ua: 2.6, fa: 2.4 });
+  const SK = (H.SK = { th: 3.3, sh: 3.25, to: 4.55, nk: 0.55, hr: 1.36, ua: 2.75, fa: 2.5 });
 
   // Pose base (ángulos en grados; extremidades medidas desde "hacia abajo", + = hacia adelante)
   const BASE = (H.BASE = { x: 0, y: 0, t: 5, h: 0, r: 0, fa1: 20, fa2: 50, ba1: -6, ba2: 40, fl1: 14, fl2: -8, bl1: -12, bl2: -6, w: 0, wb: 0, sx: 1, sy: 1 });
@@ -36,6 +36,9 @@
     lily: { len: 10, grip: 0.3, idle: 100 },
     trumpet: { len: 4.6, grip: 0, idle: 60 },
     labarum: { len: 12.5, grip: 0.32, idle: 100 },
+    mace: { len: 5.4, grip: 0.04, idle: 45 },
+    saltire: { len: 11.5, grip: 0.3, idle: 100 },
+    greatsword: { len: 8.6, grip: 0, idle: 35 },
   });
 
   // ---------- cinemática directa ----------
@@ -155,13 +158,23 @@
   const OUT = '#170d14';
   let MONO = null;
   const col = (c) => MONO || c;
-  function limb(c, a, b, w, color) {
+  function limb(c, a, b, w, color, flat) {
     c.strokeStyle = MONO ? MONO : OUT;
     c.lineWidth = w + 0.55;
     c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
     c.strokeStyle = col(color);
     c.lineWidth = w;
     c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.stroke();
+    if (!MONO && !flat && w > 0.6 && typeof color === 'string' && color[0] === '#') {
+      // volumen: franja oscura del lado de la sombra (abajo-derecha)
+      let nx = -(b[1] - a[1]), ny = b[0] - a[0];
+      const l = Math.hypot(nx, ny) || 1; nx /= l; ny /= l;
+      if (nx + ny < 0) { nx = -nx; ny = -ny; }
+      const o = w * 0.3;
+      c.strokeStyle = H.shade(color, -0.24);
+      c.lineWidth = w * 0.38;
+      c.beginPath(); c.moveTo(a[0] + nx * o, a[1] + ny * o); c.lineTo(b[0] + nx * o, b[1] + ny * o); c.stroke();
+    }
   }
   function dot(c, p, r, color, outline) {
     c.fillStyle = col(color);
@@ -262,6 +275,29 @@
         c.beginPath(); c.arc(...P(L - 0.6 * s, 0), 0.9 * s, 0, Math.PI * 2); c.stroke();
         break;
       }
+      case 'mace': {
+        limb(c, P(0, 0), P(L - 1.4 * s, 0), 0.45 * s, '#5a3a22');
+        const hd = P(L - 0.9 * s, 0);
+        for (const k of [0, 1, 2, 3]) { const a = (k / 4) * Math.PI + (t || 0) * 0; const dx = Math.cos(a) * 1.25 * s, dy = Math.sin(a) * 1.25 * s; limb(c, [hd[0] - dx, hd[1] - dy], [hd[0] + dx, hd[1] + dy], 0.55 * s, '#aab2bc', true); }
+        dot(c, hd, 0.85 * s, '#c8ced6');
+        dot(c, P(L + 0.1 * s, 0), 0.35 * s, '#d8b44a');
+        break;
+      }
+      case 'saltire': {
+        limb(c, a, b, 0.55 * s, '#7a5230');
+        const ce = P(L - 1.6 * s, 0), q = 1.5 * s;
+        limb(c, [ce[0] - q, ce[1] - q], [ce[0] + q, ce[1] + q], 0.55 * s, '#d9b44a', true);
+        limb(c, [ce[0] + q, ce[1] - q], [ce[0] - q, ce[1] + q], 0.55 * s, '#d9b44a', true);
+        break;
+      }
+      case 'greatsword': {
+        poly(c, [P(0.8 * s, -0.5 * s), P(L - 1.1 * s, -0.45 * s), P(L, 0), P(L - 1.1 * s, 0.45 * s), P(0.8 * s, 0.5 * s)], '#e4eaf2', 0.3);
+        limb(c, P(0.9 * s, 0), P(L - 1.2 * s, 0), 0.14 * s, '#9aa6b8', true);
+        limb(c, P(0.7 * s, -1.6 * s), P(0.7 * s, 1.6 * s), 0.5 * s, '#8a8f98', true);
+        limb(c, P(-1.4 * s, 0), P(0.6 * s, 0), 0.42 * s, '#3a2a1a', true);
+        dot(c, P(-1.6 * s, 0), 0.45 * s, '#8a8f98');
+        break;
+      }
       case 'jawbone':
         poly(c, [P(0, -0.3 * s), P(L * 0.6, -0.6 * s), P(L, -0.1 * s), P(L, 0.6 * s), P(L * 0.55, 0.2 * s), P(0, 0.35 * s)], '#efe6cf', 0.3);
         for (let i = 0; i < 4; i++) dot(c, P(L * (0.45 + i * 0.13), -0.55 * s), 0.18 * s, '#fff', false);
@@ -351,6 +387,18 @@
         poly(c, [base, [base[0] - F * 3 * s * side, base[1] - (4.5 + flap * 2) * s * side], [base[0] - F * 7 * s * side, base[1] - (3 + flap) * s * side], [base[0] - F * 5.5 * s * side, base[1] - 0.5 * s], [base[0] - F * 6 * s * side, base[1] + 1.5 * s], [base[0] - F * 2.5 * s, base[1] + 1 * s]], wc, 0.35);
       }
     }
+    // bufanda larga al viento
+    if (app.scarf && !MONO) {
+      const nb = mix(P.neck, P.hip, 0.06), wv = Math.sin(t * 0.18), wv2 = Math.sin(t * 0.18 + 1.6);
+      const spd = o.grounded ? 0.5 : 1;
+      for (const [len, ph, wd] of [[6.5, wv, 0.75], [5, wv2, 0.6]]) {
+        const p1 = [nb[0] - F * len * 0.45 * s, nb[1] + (0.6 + ph * 0.8 * spd) * s], p2 = [nb[0] - F * len * s, nb[1] + (1.2 + ph * 1.6 * spd) * s];
+        c.strokeStyle = OUT; c.lineWidth = wd * s + 0.55;
+        c.beginPath(); c.moveTo(...nb); c.quadraticCurveTo(...p1, ...p2); c.stroke();
+        c.strokeStyle = app.scarf; c.lineWidth = wd * s;
+        c.beginPath(); c.moveTo(...nb); c.quadraticCurveTo(...p1, ...p2); c.stroke();
+      }
+    }
     // capa
     if (app.cape) {
       const wv = Math.sin(t * 0.15) * 0.5 + (o.grounded ? 0 : 0.8);
@@ -384,9 +432,11 @@
     if (o.wpnB) H.drawWeapon(c, o.wpnB, P.hB, P.ba, s, F, t);
     // brazo trasero
     const sleeve = app.sleeve || app.robe || app.skin;
-    limb(c, P.shB, P.eB, armW * 1.15, dk(sleeve));
-    limb(c, P.eB, P.hB, armW, dk(app.longSleeve ? sleeve : skin));
-    dot(c, P.hB, 0.5 * s, dk(skin));
+    dot(c, P.shB, armW * 0.78, dk(app.pauldron || sleeve));
+    limb(c, P.shB, P.eB, armW * 1.3, dk(sleeve));
+    limb(c, P.eB, P.hB, armW * 1.12, dk(app.longSleeve ? sleeve : skin));
+    if (app.bracer) limb(c, mix(P.eB, P.hB, 0.42), mix(P.eB, P.hB, 0.92), armW * 1.3, dk(app.bracer), true);
+    dot(c, P.hB, 0.6 * s, dk(app.glove || skin));
     if (app.shield && !o.noShield) {
       const S = app.shield, hb = P.hB, r = 2.5 * s;
       if (S.kind === 'round') { dot(c, hb, r, S.c); c.strokeStyle = MONO || col(S.rim || '#c9a13c'); c.lineWidth = 0.4 * s; c.beginPath(); c.arc(hb[0], hb[1], r * 0.86, 0, Math.PI * 2); c.stroke(); dot(c, hb, 0.5 * s, S.rim || '#c9a13c', false); }
@@ -395,39 +445,47 @@
     }
     // pierna trasera
     const legC = app.leg || skin;
-    limb(c, P.hip, P.kB, legW * 1.1, dk(app.thigh || legC));
-    limb(c, P.kB, P.fB, legW, dk(legC));
-    foot(c, P.fB, P.kB, s, F, dk(app.foot || '#5a3a22'));
+    limb(c, P.hip, P.kB, legW * 1.3, dk(app.thigh || legC));
+    limb(c, P.kB, P.fB, legW * 1.05, dk(legC));
+    if (app.boots) limb(c, mix(P.kB, P.fB, 0.35), P.fB, legW * 1.25, dk(app.boots), true);
+    foot(c, P.fB, P.kB, s, F, dk(app.boots || app.foot || '#5a3a22'));
     // pierna delantera (si la túnica es corta, delante del cuerpo después)
     const longRobe = app.robe && (app.robeLen || 0) > 0.6;
-    if (longRobe) {
-      limb(c, P.hip, P.kF, legW * 1.1, app.thigh || legC);
-      limb(c, P.kF, P.fF, legW, legC);
-      foot(c, P.fF, P.kF, s, F, app.foot || '#5a3a22');
-    }
+    if (longRobe) frontLeg(c, P, app, legW, legC, s, F);
     // torso / túnica
     drawTorso(c, P, app, F, s);
     if (!longRobe) {
-      limb(c, P.hip, P.kF, legW * 1.1, app.thigh || legC);
-      limb(c, P.kF, P.fF, legW, legC);
-      foot(c, P.fF, P.kF, s, F, app.foot || '#5a3a22');
+      frontLeg(c, P, app, legW, legC, s, F);
       if (app.robe && app.robeLen) drawHem(c, P, app, F, s);
+    }
+    if (app.sash) {
+      const a = mix(P.neck, P.shB, 0.2), b = mix(P.hip, P.kF, 0.08);
+      limb(c, [a[0] - F * 0.6 * s, a[1]], [b[0] + F * 1.0 * s, b[1]], 0.75 * s, app.sash, true);
     }
     // cabeza
     drawHead(c, P, app, F, s, t);
     // brazo delantero + arma
     const wFront = wpn && o.wpnBehind;
     if (wFront) H.drawWeapon(c, wpn, P.hF, P.wa, s, F, t);
-    limb(c, P.shF, P.eF, armW * 1.15, sleeve);
-    limb(c, P.eF, P.hF, armW, app.longSleeve ? sleeve : skin);
+    limb(c, P.shF, P.eF, armW * 1.3, sleeve);
+    limb(c, P.eF, P.hF, armW * 1.12, app.longSleeve ? sleeve : skin);
+    if (app.bracer) limb(c, mix(P.eF, P.hF, 0.42), mix(P.eF, P.hF, 0.92), armW * 1.3, app.bracer, true);
+    if (app.pauldron) { dot(c, P.shF, armW * 0.95, app.pauldron); if (app.pauldronT) dot(c, P.shF, armW * 0.45, app.pauldronT, false); }
+    else dot(c, P.shF, armW * 0.7, sleeve, false);
     if (wpn && !wFront) H.drawWeapon(c, wpn, P.hF, P.wa, s, F, t);
     if (app.claws && !wpn) H.drawWeapon(c, 'claws', P.hF, P.wa, s, F, t);
-    dot(c, P.hF, 0.52 * s, skin);
+    dot(c, P.hF, 0.62 * s, app.glove || skin);
     c.restore();
     MONO = null;
     return P;
   };
 
+  function frontLeg(c, P, app, legW, legC, s, F) {
+    limb(c, P.hip, P.kF, legW * 1.3, app.thigh || legC);
+    limb(c, P.kF, P.fF, legW * 1.05, legC);
+    if (app.boots) limb(c, mix(P.kF, P.fF, 0.35), P.fF, legW * 1.25, app.boots, true);
+    foot(c, P.fF, P.kF, s, F, app.boots || app.foot || '#5a3a22');
+  }
   function foot(c, f, k, s, F, color) {
     const p = [f[0] + F * 0.55 * s, f[1] - 0.15 * s];
     c.fillStyle = col(color);
@@ -445,8 +503,9 @@
     const pf = [-un[1] * F, un[0] * F]; // perpendicular "hacia adelante"
     const fw = (app.bulk || 1) * s;
     const sp = (base, f, up) => [base[0] + pf[0] * f * F * fw + un[0] * up * s, base[1] + pf[1] * f * F * fw + un[1] * up * s];
-    const shF = sp(P.neck, 1.15, -0.35), shB = sp(P.neck, -1.35, -0.35);
-    const wF = sp(P.hip, 1.25, 0.2), wB = sp(P.hip, -1.35, 0.2);
+    const shF = sp(P.neck, 1.4, -0.3), shB = sp(P.neck, -1.6, -0.3);
+    const wF = sp(P.hip, 1.05, 0.2), wB = sp(P.hip, -1.12, 0.2);
+    const chest = sp(mix(P.neck, P.hip, 0.3), 1.55, 0), lat = sp(mix(P.neck, P.hip, 0.32), -1.5, 0);
     if (app.demon) {
       const chest = sp(P.neck, 1.55, -1.6), belly = sp(P.hip, 1.2, 1.2);
       poly(c, [shB, sp(P.neck, -0.2, 0.3), shF, chest, belly, wF, wB], app.skin, 0.45);
@@ -467,8 +526,16 @@
     const flare = 0.9 * s * (len > 0.6 ? 1.3 : 0.8);
     const front = hf[0] * F > hb[0] * F ? hf : hb, back = front === hf ? hb : hf;
     const hemF = [front[0] + F * flare, front[1] + 0.2 * s], hemB = [back[0] - F * flare, back[1] + 0.2 * s];
-    const pts = [shB, sp(P.neck, -0.4, 0.25), sp(P.neck, 0.5, 0.25), shF, wF, hemF, mix(hemF, hemB, 0.5).map((v, i) => v + (i ? 0.35 * s : 0)), hemB, wB];
+    const pts = [shB, sp(P.neck, -0.4, 0.25), sp(P.neck, 0.5, 0.25), shF, chest, wF, hemF, mix(hemF, hemB, 0.5).map((v, i) => v + (i ? 0.35 * s : 0)), hemB, wB, lat];
     poly(c, pts, robe, 0.45);
+    if (!MONO) {
+      // sombra del lado de atrás y pliegue del pecho
+      c.fillStyle = H.shade(robe, -0.2);
+      c.beginPath(); c.moveTo(...shB); c.lineTo(...sp(P.neck, -0.7, 0.3)); c.lineTo(...sp(mix(P.neck, P.hip, 0.5), -0.6, 0)); c.lineTo(...mix(wB, hemB, 0.6)); c.lineTo(...hemB); c.lineTo(...wB); c.lineTo(...lat); c.closePath(); c.fill();
+      c.strokeStyle = H.shade(robe, -0.3); c.lineWidth = 0.22 * s;
+      const pc = sp(mix(P.neck, P.hip, 0.42), 0.35, 0);
+      c.beginPath(); c.moveTo(...sp(mix(P.neck, P.hip, 0.2), 0.2, 0)); c.quadraticCurveTo(...pc, ...sp(mix(P.neck, P.hip, 0.44), 1.3, 0)); c.stroke();
+    }
     // manto exterior en diagonal
     if (app.mantle) {
       const m = [shB, sp(P.neck, 0.3, 0.2), sp(P.neck, 0.9, 0.0), mix(wF, hemF, len > 0.6 ? 0.45 : 0.2), mix(hemF, hemB, 0.55), hemB, wB];
@@ -502,6 +569,17 @@
     }
     if (app.armor) {
       poly(c, [sp(P.neck, -1.1, 0.4), sp(P.neck, 1.1, 0.4), sp(P.hip, 1.05, 1.2), sp(P.hip, -1.15, 1.2)], app.armor, 0.35);
+    }
+    if (app.mail && !MONO) {
+      c.strokeStyle = H.shade(app.armor || robe, -0.25); c.lineWidth = 0.12 * s;
+      for (let i = 1; i < 7; i++) { const a = mix(shB, wB, i / 7), b = mix(shF, wF, i / 7); c.beginPath(); c.moveTo(...a); c.lineTo(...b); c.stroke(); }
+    }
+    if (app.schema && !MONO) {
+      c.strokeStyle = app.schema; c.lineWidth = 0.22 * s;
+      for (const [u, v] of [[0.28, 0.25], [0.62, -0.25], [0.85, 0.3]]) {
+        const q = sp(mix(P.neck, P.hip, u), v, 0);
+        c.beginPath(); c.moveTo(q[0], q[1] - 0.6 * s); c.lineTo(q[0], q[1] + 0.6 * s); c.moveTo(q[0] - 0.4 * s, q[1] - 0.2 * s); c.lineTo(q[0] + 0.4 * s, q[1] - 0.2 * s); c.stroke();
+      }
     }
     if (app.crossC) {
       const top = mix(P.neck, P.hip, 0.12), bot = mix(P.neck, P.hip, 0.92), mid = mix(P.neck, P.hip, 0.38);
@@ -537,8 +615,16 @@
       poly(c, [fx(-0.1, -0.75), fx(-0.6 * hk, -1.9 * hk), fx(0.25, -1.0)], app.hornC || '#e8dcc0', 0.3);
       poly(c, [fx(0.5, -0.7), fx(0.4 + 0.5 * hk, -1.85 * hk), fx(0.85, -0.5)], app.hornC || '#e8dcc0', 0.3);
     }
-    // cabeza
+    // cabeza con mandíbula marcada
     dot(c, h, r, app.skin);
+    if (!app.demon) {
+      const jw = [fx(-0.55, 0.35), fx(-0.1, 0.95), fx(0.55, 1.08), fx(0.98, 0.72), fx(1.02, 0.2)];
+      c.beginPath(); c.moveTo(...jw[0]); for (const q of jw) c.lineTo(...q); c.lineTo(...fx(0.2, -0.2)); c.closePath();
+      c.fillStyle = col(app.skin); c.fill();
+      c.beginPath(); c.moveTo(...jw[0]); for (const q of jw) c.lineTo(...q);
+      c.strokeStyle = MONO || OUT; c.lineWidth = 0.3; c.stroke();
+      if (!MONO) { c.strokeStyle = H.shade(app.skin, -0.22); c.lineWidth = 0.13 * r; c.beginPath(); c.moveTo(...fx(0.25, 0.25)); c.lineTo(...fx(0.55, 0.62)); c.stroke(); }
+    }
     // oreja
     dot(c, fx(-0.2, 0.05), 0.28 * r, H.shade(app.skin, -0.12));
     // pelo superior
@@ -569,8 +655,9 @@
       c.fillStyle = MONO || '#1b1010';
       if (H.PIXEL) { const e = fx(0.5, -0.12), u = Math.max(H.PXU, 0.22 * r); c.fillRect(e[0] - u / 2, e[1] - u * 0.75, u, u * 1.5); }
       else { c.beginPath(); c.arc(...fx(0.52, -0.12), 0.16 * r, 0, Math.PI * 2); c.fill(); }
-      c.strokeStyle = MONO || H.rgba(hc, 0.9); c.lineWidth = 0.18;
-      c.beginPath(); c.moveTo(...fx(0.3, -0.4)); c.lineTo(...fx(0.78, -0.35)); c.stroke();
+      c.strokeStyle = MONO || H.shade(hc, -0.15); c.lineWidth = 0.24 * r;
+      c.beginPath(); c.moveTo(...fx(0.22, -0.46)); c.lineTo(...fx(0.62, -0.38)); c.lineTo(...fx(0.86, -0.26)); c.stroke();
+      if (!MONO) { c.strokeStyle = '#2a1a18'; c.lineWidth = 0.1 * r; c.beginPath(); c.moveTo(...fx(0.62, 0.58)); c.lineTo(...fx(0.9, 0.55)); c.stroke(); }
       // nariz
       poly(c, [fx(0.92, -0.15), fx(1.12, 0.18), fx(0.9, 0.22)], app.skin, 0.25);
     }
@@ -586,6 +673,10 @@
       c.strokeStyle = MONO || H.rgba('#000000', 0.25); c.lineWidth = 0.15;
       c.beginPath(); c.moveTo(...fx(0.45, 0.55)); c.lineTo(...fx(0.62, 0.48)); c.stroke();
     }
+    if (app.mustache) {
+      const mc = app.mustache;
+      poly(c, [fx(0.55, 0.42), fx(1.02, 0.38), fx(0.98, 0.55), fx(0.7, 0.62), fx(0.4, 1.15), fx(0.28, 1.05), fx(0.45, 0.6)], mc, 0.25);
+    }
     if (app.rays) {
       // los rayos de luz de Moisés (Éxodo 34:29)
       c.save();
@@ -595,6 +686,33 @@
         poly(c, [[b[0] - 0.25 * s, b[1]], [b[0] + F * 0.35 * s + dx * 0.6 * F, b[1] - 2.0 * s], [b[0] + 0.3 * s, b[1]]], '#fff0a8', 0.15);
       }
       c.restore();
+    }
+    if (app.hood) {
+      // cogulla monástica (esquema) con cruces
+      poly(c, [fx(1.0, -0.35), fx(0.75, -1.05), fx(0.0, -1.3), fx(-0.95, -1.0), fx(-1.35, 0.0), fx(-1.4, 1.6), fx(-0.5, 1.9), fx(-0.35, 0.4), fx(0.05, -0.62), fx(0.75, -0.62)], app.hood, 0.35);
+      if (!MONO) { c.strokeStyle = app.hoodX || '#e8e2d2'; c.lineWidth = 0.16 * r; const q = fx(-0.45, -0.75); c.beginPath(); c.moveTo(q[0], q[1] - 0.3 * r); c.lineTo(q[0], q[1] + 0.32 * r); c.moveTo(q[0] - 0.22 * r, q[1] - 0.06 * r); c.lineTo(q[0] + 0.22 * r, q[1] - 0.06 * r); c.stroke(); }
+    }
+    if (app.kalpak) {
+      const K = app.kalpak;
+      poly(c, [fx(0.85, -0.5), fx(0.75, -1.05), fx(0.1, -1.45), fx(-0.7, -1.55), fx(-1.25, -1.1), fx(-1.05, -0.55)], K.c, 0.35);
+      c.strokeStyle = MONO || OUT; c.lineWidth = 0.55 * r; c.beginPath(); c.moveTo(...fx(-1.08, -0.5)); c.lineTo(...fx(0.9, -0.5)); c.stroke();
+      c.strokeStyle = col(K.band || '#efe8d8'); c.lineWidth = 0.32 * r; c.beginPath(); c.moveTo(...fx(-1.05, -0.5)); c.lineTo(...fx(0.88, -0.5)); c.stroke();
+      dot(c, fx(0.35, -0.85), 0.24 * r, K.jewel || '#e0b840');
+      if (K.feather) poly(c, [fx(0.25, -0.95), fx(-0.2, -2.1), fx(-0.65, -2.45), fx(-0.35, -1.85), fx(0.05, -1.0)], K.feather, 0.25);
+    }
+    if (app.shishak) {
+      poly(c, [fx(-1.05, 0.05), fx(-1.0, -0.6), fx(-0.4, -1.2), fx(0.0, -2.1), fx(0.35, -1.2), fx(0.95, -0.65), fx(1.02, -0.4), fx(-0.1, -0.45)], app.shishak, 0.35);
+      if (app.aventail) poly(c, [fx(-1.05, -0.2), fx(-1.25, 1.05), fx(-0.35, 1.15), fx(-0.2, 0.1)], app.aventail, 0.3);
+      dot(c, fx(0.0, -2.1), 0.18 * r, '#d8b44a', false);
+      c.strokeStyle = MONO || col('#d8b44a'); c.lineWidth = 0.18 * r; c.beginPath(); c.moveTo(...fx(-1.0, -0.55)); c.lineTo(...fx(1.0, -0.52)); c.stroke();
+    }
+    if (app.greatHelm) {
+      const G = app.greatHelm;
+      poly(c, [fx(-1.08, 1.0), fx(-1.12, -0.8), fx(-0.6, -1.12), fx(0.7, -1.12), fx(1.12, -0.85), fx(1.18, 0.95), fx(0.4, 1.1)], G.c, 0.4);
+      c.fillStyle = MONO || '#14101a';
+      const e = fx(0.62, -0.2), u = H.PIXEL ? Math.max(H.PXU, 0.2 * r) : 0.2 * r;
+      c.fillRect(Math.min(e[0], fx(-0.05, -0.2)[0]), e[1] - u * 0.5, Math.abs(e[0] - fx(-0.05, -0.2)[0]) + u, u);
+      if (G.cross && !MONO) { c.strokeStyle = G.cross; c.lineWidth = 0.2 * r; const q = fx(0.72, 0.5); c.beginPath(); c.moveTo(q[0], q[1] - 0.35 * r); c.lineTo(q[0], q[1] + 0.4 * r); c.moveTo(q[0] - 0.25 * r, q[1]); c.lineTo(q[0] + 0.25 * r, q[1]); c.stroke(); }
     }
     if (app.crown) poly(c, [fx(-0.8, -0.75), fx(-0.85, -1.45), fx(-0.4, -1.1), fx(0.0, -1.55), fx(0.4, -1.1), fx(0.8, -1.4), fx(0.75, -0.7)], app.crown, 0.3);
     if (app.helmet) poly(c, [fx(-1.05, 0.0), fx(-0.9, -0.8), fx(0.0, -1.15), fx(0.85, -0.8), fx(1.0, -0.2), fx(0.3, -0.35), fx(0.1, 0.1)], app.helmet, 0.35);

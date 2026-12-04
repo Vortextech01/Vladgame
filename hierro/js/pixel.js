@@ -14,11 +14,25 @@
   const OUTLINE = [20, 12, 24];
 
   // Umbral de alfa + contorno de 1 px: convierte el dibujo vectorial en pixel-art
-  function crisp(c, w, h, outline) {
+  function crisp(c, w, h, outline, shade) {
     const id = c.getImageData(0, 0, w, h), d = id.data, n = w * h;
     const A = PX._mask && PX._mask.length === n ? PX._mask : (PX._mask = new Uint8Array(n));
     for (let i = 0, j = 3; i < n; i++, j += 4) {
       if (d[j] >= 110) { A[i] = 1; d[j] = 255; } else { A[i] = 0; d[j] = 0; }
+    }
+    // sombreado tipo cel: luz desde arriba-izquierda (borde iluminado y sombra de 2 px al otro lado)
+    if (shade) {
+      const sh = (j, k) => { d[j] = d[j] * k; d[j + 1] = d[j + 1] * k; d[j + 2] = d[j + 2] * (k < 1 ? k * 1.04 : k); };
+      const li = (j) => { d[j] = Math.min(255, d[j] * 1.16 + 14); d[j + 1] = Math.min(255, d[j + 1] * 1.14 + 12); d[j + 2] = Math.min(255, d[j + 2] * 1.08 + 8); };
+      for (let y = 2; y < h - 2; y++) {
+        for (let x = 2, i = y * w + 2; x < w - 2; x++, i++) {
+          if (!A[i]) continue;
+          const j = i * 4;
+          if (!A[i + 1] || !A[i + w] || !A[i + w + 1]) sh(j, 0.66);
+          else if (!A[i + 2] || !A[i + 2 * w] || !A[i + 2 * w + 2]) sh(j, 0.82);
+          else if (!A[i - w] || !A[i - 1]) li(j);
+        }
+      }
     }
     if (outline) {
       const [r, g, b] = outline;
@@ -43,7 +57,7 @@
     sx.globalAlpha = 1;
     H.PIXEL = false;
     sx.setTransform(1, 0, 0, 1, 0, 0);
-    crisp(sx, SP, SP, o.outline === null ? null : (o.outline || OUTLINE));
+    crisp(sx, SP, SP, o.outline === null ? null : (o.outline || OUTLINE), !o.mono && o.shade !== false);
     return spc;
   };
 

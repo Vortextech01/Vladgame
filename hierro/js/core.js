@@ -7,7 +7,7 @@
   H.D2R = Math.PI / 180;
 
   // ---------- ajustes ----------
-  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', binds: null, stocks: 3, time: 0 };
+  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', binds: null, stocks: 3, time: 0 };
   H.settings = Object.assign({}, DEF);
   try {
     const s = JSON.parse(localStorage.getItem('hierro_settings') || '{}');
@@ -432,6 +432,12 @@
       drum: 'c.h.s.hxx.h.s.h.x.h.s.hxx.h.s.h.x.h.s.hxx.h.s.h.x.h.s.hxx.s.s.ss' },
     win: { bpm: 100, scale: [0, 2, 4, 5, 7, 9, 11, 12], root: 48, mel: '0.2.4.7.|.......|5.4.5.7.|.......|', bass: '0.......|3.......|4.......|0.......', drum: '................', pad: 1 },
   };
+  // variantes para los escenarios nuevos (música sintetizada de respaldo)
+  SONGS.poenari = Object.assign({}, SONGS.juicio, { root: 45, bpm: 160 });
+  SONGS.sofia = Object.assign({}, SONGS.monasterio, { root: 48, bpm: 124 });
+  SONGS.guerra = Object.assign({}, SONGS.juicio, { root: 52, bpm: 168, lead: 'square' });
+  SONGS.kosovo = Object.assign({}, SONGS.constantinopla, { root: 47, bpm: 142 });
+  SONGS.athos2 = Object.assign({}, SONGS.celestial, { root: 45, bpm: 132, lead: 'tri' });
   Au.music = function (name) {
     if (!this.ctx) { this.want = name; return; }
     if (this.curSong === name) return;

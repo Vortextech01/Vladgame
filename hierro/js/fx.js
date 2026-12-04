@@ -31,7 +31,7 @@
     text(x, y, str, color, size, life) { this.add({ k: 'text', x, y, vx: 0, vy: -0.25, life: life || 45, max: life || 45, str, c: color || '#fff', size: size || 5 }); }
     hitSpark(x, y, dmg, type) {
       const s = H.clamp(0.5 + dmg / 12, 0.6, 2.4);
-      const col = { fire: '#ff8a2a', water: '#5ac8ff', light: '#fff3b0', dark: '#b06cff', slap: '#ff9ab0', big: '#fff8d8', poison: '#7cff7a', gold: '#ffd84a' }[type] || '#ffffff';
+      const col = { fire: '#ff8a2a', water: '#5ac8ff', light: '#fff3b0', dark: '#b06cff', slap: '#ff9ab0', big: '#fff8d8', poison: '#7cff7a', gold: '#ffd84a', ice: '#c8f0ff' }[type] || '#ffffff';
       this.add({ k: 'star', x, y, life: 10, max: 10, r: 4.5 * s, c: col, a: Math.random() * TAU });
       this.add({ k: 'ring', x, y, life: 12, max: 12, r: 6 * s, c: col });
       for (let i = 0; i < 6 + dmg * 0.6; i++) {

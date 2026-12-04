@@ -5,7 +5,7 @@
   const TAU = Math.PI * 2;
   const txt = H.txt, rr = H.roundRect;
   const L = H.L;
-  const ORDER = ['miguel', 'gabriel', 'jorge', 'constantino', 'balduino', 'pedro', 'pablo', 'juan', 'nicolas', 'david', 'moises', 'elias', 'sanson'];
+  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'pablo', 'juan', 'nicolas', 'david', 'moises', 'elias', 'sanson'];
   const DEMON_ORDER = ['diablillo', 'bruto', 'espectro'];
 
   // ---------- preparación ----------
@@ -44,40 +44,12 @@
   function hit(x, y, w, h) { return mouse.x >= x && mouse.x <= x + w && mouse.y >= y && mouse.y <= y + h; }
   function clicked(x, y, w, h) { const c = mouse.clicked && hit(x, y, w, h); if (c) mouse.clicked = false; return c; }
   function button(c, label, x, y, w, h, sel, opts) {
-    opts = opts || {};
     const hov = hit(x, y, w, h);
     if (hov) hoverAny = true;
-    const on = sel || hov;
-    const g = c.createLinearGradient(x, y, x, y + h);
-    g.addColorStop(0, on ? '#7a3a5a' : 'rgba(40,24,48,.85)');
-    g.addColorStop(1, on ? '#4a1a34' : 'rgba(22,12,28,.85)');
-    c.fillStyle = opts.bg || g;
-    rr(c, x, y, w, h, Math.min(12, h / 3)); c.fill();
-    c.strokeStyle = on ? '#ffd98a' : 'rgba(217,180,90,.5)';
-    c.lineWidth = on ? 3 : 1.5;
-    c.stroke();
-    txt(c, label, x + w / 2, y + h / 2 + (opts.size || 22) * 0.36, opts.size || 22, opts.color || (on ? '#fff' : '#e8dcc0'), 'center', w - 16);
+    H.P5.button(c, label, x, y, w, h, sel || hov, opts);
     return clicked(x, y, w, h);
   }
-  function bgHoly(c, t, tint) {
-    const g = c.createLinearGradient(0, 0, 0, H.HT);
-    g.addColorStop(0, tint ? tint[0] : '#1a0f2a');
-    g.addColorStop(0.6, tint ? tint[1] : '#3a1a3a');
-    g.addColorStop(1, tint ? tint[2] : '#6a3030');
-    c.fillStyle = g;
-    c.fillRect(0, 0, H.W, H.HT);
-    c.save();
-    c.translate(H.W / 2, -80);
-    for (let i = 0; i < 18; i++) {
-      c.rotate(TAU / 18);
-      c.fillStyle = 'rgba(255,220,140,' + (0.035 + 0.02 * Math.sin(t * 0.02 + i)) + ')';
-      c.beginPath(); c.moveTo(0, 0); c.lineTo(-60, 1100); c.lineTo(60, 1100); c.closePath(); c.fill();
-    }
-    c.restore();
-    const rg = c.createRadialGradient(H.W / 2, -40, 10, H.W / 2, -40, 520);
-    rg.addColorStop(0, 'rgba(255,236,180,.45)'); rg.addColorStop(1, 'rgba(255,200,120,0)');
-    c.fillStyle = rg; c.fillRect(0, 0, H.W, H.HT);
-  }
+  function bgHoly(c, t, tint) { H.P5.bg(c, t, tint && typeof tint === 'string' ? tint : 'red'); }
   function cross(c, x, y, s, color) {
     c.fillStyle = color || '#d9b44a';
     c.fillRect(x - s * 0.12, y - s * 0.5, s * 0.24, s);
@@ -127,29 +99,54 @@
         if (n.ok) act(o[sel].id);
       },
       render(c) {
+        const P5 = H.P5;
         bgHoly(c, t);
-        // fila de santos
-        ORDER.forEach((id, i) => {
-          const x = 130 + i * 146, y = 690;
-          const ph = Math.sin(t * 0.03 + i);
-          H.PX.portrait(c, defOf(id).app, x, y, 7.2, i < 4 ? 1 : -1, H.pose({ t: 4 + ph, fa1: 20 + ph * 3, w: H.WPN[defOf(id).app.wpn] ? H.WPN[defOf(id).app.wpn].idle : 0 }), t);
-        });
-        const g = c.createLinearGradient(0, 560, 0, 720);
-        g.addColorStop(0, 'rgba(20,10,30,0)'); g.addColorStop(1, 'rgba(20,10,30,.75)');
-        c.fillStyle = g; c.fillRect(0, 560, H.W, 160);
-        cross(c, H.W / 2, 74, 56, '#e8c35a');
-        txt(c, 'SUPER BIBLE BROS', H.W / 2, 168, 72, '#ffe7a8', 'center');
-        txt(c, L('Batalla de los Santos', 'Battle of the Saints'), H.W / 2, 212, 28, '#f0d8b8', 'center');
-        c.font = 'italic 19px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,240,210,.85)'; c.textAlign = 'center';
-        c.fillText(L('«El hierro se afila con el hierro, y el hombre con el trato de su prójimo» — Proverbios 27:17', '“Iron sharpens iron, and one man sharpens another” — Proverbs 27:17'), H.W / 2, 246);
+        // santo destacado a la derecha (cambia cada pocos segundos)
+        const per = 300, k = Math.floor(t / per) % ORDER.length, ft = t % per;
+        const d = defOf(ORDER[k]);
+        const slide = ft < 18 ? (18 - ft) * 40 : 0;
+        c.save();
+        c.fillStyle = P5.BLK; P5.para(c, 700 + slide, 40, 560, 600, 80); c.fill();
+        c.save(); P5.para(c, 712 + slide, 52, 536, 576, 78); c.clip();
+        P5.cardBg(c, 600 + slide, 40, 760, 600);
+        P5.drawCut(c, d.app, 990 + slide, 652, 30, { below: 4 });
+        c.restore();
+        c.restore();
+        c.save(); c.translate(1000 + slide * 0.5, 655); c.rotate(-0.06);
+        c.fillStyle = P5.BLK; P5.para(c, -230, -44, 460, 62, 12); c.fill();
+        P5.ransom(c, H.T(d.name).toUpperCase(), 0, 0, 34, { align: 'center' });
+        c.restore();
+        // título
+        c.save(); c.translate(52, 96); c.rotate(-0.05);
+        c.fillStyle = P5.BLK; P5.para(c, -30, -78, 610, 178, 22); c.fill();
+        P5.ransom(c, 'SUPER BIBLE', 0, 0, 62, { seed: 11 });
+        P5.ransom(c, 'BROS', 150, 84, 78, { seed: 5 });
+        P5.star(c, 470, 50, 26, P5.RED); P5.star(c, 470, 50, 12, '#fff');
+        c.restore();
+        txt(c, L('BATALLA DE LOS SANTOS', 'BATTLE OF THE SAINTS'), 70, 236, 24, '#fff', 'left');
+        // menú en diagonal
         const o = opts();
         hoverAny = false;
         o.forEach((op, i) => {
-          const y = 276 + i * 50;
-          if (hit(H.W / 2 - 190, y, 380, 42)) sel = i;
-          if (button(c, op.label, H.W / 2 - 190, y, 380, 42, i === sel)) act(op.id);
+          const x = 70 + i * 20, y = 300 + i * 56, on = i === sel;
+          const w = Math.max(240, op.label.length * 17 + 60);
+          if (hit(x - 10, y - 40, w, 52)) { if (mouse.moved) sel = i; hoverAny = true; }
+          c.save(); c.translate(x, y); c.rotate(-0.06);
+          if (on) {
+            const j = Math.sin(t * 0.2) * 2;
+            c.fillStyle = '#fff'; P5.shard(c, -18 + j, -44, w + 30, 56, 7 + i); c.fill();
+            c.fillStyle = P5.BLK; P5.shard(c, -10, -40, w + 10, 48, 3 + i); c.fill();
+            P5.star(c, -26, -16, 13, P5.RED);
+            c.font = '40px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(op.label.toUpperCase(), 6, 0);
+          } else {
+            c.font = '32px ' + H.FONT; c.textAlign = 'left'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = P5.BLK;
+            c.strokeText(op.label.toUpperCase(), 6, -4); c.fillStyle = '#fff'; c.fillText(op.label.toUpperCase(), 6, -4);
+          }
+          c.restore();
+          if (clicked(x - 10, y - 40, w, 52)) act(op.id);
         });
-        txt(c, L('por Carlos Davila', 'by Carlos Davila'), H.W - 20, H.HT - 16, 14, 'rgba(255,240,210,.6)', 'right');
+        P5.note(c, L('«El hierro se afila con el hierro, y el hombre con el trato de su prójimo» — Prov. 27:17', '“Iron sharpens iron, and one man sharpens another” — Prov. 27:17'), 24, H.HT - 18, 17, '#fff', 'left', 640);
+        txt(c, L('por Carlos Davila', 'by Carlos Davila'), H.W - 20, H.HT - 14, 15, '#fff', 'right');
       },
     };
   }
@@ -174,9 +171,9 @@
       if (isVS) { slots.push({ type: 'off', lvl: 3, alt: 2 }); slots.push({ type: 'off', lvl: 3, alt: 3 }); }
     }
     let active = 0;
-    const COLS = 5, ROWS = Math.ceil(ORDER.length / COLS);
-    const cards = ORDER.map((id, i) => ({ id, x: 40 + (i % COLS) * 164, y: 84 + Math.floor(i / COLS) * 114, w: 154, h: 106 }));
-    const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 880 + 0, y: 92 + i * 124, w: 250, h: 112, demon: true }));
+    const COLS = 10, ROWS = Math.ceil(ORDER.length / COLS);
+    const cards = ORDER.map((id, i) => ({ id, x: 34 + (i % COLS) * 122, y: 78 + Math.floor(i / COLS) * 110, w: 112, h: 102 }));
+    const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 300 + i * 214, y: 300, w: 200, h: 60, demon: true }));
     const showDemons = !isCl;
     function cardAt(cx, cy) { return cards[Math.min(cards.length - 1, cy * COLS + cx)]; }
     function humans() { return slots.filter((s) => s.type === 'human'); }
@@ -267,44 +264,51 @@
         this.escHeld = n.Escape;
       },
       render(c) {
-        bgHoly(c, t, ['#140c22', '#2a1430', '#3a1a24']);
+        const P5 = H.P5;
+        bgHoly(c, t);
         hoverAny = false;
-        txt(c, isCl ? L('Clásico: elige a tu santo', 'Classic: choose your saint') : isTr ? L('Entrenamiento', 'Training') : L('Elige a tu santo', 'Choose your saint'), 40, 58, 34, '#ffe7a8', 'left');
-        if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 24, 140, 40, false, { size: 18 })) { H.Audio.sfx('back'); go(Title()); return; }
+        P5.header(c, isCl ? L('CLÁSICO: ELIGE A TU SANTO', 'CLASSIC: CHOOSE YOUR SAINT') : isTr ? L('ENTRENAMIENTO', 'TRAINING') : L('ELIGE A TU SANTO', 'CHOOSE YOUR SAINT'), 40, 52, 36);
+        if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { H.Audio.sfx('back'); go(Title()); return; }
+        const sk = 8;
         // tarjetas
-        for (const cd of cards) {
+        cards.forEach((cd, i) => {
           const d = defOf(cd.id);
           const hov = hit(cd.x, cd.y, cd.w, cd.h);
-          const g = c.createLinearGradient(cd.x, cd.y, cd.x, cd.y + cd.h);
-          g.addColorStop(0, '#3a2440'); g.addColorStop(1, '#1a0e20');
-          c.fillStyle = g; rr(c, cd.x, cd.y, cd.w, cd.h, 12); c.fill();
-          c.save(); rr(c, cd.x, cd.y, cd.w, cd.h, 12); c.clip();
-          const rg = c.createRadialGradient(cd.x + cd.w / 2, cd.y + 40, 5, cd.x + cd.w / 2, cd.y + 40, 90);
-          rg.addColorStop(0, 'rgba(255,220,150,.35)'); rg.addColorStop(1, 'rgba(255,220,150,0)');
-          c.fillStyle = rg; c.fillRect(cd.x, cd.y, cd.w, cd.h);
-          H.PX.portrait(c, d.app, cd.x + cd.w / 2 - 4 + (d.app.angel ? 16 : 0), cd.y + cd.h + 74, 9.3 / (d.app.scale || 1), 1, H.pose({ w: H.WPN[d.app.wpn] ? H.WPN[d.app.wpn].idle : 0, t: 4 }), 0);
+          const mine = slots.some((s) => s.type === 'human' && !s.char && cardAt(s.cx, s.cy) === cd);
+          const on = hov || mine;
+          c.save();
+          if (on) { c.translate(cd.x + cd.w / 2, cd.y + cd.h / 2); c.scale(1.06, 1.06); c.rotate(-0.03); c.translate(-cd.x - cd.w / 2, -cd.y - cd.h / 2); }
+          c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, sk); c.fill();
+          c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, sk); c.clip();
+          P5.cardBg(c, cd.x - sk, cd.y, cd.w + 2 * sk, cd.h, on ? P5.RED : i % 2 ? '#b80016' : '#9a0012');
+          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 6.6, { below: 6 });
+          c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
+          c.font = '15px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+          c.fillText(H.T(d.name).replace(/ Arcángel| Archangel|the /g, '').toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
           c.restore();
-          c.fillStyle = 'rgba(10,5,15,.72)'; c.fillRect(cd.x, cd.y + cd.h - 26, cd.w, 26);
-          txt(c, H.T(d.name).replace(/ Arcángel| Archangel|the /g, ''), cd.x + cd.w / 2, cd.y + cd.h - 8, 15, '#fff', 'center', cd.w - 8);
-          c.strokeStyle = hov ? '#ffd98a' : 'rgba(217,180,90,.45)'; c.lineWidth = hov ? 3 : 1.5; rr(c, cd.x, cd.y, cd.w, cd.h, 12); c.stroke();
-          if (hov) { hoverAny = true; }
+          c.restore();
+          if (hov) hoverAny = true;
           if (clicked(cd.x, cd.y, cd.w, cd.h)) {
             const s = slots[active];
             if (s && s.type !== 'off') { s.char = cd.id; s.ready = true; s.alt = slots.filter((q) => q !== s && q.char === cd.id).length ? (active % 3) + 1 : 0; H.Audio.sfx('select'); }
           }
-        }
+        });
         // demonios (sólo CPU)
         if (showDemons) {
-          txt(c, L('Demonios (sólo CPU)', 'Demons (CPU only)'), 880, 82, 15, '#ff9a8a', 'left');
+          c.save(); c.translate(40, 340); c.rotate(-0.05);
+          c.fillStyle = P5.BLK; P5.para(c, -10, -30, 236, 42, 8); c.fill();
+          c.font = '22px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = '#ff4a5a'; c.fillText(L('DEMONIOS · SÓLO CPU', 'DEMONS · CPU ONLY'), 4, -1);
+          c.restore();
           for (const cd of dcards) {
             const d = defOf(cd.id);
             const hov = hit(cd.x, cd.y, cd.w, cd.h);
-            c.fillStyle = 'rgba(40,8,14,.85)'; rr(c, cd.x, cd.y, cd.w, cd.h, 10); c.fill();
-            c.save(); rr(c, cd.x, cd.y, cd.w, cd.h, 10); c.clip();
-            H.PX.portrait(c, d.app, cd.x + 60, cd.y + cd.h + 70, 12 / (d.app.scale || 1), 1, H.pose({}), t);
+            if (hov) hoverAny = true;
+            c.fillStyle = hov ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, 8); c.fill();
+            c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, 8); c.clip();
+            P5.cardBg(c, cd.x - 8, cd.y, cd.w + 16, cd.h, '#2a0008');
+            P5.drawCut(c, d.app, cd.x + 40, cd.y + cd.h + 6, 4, { below: 5 });
             c.restore();
-            txt(c, H.T(d.name), cd.x + 120, cd.y + 62, 17, '#ffcfc0', 'left', 124);
-            c.strokeStyle = hov ? '#ff9a7a' : 'rgba(200,80,60,.5)'; c.lineWidth = hov ? 3 : 1.5; rr(c, cd.x, cd.y, cd.w, cd.h, 10); c.stroke();
+            txt(c, H.T(d.name).toUpperCase(), cd.x + 84, cd.y + 38, 18, '#ffd0d0', 'left', cd.w - 90);
             if (clicked(cd.x, cd.y, cd.w, cd.h)) {
               const s = slots[active];
               if (s && s.type === 'cpu') { s.char = cd.id; s.alt = 0; H.Audio.sfx('select'); }
@@ -317,58 +321,70 @@
           if (s.type !== 'human' || s.char) return;
           const cd = cardAt(s.cx, s.cy);
           const bob = Math.sin(t * 0.15 + i) * 3;
-          const x = cd.x + 16 + i * 28, y = cd.y + 15 + bob;
-          c.fillStyle = H.PORT_COLORS[i];
-          c.beginPath(); c.arc(x, y, 15, 0, TAU); c.fill();
-          c.strokeStyle = '#fff'; c.lineWidth = 2.5; c.stroke();
-          txt(c, 'P' + (i + 1), x, y + 6, 15, '#fff', 'center');
-          c.strokeStyle = H.PORT_COLORS[i]; c.lineWidth = 4; rr(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, 14); c.stroke();
+          const x = cd.x + 18 + i * 26, y = cd.y + 6 + bob;
+          c.save(); c.translate(x, y); c.rotate(-0.15);
+          c.fillStyle = P5.BLK; c.beginPath(); c.moveTo(-16, -14); c.lineTo(18, -14); c.lineTo(12, 12); c.lineTo(-12, 12); c.closePath(); c.fill();
+          c.fillStyle = H.PORT_COLORS[i]; c.beginPath(); c.moveTo(-13, -11); c.lineTo(15, -11); c.lineTo(10, 9); c.lineTo(-10, 9); c.closePath(); c.fill();
+          c.font = '17px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('P' + (i + 1), 1, 6);
+          c.restore();
+          c.strokeStyle = H.PORT_COLORS[i]; c.lineWidth = 4; P5.para(c, cd.x - 5, cd.y - 5, cd.w + 10, cd.h + 10, sk); c.stroke();
         });
         // ranuras
-        const sw = isVS ? 290 : 330, gap = 16, tot = slots.length * sw + (slots.length - 1) * gap;
+        const sw = isVS ? 296 : 340, gap = 14, tot = slots.length * sw + (slots.length - 1) * gap;
         let sx = (H.W - tot) / 2;
         slots.forEach((s, i) => {
-          const x = sx + i * (sw + gap), y = 478, h = 226;
+          const x = sx + i * (sw + gap), y = 432, h = 270;
           const col = H.PORT_COLORS[i];
           const isAct = i === active;
-          c.fillStyle = s.type === 'off' ? 'rgba(30,24,36,.6)' : H.rgba(H.shade(col, -0.55), 0.9);
-          rr(c, x, y, sw, h, 14); c.fill();
-          c.strokeStyle = isAct ? '#fff' : H.rgba(col, 0.8); c.lineWidth = isAct ? 4 : 2; c.stroke();
-          if (clicked(x, y + 44, sw, h - 44)) { active = i; H.Audio.sfx('menu'); }
+          c.fillStyle = isAct ? '#fff' : P5.BLK; P5.para(c, x - 4, y - 4, sw + 8, h + 8, 12); c.fill();
+          c.save(); P5.para(c, x, y, sw, h, 12); c.clip();
+          if (s.type === 'off') { c.fillStyle = '#1a1a1e'; c.fillRect(x - 20, y, sw + 40, h); }
+          else P5.cardBg(c, x - 14, y, sw + 28, h, H.shade(col, -0.35));
+          c.fillStyle = s.type === 'off' ? '#333' : col; c.fillRect(x - 14, y, sw + 28, 50);
+          if (s.char) {
+            const d = defOf(s.char);
+            P5.drawCut(c, appOf(s.char, s.alt), x + sw * 0.3, y + h + 4, 11, { below: 6 });
+          }
+          c.restore();
+          if (clicked(x, y + 50, sw, h - 50)) { active = i; H.Audio.sfx('menu'); }
           // cabecera
           const lab = s.type === 'human' ? (isTr || isCl ? L('Jugador', 'Player') : 'P' + (i + 1)) : s.type === 'cpu' ? (isTr ? L('Muñeco', 'Dummy') : 'CPU') : L('Vacío (clic)', 'Empty (click)');
-          if (button(c, lab, x + 10, y + 8, sw * 0.42, 34, false, { size: 18, bg: H.rgba(col, s.type === 'off' ? 0.25 : 0.7) })) { cycleType(i); active = i; }
+          if (button(c, lab, x + 8, y + 8, sw * 0.42, 34, false, { size: 18 })) { cycleType(i); active = i; }
           if (s.type === 'human') {
             if (button(c, devName(s.dev), x + sw * 0.46, y + 8, sw * 0.5, 34, false, { size: 15 })) cycleDev(i);
           } else if (s.type === 'cpu') {
             const lvTxt = isTr ? (s.lvl === 0 ? L('Quieto', 'Idle') : L('Nivel ', 'Level ') + s.lvl) : L('Nivel ', 'Level ') + s.lvl;
-            if (button(c, '−', x + sw * 0.46, y + 8, 34, 34, false, { size: 20 })) { s.lvl = Math.max(isTr ? 0 : 1, s.lvl - 1); H.Audio.sfx('menu'); }
-            txt(c, lvTxt, x + sw * 0.46 + 34 + (sw * 0.5 - 68) / 2, y + 32, 16, '#fff', 'center');
-            if (button(c, '+', x + sw - 44, y + 8, 34, 34, false, { size: 20 })) { s.lvl = Math.min(9, s.lvl + 1); H.Audio.sfx('menu'); }
+            if (button(c, '−', x + sw * 0.46, y + 8, 36, 34, false, { size: 20 })) { s.lvl = Math.max(isTr ? 0 : 1, s.lvl - 1); H.Audio.sfx('menu'); }
+            txt(c, lvTxt, x + sw * 0.46 + 36 + (sw * 0.5 - 72) / 2, y + 33, 17, '#fff', 'center');
+            if (button(c, '+', x + sw - 46, y + 8, 36, 34, false, { size: 20 })) { s.lvl = Math.min(9, s.lvl + 1); H.Audio.sfx('menu'); }
           }
           if (s.type === 'off') return;
           if (s.char) {
             const d = defOf(s.char);
-            c.save(); rr(c, x + 6, y + 48, sw - 12, h - 54, 10); c.clip();
-            H.PX.portrait(c, appOf(s.char, s.alt), x + sw * 0.32, y + h + 40, 8.5 / (d.app.scale || 1), 1, H.pose({ w: H.WPN[d.app.wpn] ? H.WPN[d.app.wpn].idle : 0 }), t);
+            const nm = H.T(d.name).toUpperCase();
+            c.save(); c.translate(x + sw * 0.66, y + 96); c.rotate(-0.06);
+            c.fillStyle = P5.BLK; P5.para(c, -sw * 0.34, -26, sw * 0.68, 36, 8); c.fill();
+            c.font = '22px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(nm, 0, 1, sw * 0.62);
             c.restore();
-            txt(c, H.T(d.name), x + sw * 0.62, y + 90, 20, '#fff', 'center', sw * 0.62);
-            if (d.title) { c.font = 'italic 16px "EB Garamond", Georgia, serif'; c.fillStyle = '#f0dcc0'; c.textAlign = 'center'; c.fillText(H.T(d.title), x + sw * 0.62, y + 114, sw * 0.6); }
-            if (!d.demon && d.alts && button(c, L('Color ▸', 'Color ▸'), x + sw * 0.46, y + h - 46, sw * 0.32, 34, false, { size: 15 })) { s.alt = (s.alt + 1) % (d.alts.length + 1); H.Audio.sfx('menu'); }
-            if (s.type === 'human') txt(c, L('¡Listo!', 'Ready!'), x + sw - 14, y + h - 18, 18, '#9fff9a', 'right');
+            if (d.title) P5.note(c, H.T(d.title), x + sw * 0.66, y + 128, 15, '#fff', 'center', sw * 0.62);
+            if (!d.demon && d.alts && button(c, L('Color ▸', 'Color ▸'), x + sw * 0.5, y + h - 50, sw * 0.34, 34, false, { size: 15 })) { s.alt = (s.alt + 1) % (d.alts.length + 1); H.Audio.sfx('menu'); }
+            if (s.type === 'human') { c.save(); c.translate(x + sw - 40, y + h - 70); c.rotate(-0.12); P5.ransom(c, L('¡LISTO!', 'READY!'), 0, 0, 20, { align: 'center', seed: 4 }); c.restore(); }
           } else {
-            txt(c, s.type === 'cpu' ? L('Al azar', 'Random') : L('Elige…', 'Choose…'), x + sw / 2, y + 140, 24, 'rgba(255,255,255,.6)', 'center');
+            txt(c, s.type === 'cpu' ? L('AL AZAR', 'RANDOM') : L('ELIGE…', 'CHOOSE…'), x + sw / 2, y + 160, 30, 'rgba(255,255,255,.75)', 'center');
           }
         });
         // barra de listo
         if (allReady()) {
-          const a = 0.75 + Math.sin(t * 0.12) * 0.25;
-          c.globalAlpha = a;
-          if (button(c, L('¡Listos!  Pulsa Enter o haz clic', 'Ready!  Press Enter or click'), H.W / 2 - 300, 428, 600, 44, true, { size: 22, bg: 'rgba(160,40,40,.95)' })) proceed();
-          c.globalAlpha = 1;
+          const j = Math.sin(t * 0.15) * 3;
+          c.save(); c.translate(H.W / 2, 396 + j * 0.3); c.rotate(-0.025);
+          c.fillStyle = P5.BLK; P5.para(c, -330, -24, 660, 50, 16); c.fill();
+          c.fillStyle = P5.RED; P5.para(c, -320, -18, 640, 38, 14); c.fill();
+          c.restore();
+          P5.ransom(c, L('¡LISTOS! PULSA ENTER', 'READY! PRESS ENTER'), H.W / 2, 408, 28, { align: 'center', seed: 21 });
+          if (clicked(H.W / 2 - 330, 372, 660, 50)) proceed();
+          if (hit(H.W / 2 - 330, 372, 660, 50)) hoverAny = true;
         } else {
-          c.font = 'italic 17px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,240,210,.8)'; c.textAlign = 'center';
-          c.fillText(isCl ? L('Elige con las flechas + Z, o con el ratón.', 'Pick with the arrows + Z, or the mouse.') : L('Cada jugador elige con su control (Z o J / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (Z or J / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2, 469);
+          P5.note(c, isCl ? L('Elige con las flechas + Z, o con el ratón.', 'Pick with the arrows + Z, or the mouse.') : L('Cada jugador elige con su control (Z o J / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (Z or J / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2 + 180, 410, 16, '#fff', 'center', 860);
         }
         cv.style.cursor = hoverAny ? 'pointer' : 'default';
       },
@@ -389,7 +405,7 @@
       },
       render(c) {
         bgHoly(c, t);
-        txt(c, L('La Buena Batalla', 'The Good Fight'), H.W / 2, 120, 56, '#ffe7a8', 'center');
+        H.P5.ransom(c, L('LA BUENA BATALLA', 'THE GOOD FIGHT'), H.W / 2, 120, 56, { align: 'center' });
         c.font = 'italic 20px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,240,210,.9)'; c.textAlign = 'center';
         c.fillText(L('«Pelea la buena batalla de la fe» — 1 Timoteo 6:12', '“Fight the good fight of faith” — 1 Timothy 6:12'), H.W / 2, 160);
         c.fillText(L('Ocho demonios, uno por cada pasión. Tienes 2 vidas en cada combate.', 'Eight demons, one for each passion. You have 2 stocks in each fight.'), H.W / 2, 200);
@@ -399,7 +415,7 @@
           if (button(c, String(i), x, 320, 60, 60, i === lvl, { size: 28, bg: i === lvl ? 'rgba(' + (60 + i * 20) + ',40,40,.95)' : undefined })) { lvl = i; H.Audio.sfx('menu'); }
         }
         const desc = [L('Peregrino', 'Pilgrim'), L('Novicio', 'Novice'), L('Fiel', 'Faithful'), L('Diácono', 'Deacon'), L('Monje', 'Monk'), L('Asceta', 'Ascetic'), L('Confesor', 'Confessor'), L('Mártir', 'Martyr'), L('Padre del Desierto', 'Desert Father')][lvl - 1];
-        txt(c, desc, H.W / 2, 430, 30, lvl >= 7 ? '#ff9a7a' : '#ffe7a8', 'center');
+        txt(c, desc.toUpperCase(), H.W / 2, 430, 34, lvl >= 7 ? '#ffd0d0' : '#fff', 'center');
         if (button(c, L('¡Comenzar!', 'Begin!'), H.W / 2 - 150, 480, 300, 54, true, { size: 26 })) { H.Audio.sfx('select'); startClassic(pick, lvl); }
         if (button(c, '◀ ' + L('Atrás', 'Back'), 40, 40, 140, 40, false, { size: 18 })) go(CharSelect('classic'));
         H.PX.portrait(c, appOf(pick.char, pick.alt), 200, 690, 11, 1, H.pose({ w: H.WPN[defOf(pick.char).app.wpn] ? H.WPN[defOf(pick.char).app.wpn].idle : 0 }), t);
@@ -425,8 +441,8 @@
         const N = H.STAGES.length + 1;
         if (n.left) { if (row === 0) sel = (sel + N - 1) % N; else this.adj(row, -1); H.Audio.sfx('menu'); }
         if (n.right) { if (row === 0) sel = (sel + 1) % N; else this.adj(row, 1); H.Audio.sfx('menu'); }
-        if (n.down && !isTr) { row = Math.min(3, row + 1); H.Audio.sfx('menu'); }
-        if (n.up) { row = Math.max(0, row - 1); H.Audio.sfx('menu'); }
+        if (n.down) { if (row === 0 && sel + 5 < N) sel += 5; else if (!isTr) row = Math.min(4, row + 1); H.Audio.sfx('menu'); }
+        if (n.up) { if (row === 0 && sel >= 5) sel -= 5; else if (row > 0) row = row - 1; H.Audio.sfx('menu'); }
         if (n.ok && row === 0) start(sel === H.STAGES.length ? H.pick(H.STAGES) : H.STAGES[sel]);
         if (n.back) { H.Audio.sfx('back'); go(CharSelect(mode)); }
       },
@@ -434,43 +450,58 @@
         if (r === 1) rules.stocks = clamp(rules.stocks + d, 1, 5);
         if (r === 2) { let i = TIMES.indexOf(rules.time); i = (i + d + TIMES.length) % TIMES.length; rules.time = TIMES[i]; }
         if (r === 3) { const U = ['orb', 'meter', 'off']; rules.ultraMode = U[(U.indexOf(rules.ultraMode) + d + 3) % 3]; }
+        if (r === 4) { const I = H.ITEM_FREQ; rules.items = I[(I.indexOf(rules.items) + d + I.length) % I.length]; }
         H.save();
       },
       render(c) {
-        bgHoly(c, t, ['#101826', '#1f2a40', '#3a2a3a']);
+        const P5 = H.P5;
+        bgHoly(c, t);
         hoverAny = false;
-        txt(c, L('Elige el escenario', 'Choose a stage'), 40, 58, 34, '#ffe7a8', 'left');
-        if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 24, 140, 40, false, { size: 18 })) { go(CharSelect(mode)); return; }
+        P5.header(c, L('ELIGE EL ESCENARIO', 'CHOOSE A STAGE'), 40, 52, 36);
+        if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { go(CharSelect(mode)); return; }
         const list = H.STAGES.concat([null]);
+        const C = 5, sk = 10;
         list.forEach((st, i) => {
-          const col = i % 3, rowi = Math.floor(i / 3);
-          const x = 70 + col * 390, y = 90 + rowi * 250, w = 360, h = 232;
+          const col = i % C, rowi = Math.floor(i / C);
+          const x = 44 + col * 242, y = 84 + rowi * 158, w = 224, h = 142;
           const on = i === sel && row === 0;
           if (hit(x, y, w, h)) { if (mouse.moved) { sel = i; row = 0; } hoverAny = true; }
-          c.fillStyle = '#120a18'; rr(c, x, y, w, h, 12); c.fill();
-          if (st) c.drawImage(stagePreview(st), x + 6, y + 6, w - 12, h - 46);
-          else { c.fillStyle = '#2a1a3a'; c.fillRect(x + 6, y + 6, w - 12, h - 46); txt(c, '?', x + w / 2, y + 130, 90, '#ffe7a8', 'center'); }
-          txt(c, st ? H.T(st.name) : L('Al azar', 'Random'), x + w / 2, y + h - 12, 22, '#fff', 'center');
-          c.strokeStyle = on ? '#ffd98a' : 'rgba(217,180,90,.4)'; c.lineWidth = on ? 4 : 1.5; rr(c, x, y, w, h, 12); c.stroke();
+          c.save();
+          if (on) { c.translate(x + w / 2, y + h / 2); c.scale(1.07, 1.07); c.rotate(-0.025); c.translate(-x - w / 2, -y - h / 2); }
+          if (on) { c.fillStyle = P5.BLK; P5.para(c, x + 4, y + 6, w + 6, h + 6, sk); c.fill(); }
+          c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, x - 4, y - 4, w + 8, h + 8, sk); c.fill();
+          c.save(); P5.para(c, x, y, w, h, sk); c.clip();
+          if (st) c.drawImage(stagePreview(st), x - sk, y, w + 2 * sk, h);
+          else { P5.cardBg(c, x - sk, y, w + 2 * sk, h, '#2a0008'); P5.ransom(c, '?', x + w / 2, y + 86, 64, { align: 'center', seed: 2 }); }
+          c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(x - sk, y + h - 26, w + 2 * sk, 26);
+          c.font = '18px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+          c.fillText((st ? H.T(st.name) : L('Al azar', 'Random')).toUpperCase(), x + w / 2 - 4, y + h - 7, w - 16);
+          c.restore();
+          if (st && st.big) { c.save(); c.translate(x + w - 30, y + 14); c.rotate(0.12); c.fillStyle = P5.RED; c.fillRect(-30, -12, 60, 22); c.font = '14px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(L('GRANDE', 'BIG'), 0, 4); c.restore(); }
+          c.restore();
           if (clicked(x, y, w, h)) start(st || H.pick(H.STAGES));
         });
         if (!isTr) {
-          const rx = 70, ry = 600;
+          const ry = 584;
           const lbls = [
             [L('Vidas', 'Stocks'), String(rules.stocks)],
             [L('Tiempo', 'Time'), rules.time ? rules.time + ' min' : '∞'],
             [L('Ultra', 'Ultra'), { orb: L('Esfera', 'Orb'), meter: L('Medidor', 'Meter'), off: L('No', 'Off') }[rules.ultraMode] || L('Esfera', 'Orb')],
+            [L('Objetos', 'Items'), H.itemFreqLabel(rules.items)],
           ];
           lbls.forEach(([a, b], i) => {
-            const x = rx + i * 390;
+            const x = 44 + i * 302, w = 286, hh = 62;
             const on = row === i + 1;
-            c.fillStyle = on ? 'rgba(122,58,90,.9)' : 'rgba(30,20,40,.85)'; rr(c, x, ry, 360, 56, 12); c.fill();
-            c.strokeStyle = on ? '#ffd98a' : 'rgba(217,180,90,.4)'; c.lineWidth = 2; c.stroke();
-            txt(c, a, x + 20, ry + 36, 20, '#e8dcc0', 'left');
-            if (button(c, '◀', x + 200, ry + 10, 36, 36, false, { size: 16 })) { this.adj(i + 1, -1); }
-            txt(c, b, x + 270, ry + 37, 22, '#fff', 'center');
-            if (button(c, '▶', x + 308, ry + 10, 36, 36, false, { size: 16 })) { this.adj(i + 1, 1); }
+            c.save();
+            if (on) { c.translate(x + w / 2, ry + hh / 2); c.rotate(-0.02); c.translate(-x - w / 2, -ry - hh / 2); c.fillStyle = P5.RED; P5.para(c, x + 6, ry + 6, w, hh, 12); c.fill(); }
+            c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, x, ry, w, hh, 12); c.fill();
+            c.font = '22px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = on ? P5.BLK : '#fff'; c.fillText(a.toUpperCase(), x + 20, ry + 40, 96);
+            c.textAlign = 'center'; c.font = '20px ' + H.FONT; c.fillStyle = on ? P5.RED : '#ffd0d0'; c.fillText(b.toUpperCase(), x + 194, ry + 39, 64);
+            c.restore();
+            if (button(c, '◀', x + 120, ry + 14, 36, 34, false, { size: 16 })) { this.adj(i + 1, -1); row = i + 1; }
+            if (button(c, '▶', x + 232, ry + 14, 36, 34, false, { size: 16 })) { this.adj(i + 1, 1); row = i + 1; }
           });
+          P5.note(c, L('↑↓ para cambiar las reglas · ←→ para ajustarlas', '↑↓ to pick a rule · ←→ to change it'), H.W / 2 + 160, 676, 16, '#fff', 'center');
         }
         cv.style.cursor = hoverAny ? 'pointer' : 'default';
       },
@@ -552,7 +583,7 @@
       render(c) {
         hoverAny = false;
         const dark = kind === 'defeat';
-        bgHoly(c, t, dark ? ['#0a0610', '#1a0a14', '#2a0a10'] : kind === 'heaven' ? ['#7ab0e0', '#cfe4f4', '#fff4d8'] : ['#2a1a3a', '#6a3a4a', '#d89a6a']);
+        bgHoly(c, t, dark ? 'black' : kind === 'heaven' ? 'white' : 'red');
         const gy = 560;
         // suelo / nubes
         if (kind === 'heaven' || kind === 'hug' || kind === 'pray') {
@@ -609,7 +640,7 @@
         }
         // texto
         const title = W.demon ? L('Derrota', 'Defeat') : (cfg.mode === 'classic' && extra.title) || L('¡Gana ', '') + W.name + L('!', ' wins!');
-        txt(c, title, H.W / 2, 82, 56, W.demon ? '#ff8a7a' : '#ffe7a8', 'center');
+        H.P5.ransom(c, title.toUpperCase(), H.W / 2, 82, 50, { align: 'center' });
         txt(c, caption, H.W / 2, 124, 22, dark ? '#e0c8c8' : '#fff', 'center');
         c.font = 'italic 21px "EB Garamond", Georgia, serif'; c.fillStyle = dark ? 'rgba(255,220,220,.9)' : kind === 'heaven' ? 'rgba(40,30,60,.95)' : 'rgba(255,245,225,.95)'; c.textAlign = 'center';
         c.fillText(verse[0], H.W / 2, 162);
@@ -619,7 +650,11 @@
           const tw = 250, x0 = H.W / 2 - (res.order.length * (tw + 10)) / 2;
           res.order.forEach((f, i) => {
             const x = x0 + i * (tw + 10), y = 600;
-            c.fillStyle = H.rgba(H.shade(f.color, -0.5), 0.85); rr(c, x, y, tw, 100, 10); c.fill();
+            c.save(); c.translate(x + tw / 2, y + 50); c.rotate(i === 0 ? -0.03 : 0.015 * (i % 2 ? 1 : -1)); c.translate(-x - tw / 2, -y - 50);
+            if (i === 0) { c.fillStyle = '#fff'; H.P5.para(c, x + 6, y + 6, tw, 100, 10); c.fill(); }
+            c.fillStyle = H.P5.BLK; H.P5.para(c, x, y, tw, 100, 10); c.fill();
+            c.fillStyle = f.color; c.fillRect(x + 4, y + 36, tw - 20, 3);
+            c.restore();
             txt(c, (i + 1) + '. ' + f.name, x + 12, y + 28, 17, '#fff', 'left', tw - 20);
             txt(c, 'KO: ' + f.stats.ko + '   ' + L('Caídas: ', 'Falls: ') + f.stats.falls, x + 12, y + 56, 15, '#f0e0d0', 'left');
             txt(c, L('Daño hecho: ', 'Damage dealt: ') + Math.round(f.stats.dealt) + '%', x + 12, y + 82, 15, '#f0e0d0', 'left');
@@ -672,7 +707,7 @@
         } else go(Results(res, { mode: 'classic' }, { next: () => go(Continue(run)) }));
       },
       render(c) {
-        bgHoly(c, t, ['#0c0610', '#2a0a18', '#4a1a1a']);
+        bgHoly(c, t, 'black');
         const k = Math.min(1, t / 20);
         txt(c, L('Combate ', 'Fight ') + (run.round + 1) + ' / ' + H.PASSIONS.length, H.W / 2, 110, 30, '#ffcfc0', 'center');
         txt(c, H.T(P.name), H.W / 2 + (1 - k) * 200, 190, 58, '#ff9a7a', 'center');
@@ -697,8 +732,8 @@
       },
       pick(i) { H.Audio.sfx('select'); if (i === 0) { run.cont++; go(RoundCard(run)); } else go(Title()); },
       render(c) {
-        bgHoly(c, t, ['#0a0610', '#1a0a14', '#2a0a10']);
-        txt(c, L('¿Continuar?', 'Continue?'), H.W / 2, 250, 64, '#ffe7a8', 'center');
+        bgHoly(c, t, 'black');
+        H.P5.ransom(c, L('¿CONTINUAR?', 'CONTINUE?'), H.W / 2, 250, 64, { align: 'center' });
         c.font = 'italic 22px "EB Garamond", Georgia, serif'; c.fillStyle = 'rgba(255,230,220,.9)'; c.textAlign = 'center';
         c.fillText(L('«Siete veces cae el justo, y vuelve a levantarse» — Proverbios 24:16', '“The righteous falls seven times and rises again” — Proverbs 24:16'), H.W / 2, 300);
         if (button(c, L('Levantarse', 'Rise again'), H.W / 2 - 320, 380, 300, 60, sel === 0, { size: 26 })) this.pick(0);
@@ -713,7 +748,7 @@
     return {
       update() { t++; const n = H.Input.nav(); if (t > 240 && (n.ok || mouse.clicked)) { mouse.clicked = false; go(Title()); } },
       render(c) {
-        bgHoly(c, t, ['#f4e0b0', '#ffe9c0', '#fff6e0']);
+        bgHoly(c, t, 'white');
         const k = Math.min(1, t / 120);
         const g = c.createRadialGradient(H.W / 2, 200, 10, H.W / 2, 200, 500);
         g.addColorStop(0, 'rgba(255,255,255,' + k + ')'); g.addColorStop(1, 'rgba(255,240,200,0)');
@@ -770,11 +805,11 @@
         if (msg > 0) msg--;
       },
       render(c) {
-        bgHoly(c, t, ['#101826', '#1a2236', '#2a2032']);
+        bgHoly(c, t, 'black');
         hoverAny = false;
-        txt(c, L('Controles', 'Controls'), 40, 56, 38, '#ffe7a8', 'left');
+        H.P5.header(c, L('CONTROLES', 'CONTROLS'), 40, 52, 34);
         c.font = 'italic 17px "EB Garamond", Georgia, serif'; c.fillStyle = '#f0e4cc'; c.textAlign = 'left';
-        c.fillText(L('Haz clic en una tecla (o Enter) y pulsa la nueva. Esc: volver.', 'Click a key (or Enter) and press the new one. Esc: back.'), 330, 50);
+        c.fillText(L('Haz clic en una tecla (o Enter) y pulsa la nueva. Esc: volver.', 'Click a key (or Enter) and press the new one. Esc: back.'), 370, 50);
         if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 20, 140, 40, false, { size: 18 })) { go(Title()); return; }
         const x0 = 40, y0 = 104, rh = 34, cw = 250, lw = 190;
         LAYS.forEach(([lay, name], ci) => txt(c, name, x0 + lw + ci * (cw + 10) + cw / 2 - 5, y0 - 12, 17, '#ffd98a', 'center'));
@@ -818,6 +853,7 @@
       { label: L('Idioma', 'Language'), val: S.lang === 'en' ? 'English' : 'Español', act: () => { S.lang = S.lang === 'en' ? 'es' : 'en'; } },
       { label: L('Sonido', 'Sound'), val: S.sound ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.sound = !S.sound; H.Audio.applySettings(); } },
       { label: L('Música', 'Music'), val: S.music ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.music = !S.music; H.Audio.applySettings(); } },
+      { label: L('Fuente de música', 'Music source'), val: H.Audio.musicLabel(), act: () => { H.Audio.setMusicSrc(S.musicSrc === 'synth' ? 'yt' : 'synth'); } },
       { label: L('Saltar con ↑ / W', 'Jump with ↑ / W'), val: S.tapJump ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.tapJump = !S.tapJump; } },
       { label: L('Smash con dirección + ataque rápido', 'Smash by flicking direction + attack'), val: S.smashTap ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.smashTap = !S.smashTap; } },
       { label: L('Pantalla completa', 'Fullscreen'), val: document.fullscreenElement ? L('Sí', 'On') : L('No', 'Off'), act: () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen && document.documentElement.requestFullscreen(); } },
@@ -834,7 +870,7 @@
       render(c) {
         bgHoly(c, t);
         hoverAny = false;
-        txt(c, L('Opciones', 'Options'), H.W / 2, 110, 48, '#ffe7a8', 'center');
+        H.P5.ransom(c, L('OPCIONES', 'OPTIONS'), H.W / 2, 110, 54, { align: 'center' });
         if (button(c, '◀ ' + L('Atrás', 'Back'), 40, 30, 140, 40, false, { size: 18 })) { go(Title()); return; }
         rows().forEach((r, i) => {
           const y = 170 + i * 66;
@@ -875,6 +911,6 @@
     go(Title());
     requestAnimationFrame(frame);
   };
-  H.scenes = { Title, Controls, CharSelect, StageSelect, Results, startMatch, startClassic, RoundCard, defOf, appOf, ORDER };
+  H.scenes = { Title, Controls, Options, CharSelect, StageSelect, Results, startMatch, startClassic, RoundCard, defOf, appOf, ORDER };
   H.boot();
 })();
