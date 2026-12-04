@@ -81,6 +81,7 @@
       { id: 'controls', label: L('Controles', 'Controls') },
       { id: 'options', label: L('Opciones', 'Options') },
       ...(H.fullscreen && H.fullscreen.can ? [{ id: 'fs', label: H.fullscreen.is() ? L('Salir de pantalla completa', 'Exit fullscreen') : L('Pantalla completa', 'Fullscreen') }] : []),
+      { id: 'lang', label: H.settings.lang === 'en' ? 'Español' : 'English', lang: true },
       { id: 'vlad', label: L('Volver a VLAD', 'Back to VLAD') },
     ];
     const act = (id) => {
@@ -91,6 +92,7 @@
       else if (id === 'controls') go(Controls());
       else if (id === 'options') go(Options());
       else if (id === 'fs') H.fullscreen.toggle();
+      else if (id === 'lang') { H.settings.lang = H.settings.lang === 'en' ? 'es' : 'en'; H.save(); if (H.touch) H.touch.refresh(); }
       else if (id === 'vlad') location.href = window.HIERRO_HOME || '../index.html';
     };
     return {
@@ -128,13 +130,11 @@
         P5.star(c, 470, 50, 26, P5.RED); P5.star(c, 470, 50, 12, '#fff');
         c.restore();
         txt(c, L('BATALLA DE LOS SANTOS', 'BATTLE OF THE SAINTS'), 70, 236, 24, '#fff', 'left');
-        // idioma, siempre visible: muestra el idioma al que se cambia
-        if (button(c, H.settings.lang === 'en' ? 'ESPAÑOL' : 'ENGLISH', H.W - 214, 0, 190, 36, false, { size: 20 })) { H.settings.lang = H.settings.lang === 'en' ? 'es' : 'en'; H.save(); H.Audio.sfx('select'); if (H.touch) H.touch.refresh(); }
         // menú en diagonal
         const o = opts();
         hoverAny = false;
         o.forEach((op, i) => {
-          const x = 70 + i * 18, y = 296 + i * (o.length > 6 ? 50 : 56), on = i === sel;
+          const x = 70 + i * 16, y = 292 + i * (o.length > 7 ? 47 : o.length > 6 ? 50 : 56), on = i === sel;
           const w = Math.max(240, op.label.length * 17 + 60);
           if (hit(x - 10, y - 40, w, 52)) { if (mouse.moved) sel = i; hoverAny = true; }
           c.save(); c.translate(x, y); c.rotate(-0.06);
@@ -146,7 +146,7 @@
             c.font = '40px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(op.label.toUpperCase(), 6, 0);
           } else {
             c.font = '32px ' + H.FONT; c.textAlign = 'left'; c.lineWidth = 6; c.lineJoin = 'round'; c.strokeStyle = P5.BLK;
-            c.strokeText(op.label.toUpperCase(), 6, -4); c.fillStyle = '#fff'; c.fillText(op.label.toUpperCase(), 6, -4);
+            c.strokeText(op.label.toUpperCase(), 6, -4); c.fillStyle = op.lang ? '#ffd23a' : '#fff'; c.fillText(op.label.toUpperCase(), 6, -4);
           }
           c.restore();
           if (clicked(x - 10, y - 40, w, 52)) act(op.id);
@@ -188,7 +188,7 @@
     S.render = function (c) {
       H._csCur = null;
       r0.call(this, c);
-      if (!ml && button(c, L('Ver movimientos (M / Y)', 'Move list (M / Y)'), 34, 380, 250, 34, false, { size: 16 })) { const id = H._csHov || H._csPick || H._csCur; if (id && H.CHARS[id]) { ml = id; H.Audio.sfx('select'); } }
+      if (!ml && button(c, L('Ver movimientos (M / Y)', 'Move list (M / Y)'), 30, 432, 230, 34, false, { size: 16 })) { const id = H._csHov || H._csPick || H._csCur; if (id && H.CHARS[id]) { ml = id; H.Audio.sfx('select'); } }
       if (ml) H.drawMoveList(c, H.CHARS[ml], mT, H.CHARS[ml].app);
     };
     return S;
@@ -205,9 +205,10 @@
       if (isVS) { slots.push({ type: 'off', lvl: 3, alt: 2 }); slots.push({ type: 'off', lvl: 3, alt: 3 }); }
     }
     let active = 0;
-    const COLS = 14, ROWS = Math.ceil(ORDER.length / COLS);
-    const cards = ORDER.map((id, i) => ({ id, x: 34 + (i % COLS) * 86, y: 80 + Math.floor(i / COLS) * 108, w: 80, h: 100 }));
-    const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 300 + i * 214, y: 300, w: 200, h: 60, demon: true }));
+    const COLS = 9, ROWS = Math.ceil(ORDER.length / COLS);
+    const cards = ORDER.map((id, i) => ({ id, x: 30 + (i % COLS) * 120, y: 72 + Math.floor(i / COLS) * 118, w: 112, h: 112 }));
+    // demonios: columna aparte a la derecha (sólo CPU)
+    const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 1146, y: 72 + i * 118, w: 104, h: 112, demon: true }));
     const showDemons = !isCl;
     function cardAt(cx, cy) { return cards[Math.min(cards.length - 1, cy * COLS + cx)]; }
     function humans() { return slots.filter((s) => s.type === 'human'); }
@@ -316,10 +317,10 @@
           c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, sk); c.fill();
           c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, sk); c.clip();
           P5.cardBg(c, cd.x - sk, cd.y, cd.w + 2 * sk, cd.h, on ? P5.RED : i % 2 ? '#b80016' : '#9a0012');
-          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 5.6, { below: 6 });
-          c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 20, cd.w + 2 * sk, 20);
-          c.font = '13px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
-          c.fillText((d.short ? H.T(d.short) : H.T(d.name)).replace(/ Arcángel| Archangel|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
+          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6 });
+          c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
+          c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+          c.fillText((d.short ? H.T(d.short) : H.T(d.name)).replace(/ ?(Arcángel|Archangel)|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').trim().toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
           c.restore();
           c.restore();
           if (hov) hoverAny = true;
@@ -330,22 +331,25 @@
             if (s && s.type !== 'off') { s.char = cd.id; s.ready = true; s.alt = slots.filter((q) => q !== s && q.char === cd.id).length ? (active % 3) + 1 : 0; H.Audio.sfx('select'); }
           }
         });
-        // demonios (sólo CPU)
+        // demonios (sólo CPU): columna a la derecha
         if (showDemons) {
-          c.save(); c.translate(40, 340); c.rotate(-0.05);
-          c.fillStyle = P5.BLK; P5.para(c, -10, -30, 236, 42, 8); c.fill();
-          c.font = '22px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = '#ff4a5a'; c.fillText(L('DEMONIOS · SÓLO CPU', 'DEMONS · CPU ONLY'), 4, -1);
-          c.restore();
+          c.fillStyle = P5.BLK; c.fillRect(1131, 70, 4, 352);
           for (const cd of dcards) {
             const d = defOf(cd.id);
             const hov = hit(cd.x, cd.y, cd.w, cd.h);
             if (hov) hoverAny = true;
+            c.save();
+            if (hov) { c.translate(cd.x + cd.w / 2, cd.y + cd.h / 2); c.scale(1.06, 1.06); c.rotate(-0.03); c.translate(-cd.x - cd.w / 2, -cd.y - cd.h / 2); }
             c.fillStyle = hov ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, 8); c.fill();
             c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, 8); c.clip();
             P5.cardBg(c, cd.x - 8, cd.y, cd.w + 16, cd.h, '#2a0008');
-            P5.drawCut(c, d.app, cd.x + 40, cd.y + cd.h + 6, 4, { below: 5 });
+            P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6 });
+            c.fillStyle = hov ? '#fff' : P5.BLK; c.fillRect(cd.x - 8, cd.y + cd.h - 22, cd.w + 16, 22);
+            c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = hov ? P5.BLK : '#ff6a7a';
+            c.fillText(H.T(d.name).toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 6);
             c.restore();
-            txt(c, H.T(d.name).toUpperCase(), cd.x + 84, cd.y + 38, 18, '#ffd0d0', 'left', cd.w - 90);
+            c.save(); c.translate(cd.x + cd.w - 22, cd.y + 12); c.rotate(0.12); c.fillStyle = P5.RED; c.fillRect(-20, -10, 40, 18); c.font = '13px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText('CPU', 0, 4); c.restore();
+            c.restore();
             if (clicked(cd.x, cd.y, cd.w, cd.h)) {
               const s = slots[active];
               if (s && s.type === 'cpu') { s.char = cd.id; s.alt = 0; H.Audio.sfx('select'); }
@@ -370,7 +374,7 @@
         const sw = isVS ? 296 : 340, gap = 14, tot = slots.length * sw + (slots.length - 1) * gap;
         let sx = (H.W - tot) / 2;
         slots.forEach((s, i) => {
-          const x = sx + i * (sw + gap), y = 432, h = 270;
+          const x = sx + i * (sw + gap), y = 476, h = 228;
           const col = H.PORT_COLORS[i];
           const isAct = i === active;
           c.fillStyle = isAct ? '#fff' : P5.BLK; P5.para(c, x - 4, y - 4, sw + 8, h + 8, 12); c.fill();
@@ -407,21 +411,21 @@
             if (!d.demon && d.alts && button(c, L('Color ▸', 'Color ▸'), x + sw * 0.5, y + h - 50, sw * 0.34, 34, false, { size: 15 })) { s.alt = (s.alt + 1) % (d.alts.length + 1); H.Audio.sfx('menu'); }
             if (s.type === 'human') { c.save(); c.translate(x + sw - 40, y + h - 70); c.rotate(-0.12); P5.ransom(c, L('¡LISTO!', 'READY!'), 0, 0, 20, { align: 'center', seed: 4 }); c.restore(); }
           } else {
-            txt(c, s.type === 'cpu' ? L('AL AZAR', 'RANDOM') : L('ELIGE…', 'CHOOSE…'), x + sw / 2, y + 160, 30, 'rgba(255,255,255,.75)', 'center');
+            txt(c, s.type === 'cpu' ? L('AL AZAR', 'RANDOM') : L('ELIGE…', 'CHOOSE…'), x + sw / 2, y + 146, 30, 'rgba(255,255,255,.75)', 'center');
           }
         });
         // barra de listo
         if (allReady()) {
           const j = Math.sin(t * 0.15) * 3;
-          c.save(); c.translate(H.W / 2, 396 + j * 0.3); c.rotate(-0.025);
-          c.fillStyle = P5.BLK; P5.para(c, -330, -24, 660, 50, 16); c.fill();
-          c.fillStyle = P5.RED; P5.para(c, -320, -18, 640, 38, 14); c.fill();
+          c.save(); c.translate(H.W / 2 + 120, 448 + j * 0.3); c.rotate(-0.02);
+          c.fillStyle = P5.BLK; P5.para(c, -330, -22, 660, 44, 16); c.fill();
+          c.fillStyle = P5.RED; P5.para(c, -320, -17, 640, 34, 14); c.fill();
           c.restore();
-          P5.ransom(c, L('¡LISTOS! PULSA ENTER', 'READY! PRESS ENTER'), H.W / 2, 408, 28, { align: 'center', seed: 21 });
-          if (clicked(H.W / 2 - 330, 372, 660, 50)) proceed();
-          if (hit(H.W / 2 - 330, 372, 660, 50)) hoverAny = true;
+          P5.ransom(c, H.touch && H.touch.on ? L('¡LISTOS! TOCA AQUÍ', 'READY! TAP HERE') : L('¡LISTOS! PULSA ENTER', 'READY! PRESS ENTER'), H.W / 2 + 120, 458, 26, { align: 'center', seed: 21 });
+          if (clicked(H.W / 2 + 120 - 330, 424, 660, 48)) proceed();
+          if (hit(H.W / 2 + 120 - 330, 424, 660, 48)) hoverAny = true;
         } else {
-          P5.note(c, isCl ? L('Elige con las flechas + Z, o con el ratón.', 'Pick with the arrows + Z, or the mouse.') : L('Cada jugador elige con su control (Z o J / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (Z or J / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2 + 180, 410, 16, '#fff', 'center', 860);
+          P5.note(c, isCl ? L('Elige con las flechas + Z, o con el ratón.', 'Pick with the arrows + Z, or the mouse.') : L('Cada jugador elige con su control (Z o J / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (Z or J / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2 + 140, 456, 16, '#fff', 'center', 860);
         }
         cv.style.cursor = hoverAny ? 'pointer' : 'default';
       },

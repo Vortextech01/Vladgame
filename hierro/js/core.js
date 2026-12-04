@@ -7,14 +7,13 @@
   H.D2R = Math.PI / 180;
 
   // ---------- ajustes ----------
-  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'map', binds: null, stocks: 3, time: 0 };
+  const DEF = { lang: 'en', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'map', binds: null, stocks: 3, time: 0 };
   H.settings = Object.assign({}, DEF);
   try {
     const s = JSON.parse(localStorage.getItem('hierro_settings') || '{}');
     Object.assign(H.settings, s);
     const l = localStorage.getItem('vlad_lang');
     if (l && !s.lang) H.settings.lang = l;
-    else if (!l && !s.lang) H.settings.lang = /^es/i.test(navigator.language || '') ? 'es' : 'en';
   } catch (e) {}
   H.save = function () {
     try {

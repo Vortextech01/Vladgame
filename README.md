@@ -20,7 +20,7 @@ La opción **Super Bible Bros** del menú principal abre `hierro/index.html`, un
 - **Objetos:** caen del cielo durante el combate, como en Smash. Algunos se usan al tocarlos: Miel silvestre y Prósfora curan, la Corona de Gloria da invencibilidad y el Incensario da más fuerza. Otros se recogen y se lanzan con **agarre** (arriba, abajo o adelante): Agua bendita, Piedra de honda y el pesado Ancla de la Esperanza. La frecuencia se elige en las reglas: No, Pocos, Normal o Muchos.
 - **Estilo:** los menús, el HUD y los cortes de ultra imitan el estilo de Persona 5: rojo, negro y blanco, letras de nota de rescate y paneles inclinados.
 - **Controles:** flechas + **Z** ataque, **X** especial, **C** saltar, **V** escudo, **F** agarre y **G** smash. Todo se puede reasignar en *Controles*.
-- **Idioma:** español o inglés. La primera vez se elige según el idioma del navegador, y se cambia con el botón **ENGLISH / ESPAÑOL** del título.
+- **Idioma:** inglés por defecto; la opción **Español / English** está en el menú del título.
 - **Celular:** se juega en horizontal con un stick táctil (lado izquierdo) y botones de Ataque, Especial, Salto, Escudo, Agarre y Smash (lado derecho); **❚❚** pausa. Al tocar la pantalla el juego pasa a pantalla completa y se gira a horizontal (Android). En iPhone, Safari no permite pantalla completa: se usa *Compartir → Agregar a pantalla de inicio* y el juego abre sin la barra del navegador.
 - **Ultra:** de vez en cuando aparece la **Esfera de Gracia**. Quien la rompe a golpes puede pulsar Especial para lanzar una embestida. Si la embestida conecta, se desata el ultra; si falla, se pierde.
 - **Modos:**
