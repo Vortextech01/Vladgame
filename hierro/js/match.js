@@ -540,6 +540,14 @@
 
     // ---------- pausa ----------
     updatePause(nav) {
+      if (this.moveList !== undefined && this.moveList !== null) {
+        const n = this.fighters.length;
+        if (nav.left) { this.moveList = (this.moveList + n - 1) % n; H.Audio.sfx('menu'); }
+        else if (nav.right) { this.moveList = (this.moveList + 1) % n; H.Audio.sfx('menu'); }
+        else if (nav.ok || nav.back || nav.start || (H.Input.keys.Escape && !this.escHeld)) { this.moveList = null; H.Audio.sfx('back'); }
+        this.escHeld = !!H.Input.keys.Escape;
+        return;
+      }
       const opts = this.pauseOpts();
       if (nav.up) { this.pauseSel = (this.pauseSel + opts.length - 1) % opts.length; H.Audio.sfx('menu'); }
       if (nav.down) { this.pauseSel = (this.pauseSel + 1) % opts.length; H.Audio.sfx('menu'); }
@@ -550,19 +558,21 @@
         const o = opts[this.pauseSel];
         H.Audio.sfx('select');
         if (o.id === 'resume') this.paused = false;
+        else if (o.id === 'moves') { const i = this.fighters.findIndex((f) => !f.cpu); this.moveList = Math.max(0, i); }
         else if (o.id === 'reset') { for (const f of this.fighters) f.damage = 0; this.paused = false; }
         else if (o.id === 'restart') { if (this.cfg.onRestart) this.cfg.onRestart(); }
         else if (o.id === 'quit') { if (this.cfg.onQuit) this.cfg.onQuit(); }
       }
     }
     pauseOpts() {
-      const o = [{ id: 'resume', label: H.L('Continuar', 'Resume') }];
+      const o = [{ id: 'resume', label: H.L('Continuar', 'Resume') }, { id: 'moves', label: H.L('Movimientos', 'Move list') }];
       if (this.training) o.push({ id: 'reset', label: H.L('Reiniciar daño', 'Reset damage') });
       o.push({ id: 'restart', label: H.L('Reiniciar combate', 'Restart match') });
       o.push({ id: 'quit', label: H.L('Salir al menú', 'Quit to menu') });
       return o;
     }
     clickPause(mx, my) {
+      if (this.moveList !== undefined && this.moveList !== null) { this.moveList = null; return; }
       const opts = this.pauseOpts();
       for (let i = 0; i < opts.length; i++) {
         const y = 340 + i * 54;
@@ -847,6 +857,11 @@
     }
     drawPause(c) {
       const P5 = H.P5;
+      if (this.moveList !== undefined && this.moveList !== null && H.drawMoveList) {
+        const f = this.fighters[this.moveList];
+        if (f) { H.drawMoveList(c, f.def, this.frame, f.app); if (this.fighters.length > 1) { c.font = '16px ' + H.FONT; c.textAlign = 'right'; c.fillStyle = 'rgba(255,255,255,.75)'; c.fillText('◀ ▶ ' + H.L('otro luchador', 'other fighter'), H.W - 40, H.HT - 24); } }
+        return;
+      }
       c.fillStyle = 'rgba(0,0,0,.72)';
       c.fillRect(0, 0, H.W, H.HT);
       c.save(); c.translate(H.W / 2, 220); c.rotate(-0.06);

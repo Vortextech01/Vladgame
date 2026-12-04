@@ -159,7 +159,36 @@
     return '';
   }
   const lastSetup = { slots: null };
+  // selección de personaje + lista de movimientos (tecla M, Tab o botón Y del mando)
   function CharSelect(mode) {
+    const S = CharSelect0(mode);
+    let ml = null, padPrev = true, mT = 0;
+    const u0 = S.update, r0 = S.render;
+    S.update = function () {
+      mT++;
+      const tp = H.Input.tapped || {};
+      const pad = H.Input.pads.some((p) => p && p.buttons[3] && p.buttons[3].pressed);
+      const tog = tp.KeyM || tp.Tab || (pad && !padPrev);
+      padPrev = pad;
+      if (ml) {
+        const n = H.Input.nav();
+        if (tog || n.ok || n.back || tp.Escape || tp.Enter || mouse.clicked) { ml = null; H.Audio.sfx('back'); this.escHeld = true; this.entHeld = true; mouse.clicked = false; }
+        return;
+      }
+      if (tog) { const id = H._csHov || H._csCur; if (id && H.CHARS[id]) { ml = id; H.Audio.sfx('select'); return; } }
+      H._csHov = null;
+      return u0.call(this);
+    };
+    S.render = function (c) {
+      H._csCur = null;
+      r0.call(this, c);
+      c.save(); c.font = '15px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = 'rgba(255,255,255,.85)';
+      c.fillText(L('M / Tab / Y: ver movimientos', 'M / Tab / Y: move list'), 40, 404); c.restore();
+      if (ml) H.drawMoveList(c, H.CHARS[ml], mT, H.CHARS[ml].app);
+    };
+    return S;
+  }
+  function CharSelect0(mode) {
     let t = 0;
     const isVS = mode === 'vs', isTr = mode === 'training', isCl = mode === 'classic';
     const slots = [];
@@ -288,6 +317,8 @@
           c.restore();
           c.restore();
           if (hov) hoverAny = true;
+          if (mine) H._csCur = cd.id;
+          if (hov) H._csHov = cd.id;
           if (clicked(cd.x, cd.y, cd.w, cd.h)) {
             const s = slots[active];
             if (s && s.type !== 'off') { s.char = cd.id; s.ready = true; s.alt = slots.filter((q) => q !== s && q.char === cd.id).length ? (active % 3) + 1 : 0; H.Audio.sfx('select'); }

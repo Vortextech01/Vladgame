@@ -11,6 +11,11 @@
   // carga sostenida de un especial
   const holdCharge = (H.holdCharge = function (f, mf, at, max) {
     f.mvar.ch = f.mvar.ch || 0;
+    // carga guardada (Juan): se suelta al instante; Escudo durante la carga la guarda
+    if (f.def.storeCharge && mf === at) {
+      if (f.storedCh > 0 && !f.mvar.ch) { f.mvar.ch = f.storedCh; f.storedCh = 0; return false; }
+      if (f.held.shield && f.mvar.ch > 4) { f.storedCh = f.mvar.ch; f.M.fx.text(f.x, f.y - 20, H.L('Guardado', 'Stored'), '#8fd8ff', 3, 30); H.Audio.sfx('shield'); f.setState(f.ground ? 'idle' : 'air'); return true; }
+    }
     if (mf === at && (f.held.special || (f.cpuHold && f.cpuHold > 0)) && f.mvar.ch < max) {
       f.mf = at - 1;
       f.mvar.ch++;
