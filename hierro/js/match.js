@@ -656,6 +656,17 @@
       g.globalAlpha = 1;
       g.setTransform(V.zw, 0, 0, V.zw, V.ox, V.oy);
       if (m && m.drawFront) m.drawFront(g, f, this);
+      // postura de contraataque: aura visible mientras está activa
+      if (m && m.counter && f.mf >= m.counter[0] && f.mf <= m.counter[1]) {
+        const k = (f.mf - m.counter[0]) / Math.max(1, m.counter[1] - m.counter[0]), sc = f.app.scale || 1;
+        if (f.mf === m.counter[0]) this.fx.text(f.x, f.y - 24 * sc, H.L('CONTRA', 'COUNTER'), '#ffffff', 3, 26);
+        g.globalAlpha = 0.5 * (1 - k * 0.6); g.strokeStyle = '#ffffff'; g.lineWidth = 0.7;
+        g.beginPath(); g.arc(f.x, f.y - 7 * sc, (8 + Math.sin(t * 0.6) * 0.8) * sc, 0, TAU); g.stroke();
+        g.globalAlpha = 0.18 * (1 - k * 0.6); g.fillStyle = '#e3001b'; g.fill();
+        g.globalAlpha = 0.9; g.fillStyle = '#fff';
+        for (let i = 0; i < 4; i++) { const a = t * 0.15 + (i * TAU) / 4, rx = f.x + Math.cos(a) * 9 * sc, ry = f.y - 7 * sc + Math.sin(a) * 9 * sc; g.fillRect(rx - 0.5, ry - 0.5, 1, 1); }
+        g.globalAlpha = 1;
+      }
       if (f.def.drawExtra) f.def.drawExtra(g, f, this);
       if (f.state === 'shield') {
         const r = 7.6 * (0.35 + 0.65 * Math.max(0, f.shieldHP) / 50) * (f.app.scale || 1);

@@ -276,6 +276,11 @@
       if (m.hits && !/throw|pummel/.test(n)) m.hits = m.hits.map((h) => (h.grab || h.f[1] - h.f[0] >= 3 ? h : Object.assign({}, h, { f: [h.f[0], h.f[1] + 1] })));
     }
     for (const n in out) { out[n].name = n; if (out[n].air && out[n].landLag === undefined) out[n].landLag = 10; }
+    // como en Smash: los aéreos y los tilts se pueden cortar poco después del último golpe,
+    // para encadenar dos aéreos en un salto o seguir un combo
+    const end = (m) => (m.hits || []).reduce((e, h) => (h.grab ? e : Math.max(e, h.f[1] || 0)), 0);
+    for (const n of ['nair', 'fair', 'bair', 'uair', 'dair']) { const m = out[n]; if (m && m.iasa === undefined && m.hits && m.hits.length) m.iasa = Math.min(m.T, end(m) + 8); }
+    for (const n of ['ftilt', 'utilt', 'dtilt']) { const m = out[n]; if (m && m.iasa === undefined && m.hits && m.hits.length) m.iasa = Math.min(m.T, end(m) + 11); }
     return out;
   };
 })();

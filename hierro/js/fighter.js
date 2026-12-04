@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   const { clamp, sign, approach } = H;
-  const LAUNCH = 0.036, DECAY = 0.061, BUFFER = 7;
+  const LAUNCH = 0.036, DECAY = 0.061, BUFFER = 9;
   H.LAUNCH = LAUNCH; H.DECAY = DECAY;
 
   const STAT = (H.STAT_DEFAULT = {
@@ -40,7 +40,7 @@
       this.dmgMul = o.dmgMul || 1;
       this.kbTake = o.kbTake || 1;
       this.stats = { ko: 0, falls: 0, dealt: 0, taken: 0, sd: 0 };
-      this.buf = {}; this.held = {}; this.prevB = {};
+      this.buf = {}; this.held = {}; this.prevB = {}; this.hold = {};
       this.ix = 0; this.iy = 0; this.flickX = 99; this.flickY = 99; this.raw = { x: 0, y: 0, b: {} };
       this.t = 0;
       this.F = 1;
@@ -71,8 +71,12 @@
       const r = this.raw;
       for (const b of H.Input.BTN) {
         const h = !!r.b[b];
-        if (h && !this.prevB[b]) this.buf[b] = BUFFER;
+        if (h && !this.prevB[b]) { this.buf[b] = BUFFER; this.hold[b] = 40; }
         else if (this.buf[b] > 0) this.buf[b]--;
+        // búfer por mantener (como en Ultimate): si el botón sigue pulsado, la orden espera
+        // hasta que el luchador pueda actuar (máx. 40 cuadros)
+        if (!h) this.hold[b] = 0;
+        else if (this.hold[b] > 0 && b !== 'shield' && b !== 'jump') { this.hold[b]--; if (this.buf[b] < 1) this.buf[b] = 1; }
         this.prevB[b] = h;
         this.held[b] = h;
       }
@@ -93,7 +97,7 @@
       return true;
     }
     pressed(b) { return this.buf[b] > 0; }
-    use(b) { this.buf[b] = 0; }
+    use(b) { this.buf[b] = 0; if (this.hold) this.hold[b] = 0; }
     get x_() { return this.ix; }
 
     // ---------- utilidades de estado ----------
