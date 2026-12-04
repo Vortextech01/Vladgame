@@ -42,6 +42,10 @@
     guerra: BY('tore up', 'ENERGIZE', "LET'SROCKET!!"),
     kosovo: BY('Whiplash', "LET'SROCKET!!", 'STREETPOP'),
     athos2: BY('Miniskirt', 'Somewhere We Can Play', 'Frizk Fundamentals!'),
+    valaam: BY('Somewhere We Can Play', 'Leaving You', 'whatdoyousee'),
+    smederevo: BY('Whiplash', "IT'SALLMINE", 'DASSHIT'),
+    meteora: BY('Twilight Labyrinth', 'GALACTIC BOOGIE', 'Frizk Fundamentals!'),
+    naufragio: BY('tore up', 'STREETPOP (RedDash)', 'iluvslapbass'),
   };
   H.YT_MAP = MAP;
   const Au = H.Audio;

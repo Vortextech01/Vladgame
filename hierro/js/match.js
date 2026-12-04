@@ -77,6 +77,7 @@
         else raw = H.Input.read(f.dev);
         f.setInput(raw);
       }
+      H.tickStage(this);
       for (const f of this.fighters) f.update(this);
       this.separate();
       for (const p of this.projs) p.tick(this);

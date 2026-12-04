@@ -425,6 +425,7 @@
 
   // ===== Escenario y reglas =====
   const stagePreview = (st) => H.StageR.preview(st);
+  const SC = 6; // columnas en la selección de escenario
   function StageSelect(mode, picks) {
     let sel = 0, t = 0, row = 0;
     const isTr = mode === 'training';
@@ -441,8 +442,8 @@
         const N = H.STAGES.length + 1;
         if (n.left) { if (row === 0) sel = (sel + N - 1) % N; else this.adj(row, -1); H.Audio.sfx('menu'); }
         if (n.right) { if (row === 0) sel = (sel + 1) % N; else this.adj(row, 1); H.Audio.sfx('menu'); }
-        if (n.down) { if (row === 0 && sel + 5 < N) sel += 5; else if (!isTr) row = Math.min(5, row + 1); H.Audio.sfx('menu'); }
-        if (n.up) { if (row === 0 && sel >= 5) sel -= 5; else if (row > 0) row = row - 1; H.Audio.sfx('menu'); }
+        if (n.down) { if (row === 0 && sel + SC < N) sel += SC; else if (!isTr) row = Math.min(5, row + 1); H.Audio.sfx('menu'); }
+        if (n.up) { if (row === 0 && sel >= SC) sel -= SC; else if (row > 0) row = row - 1; H.Audio.sfx('menu'); }
         if (n.ok && row === 0) start(sel === H.STAGES.length ? H.pick(H.STAGES) : H.STAGES[sel]);
         if (n.back) { H.Audio.sfx('back'); go(CharSelect(mode)); }
       },
@@ -461,10 +462,10 @@
         P5.header(c, L('ELIGE EL ESCENARIO', 'CHOOSE A STAGE'), 40, 52, 36);
         if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { go(CharSelect(mode)); return; }
         const list = H.STAGES.concat([null]);
-        const C = 5, sk = 10;
+        const C = SC, sk = 9;
         list.forEach((st, i) => {
           const col = i % C, rowi = Math.floor(i / C);
-          const x = 44 + col * 242, y = 84 + rowi * 158, w = 224, h = 142;
+          const x = 40 + col * 202, y = 92 + rowi * 150, w = 186, h = 132;
           const on = i === sel && row === 0;
           if (hit(x, y, w, h)) { if (mouse.moved) { sel = i; row = 0; } hoverAny = true; }
           c.save();
@@ -475,7 +476,7 @@
           if (st) c.drawImage(stagePreview(st), x - sk, y, w + 2 * sk, h);
           else { P5.cardBg(c, x - sk, y, w + 2 * sk, h, '#2a0008'); P5.ransom(c, '?', x + w / 2, y + 86, 64, { align: 'center', seed: 2 }); }
           c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(x - sk, y + h - 26, w + 2 * sk, 26);
-          c.font = '18px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+          c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
           c.fillText((st ? H.T(st.name) : L('Al azar', 'Random')).toUpperCase(), x + w / 2 - 4, y + h - 7, w - 16);
           c.restore();
           if (st && st.big) { c.save(); c.translate(x + w - 30, y + 14); c.rotate(0.12); c.fillStyle = P5.RED; c.fillRect(-30, -12, 60, 22); c.font = '14px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(L('GRANDE', 'BIG'), 0, 4); c.restore(); }

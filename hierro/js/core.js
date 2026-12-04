@@ -438,6 +438,10 @@
   SONGS.guerra = Object.assign({}, SONGS.juicio, { root: 52, bpm: 168, lead: 'square' });
   SONGS.kosovo = Object.assign({}, SONGS.constantinopla, { root: 47, bpm: 142 });
   SONGS.athos2 = Object.assign({}, SONGS.celestial, { root: 45, bpm: 132, lead: 'tri' });
+  SONGS.valaam = Object.assign({}, SONGS.galilea, { root: 50, bpm: 120 });
+  SONGS.smederevo = Object.assign({}, SONGS.constantinopla, { root: 46, bpm: 150 });
+  SONGS.meteora = Object.assign({}, SONGS.celestial, { root: 47, bpm: 126 });
+  SONGS.naufragio = Object.assign({}, SONGS.juicio, { root: 44, bpm: 172 });
   Au.music = function (name) {
     if (!this.ctx) { this.want = name; return; }
     if (this.curSong === name) return;

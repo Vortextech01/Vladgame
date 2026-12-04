@@ -109,6 +109,8 @@
     const m = o.main;
     o.plats.push({ x1: m.x1, x2: m.x2, y: 0, depth: m.depth, soft: false, main: true });
     for (const p of o.soft || []) o.plats.push({ x1: p[0], x2: p[1], y: p[2], depth: 2, soft: true });
+    // plataformas móviles: {x1, x2, y, path(t) → [dx, dy], draw(g, X1, X2, Y, t)}
+    for (const mv of o.movers || []) o.plats.push({ x1: mv.x1, x2: mv.x2, y: mv.y, depth: 2, soft: true, mover: mv, bx1: mv.x1, bx2: mv.x2, by: mv.y });
     o.ledges = [
       { x: m.x1, y: 0, side: -1, plat: o.plats[0], occ: null },
       { x: m.x2, y: 0, side: 1, plat: o.plats[0], occ: null },
@@ -123,7 +125,31 @@
   }
   H.defStage = def;
   Object.assign(S, { fadeDown, clipX, windows, speckle, umbrella, halfDisc, u, rect: R });
-  H.resetStage = function (st) { for (const L of st.ledges) L.occ = null; };
+  H.resetStage = function (st) {
+    for (const L of st.ledges) L.occ = null;
+    st._mt = 0;
+    for (const P of st.plats) if (P.mover) { P.x1 = P.bx1; P.x2 = P.bx2; P.y = P.by; }
+    if (st.reset) st.reset();
+  };
+  // cada cuadro de juego: mueve las plataformas (y lo que va encima) y corre los peligros del escenario
+  H.tickStage = function (M) {
+    const st = M.stage;
+    const t = (st._mt = (st._mt || 0) + 1);
+    for (const P of st.plats) {
+      if (!P.mover) continue;
+      const d = P.mover.path(t);
+      const nx = P.bx1 + d[0], dx = nx - P.x1;
+      P.oy = P.y;
+      P.x1 = nx; P.x2 = P.bx2 + d[0]; P.y = P.by + d[1];
+      for (const f of M.fighters) if (f.ground === P) { f.x += dx; f.y = P.y; }
+      for (const it of M.items || []) if (it.ground === P) { it.x += dx; it.y = P.y; }
+    }
+    if (st.tick) st.tick(M, t);
+  };
+  // dibuja las plataformas móviles en su posición actual (px de mundo)
+  H.drawMovers = function (g, st, t) {
+    for (const P of st.plats) if (P.mover) P.mover.draw(g, u(P.x1), u(P.x2), u(P.y), t, P);
+  };
 
   // pre-renderizado
   function build(st) {
@@ -150,7 +176,7 @@
     const pc = PX.mk(bw, bh), pg = pc.getContext('2d', { willReadFrequently: true });
     pg.translate(-bx, -by);
     const px = st.plats.map((P) => ({ X1: u(P.x1), X2: u(P.x2), Y: u(P.y), W: u(P.x2) - u(P.x1), D: u(P.depth || 2), P }));
-    st.plat(pg, px[0], px.slice(1));
+    st.plat(pg, px[0], px.slice(1).filter((q) => !q.P.mover));
     pg.setTransform(1, 0, 0, 1, 0, 0);
     PX.crisp(pg, bw, bh, st.outline || [22, 12, 22]);
     st._plat = pc; st._pb = { x: bx, y: by };
@@ -179,7 +205,7 @@
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.imageSmoothingEnabled = false;
     g.drawImage(st._plat, Math.round(V.ox + st._pb.x * k), Math.round(V.oy + st._pb.y * k), Math.round(st._plat.width * k), Math.round(st._plat.height * k));
-    if (st.wanim) { g.setTransform(k, 0, 0, k, V.ox, V.oy); st.wanim(g, V.t, V); g.setTransform(1, 0, 0, 1, 0, 0); }
+    if (st.wanim || st.movers) { g.setTransform(k, 0, 0, k, V.ox, V.oy); if (st.wanim) st.wanim(g, V.t, V); if (st.movers) H.drawMovers(g, st, V.t); g.setTransform(1, 0, 0, 1, 0, 0); }
   }
   function renderFront(g, st, V) {
     const k = V.zw / Z;

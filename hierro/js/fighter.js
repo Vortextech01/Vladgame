@@ -682,7 +682,7 @@
         if (fall >= 0) {
           for (const P of S.plats) {
             if (P.soft && (this.dropT > 0 || (this.iy >= 0.7 && this.state !== 'hitstun' && !(this.state === 'attack')))) continue;
-            if (py <= P.y + 0.05 && this.y >= P.y && this.x >= P.x1 - 0.5 && this.x <= P.x2 + 0.5) {
+            if (py <= (P.oy !== undefined && P.oy > P.y ? P.oy : P.y) + 0.05 && this.y >= P.y && this.x >= P.x1 - 0.5 && this.x <= P.x2 + 0.5) {
               this.y = P.y;
               this.land(P, M, fall);
               break;
