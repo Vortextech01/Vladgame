@@ -7,7 +7,7 @@
   H.D2R = Math.PI / 180;
 
   // ---------- ajustes ----------
-  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', binds: null, stocks: 3, time: 0 };
+  const DEF = { lang: 'es', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'map', binds: null, stocks: 3, time: 0 };
   H.settings = Object.assign({}, DEF);
   try {
     const s = JSON.parse(localStorage.getItem('hierro_settings') || '{}');

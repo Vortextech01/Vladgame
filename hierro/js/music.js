@@ -5,17 +5,45 @@
 // Si YouTube no carga, vuelve a la música sintetizada.
 (function () {
   'use strict';
+  const LIST = 'PLUs7ngiLtFAA';
   const IDS = {
     Z_REYButdaY: 'temponaut',
-    CGflfTFwv_M: 'Twilight Labyrinth',
+    zDyUgX46DWY: 'ENERGIZE',
     tuxwCEhiRSI: "IT'SALLMINE",
-    VSCTs7eI42g: 'R3DHOT',
-    '0WHWBjjJbz0': 'DASSHIT',
-    'JF-enLzZiqs': 'tore up',
+    Q5tLkIeGxHo: 'Miniskirt',
     '-pj24dQYGRc': 'STREETPOP',
+    'JF-enLzZiqs': 'tore up',
+    J5jX0ftQpiw: 'GALACTIC BOOGIE',
+    '3agNqrXyGzU': 'Whiplash',
+    '9sgYDggn49A': 'Leaving You',
+    '0WHWBjjJbz0': 'DASSHIT',
+    CGflfTFwv_M: 'Twilight Labyrinth',
+    LcTV5ceBb_I: 'STREETPOP (RedDash)',
+    dBYpFODTRFM: 'Somewhere We Can Play',
+    V2qwwEj2HhU: 'whatdoyousee',
+    rh2UCCUMeAU: 'iluvslapbass',
+    QUXsgrAJxYM: "LET'SROCKET!!",
+    V6xWVe8gF20: 'Frizk Fundamentals!',
   };
   const ALL = Object.keys(IDS);
   const MENU_ORDER = ['Z_REYButdaY', 'CGflfTFwv_M', 'tuxwCEhiRSI'];
+  // canciones que encajan con cada escenario (la clave es el nombre de su música)
+  const BY = (...names) => names.map((n) => ALL.find((id) => IDS[id] === n)).filter(Boolean);
+  const MAP = {
+    juicio: BY('ENERGIZE', "LET'SROCKET!!", 'DASSHIT'),
+    constantinopla: BY("IT'SALLMINE", 'GALACTIC BOOGIE', 'Whiplash'),
+    roma: BY('Whiplash', 'DASSHIT', 'STREETPOP (RedDash)'),
+    galilea: BY('Somewhere We Can Play', 'Leaving You', 'iluvslapbass'),
+    catacumbas: BY('whatdoyousee', 'STREETPOP', 'tore up'),
+    monasterio: BY('Leaving You', 'Miniskirt', 'Somewhere We Can Play'),
+    celestial: BY('Somewhere We Can Play', 'Frizk Fundamentals!', 'GALACTIC BOOGIE'),
+    poenari: BY('DASSHIT', "IT'SALLMINE", 'whatdoyousee'),
+    sofia: BY('GALACTIC BOOGIE', 'iluvslapbass', 'Miniskirt'),
+    guerra: BY('tore up', 'ENERGIZE', "LET'SROCKET!!"),
+    kosovo: BY('Whiplash', "LET'SROCKET!!", 'STREETPOP'),
+    athos2: BY('Miniskirt', 'Somewhere We Can Play', 'Frizk Fundamentals!'),
+  };
+  H.YT_MAP = MAP;
   const Au = H.Audio;
   const synthMusic = Au.music, synthStop = Au.stopMusic, synthUnlock = Au.unlock, synthApply = Au.applySettings;
   const Y = (H.YTM = { player: null, ready: false, failed: false, loading: false, mode: null, lastName: null, errors: 0, cur: null, reason: '' });
@@ -29,12 +57,21 @@
   try { bad = new Set(JSON.parse(localStorage.getItem('sbb_yt_bad') || '[]')); } catch (e) {}
   const saveBad = () => { try { localStorage.setItem('sbb_yt_bad', JSON.stringify([...bad])); } catch (e) {} };
   const menuId = () => MENU_ORDER.find((id) => !bad.has(id)) || ALL.find((id) => !bad.has(id));
+  const recent = [];
   function battleId() {
-    const m = menuId();
-    let ok = ALL.filter((id) => !bad.has(id) && id !== m && id !== Y.cur);
-    if (!ok.length) ok = ALL.filter((id) => !bad.has(id));
-    return ok.length ? ok[Math.floor(Math.random() * ok.length)] : null;
+    const m = menuId(), sel = H.settings.song || 'map';
+    if (sel !== 'map' && sel !== 'random' && IDS[sel] && !bad.has(sel)) return sel;
+    const fresh = (ids) => { const ok = ids.filter((id) => !bad.has(id) && id !== m); const nr = ok.filter((id) => !recent.includes(id)); return nr.length ? nr : ok; };
+    let pool = sel === 'map' ? fresh(MAP[Y.lastName] || []) : [];
+    // del mapa, pero a veces (o si ya sonaron todas) una cualquiera
+    if (!pool.length || (sel === 'map' && Math.random() < 0.25)) pool = fresh(ALL);
+    if (!pool.length) pool = ALL.filter((id) => !bad.has(id));
+    const id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
+    if (id) { recent.push(id); if (recent.length > 4) recent.shift(); }
+    return id;
   }
+  Au.songOptions = () => ['map', 'random'].concat(ALL.filter((id) => !bad.has(id) && !MENU_ORDER.slice(0, 1).includes(id)));
+  Au.songLabel = (v) => (v === 'map' || !v ? H.L('Del escenario', 'Per stage') : v === 'random' ? H.L('Al azar', 'Random') : IDS[v] || v);
 
   const useYT = () => H.settings.musicSrc !== 'synth' && !Y.failed;
   const kindOf = (name) => (name === 'title' || name === 'demon' ? 'menu' : name === 'win' || name === 'lose' ? null : 'battle');
@@ -141,9 +178,12 @@
         Y.player = new YT.Player('ytm-player', {
           events: {
             onReady() {
-              Y.ready = true;
               try { Y.player.setVolume(VOL); } catch (e) {}
-              if (Y.pendingKind) { const k = Y.pendingKind; Y.pendingKind = null; play(k, true); } else apply();
+              // descubre canciones nuevas de la playlist (las que se agreguen después)
+              discover(() => {
+                Y.ready = true;
+                if (Y.pendingKind) { const k = Y.pendingKind; Y.pendingKind = null; play(k, true); } else apply();
+              });
             },
             onStateChange: onState,
             onError: onError,
@@ -156,6 +196,25 @@
     s.onerror = () => fail(H.L('no se pudo cargar YouTube', 'YouTube did not load'));
     document.head.appendChild(s);
     setTimeout(() => { if (!Y.ready) fail(H.L('YouTube no respondió', 'YouTube did not respond')); }, 15000);
+  }
+
+  function discover(done) {
+    let n = 0, fin = false;
+    const end = () => { if (!fin) { fin = true; done(); } };
+    try { Y.player.cuePlaylist({ list: LIST, listType: 'playlist' }); } catch (e) { end(); return; }
+    const iv = setInterval(() => {
+      let pl = null;
+      try { pl = Y.player.getPlaylist(); } catch (e) {}
+      if ((pl && pl.length) || ++n > 12) {
+        clearInterval(iv);
+        for (const id of pl || []) {
+          if (IDS[id]) continue;
+          IDS[id] = '…'; ALL.push(id);
+          fetch('https://www.youtube.com/oembed?format=json&url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id)).then((r) => r.json()).then((d) => { IDS[id] = (d.title || id).slice(0, 40); }).catch(() => { IDS[id] = id; });
+        }
+        end();
+      }
+    }, 200);
   }
 
   function onState(e) {

@@ -441,7 +441,7 @@
         const N = H.STAGES.length + 1;
         if (n.left) { if (row === 0) sel = (sel + N - 1) % N; else this.adj(row, -1); H.Audio.sfx('menu'); }
         if (n.right) { if (row === 0) sel = (sel + 1) % N; else this.adj(row, 1); H.Audio.sfx('menu'); }
-        if (n.down) { if (row === 0 && sel + 5 < N) sel += 5; else if (!isTr) row = Math.min(4, row + 1); H.Audio.sfx('menu'); }
+        if (n.down) { if (row === 0 && sel + 5 < N) sel += 5; else if (!isTr) row = Math.min(5, row + 1); H.Audio.sfx('menu'); }
         if (n.up) { if (row === 0 && sel >= 5) sel -= 5; else if (row > 0) row = row - 1; H.Audio.sfx('menu'); }
         if (n.ok && row === 0) start(sel === H.STAGES.length ? H.pick(H.STAGES) : H.STAGES[sel]);
         if (n.back) { H.Audio.sfx('back'); go(CharSelect(mode)); }
@@ -451,6 +451,7 @@
         if (r === 2) { let i = TIMES.indexOf(rules.time); i = (i + d + TIMES.length) % TIMES.length; rules.time = TIMES[i]; }
         if (r === 3) { const U = ['orb', 'meter', 'off']; rules.ultraMode = U[(U.indexOf(rules.ultraMode) + d + 3) % 3]; }
         if (r === 4) { const I = H.ITEM_FREQ; rules.items = I[(I.indexOf(rules.items) + d + I.length) % I.length]; }
+        if (r === 5) { const O = H.Audio.songOptions ? H.Audio.songOptions() : ['map']; const k = Math.max(0, O.indexOf(rules.song || 'map')); rules.song = O[(k + d + O.length) % O.length]; }
         H.save();
       },
       render(c) {
@@ -488,18 +489,19 @@
             [L('Tiempo', 'Time'), rules.time ? rules.time + ' min' : '∞'],
             [L('Ultra', 'Ultra'), { orb: L('Esfera', 'Orb'), meter: L('Medidor', 'Meter'), off: L('No', 'Off') }[rules.ultraMode] || L('Esfera', 'Orb')],
             [L('Objetos', 'Items'), H.itemFreqLabel(rules.items)],
+            [L('Canción', 'Song'), H.Audio.songLabel ? H.Audio.songLabel(rules.song) : '—'],
           ];
           lbls.forEach(([a, b], i) => {
-            const x = 44 + i * 302, w = 286, hh = 62;
+            const x = 30 + i * 246, w = 232, hh = 62, wide = i === 4;
             const on = row === i + 1;
             c.save();
             if (on) { c.translate(x + w / 2, ry + hh / 2); c.rotate(-0.02); c.translate(-x - w / 2, -ry - hh / 2); c.fillStyle = P5.RED; P5.para(c, x + 6, ry + 6, w, hh, 12); c.fill(); }
             c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, x, ry, w, hh, 12); c.fill();
-            c.font = '22px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = on ? P5.BLK : '#fff'; c.fillText(a.toUpperCase(), x + 20, ry + 40, 96);
-            c.textAlign = 'center'; c.font = '20px ' + H.FONT; c.fillStyle = on ? P5.RED : '#ffd0d0'; c.fillText(b.toUpperCase(), x + 194, ry + 39, 64);
+            c.font = '15px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = on ? P5.BLK : '#fff'; c.fillText(a.toUpperCase(), x + 18, ry + 22, 90);
+            c.textAlign = 'center'; c.font = '19px ' + H.FONT; c.fillStyle = on ? P5.RED : '#ffd0d0'; c.fillText(b.toUpperCase(), x + w / 2, ry + 50, w - 100);
             c.restore();
-            if (button(c, '◀', x + 120, ry + 14, 36, 34, false, { size: 16 })) { this.adj(i + 1, -1); row = i + 1; }
-            if (button(c, '▶', x + 232, ry + 14, 36, 34, false, { size: 16 })) { this.adj(i + 1, 1); row = i + 1; }
+            if (button(c, '◀', x + 8, ry + 26, 34, 30, false, { size: 14 })) { this.adj(i + 1, -1); row = i + 1; }
+            if (button(c, '▶', x + w - 40, ry + 26, 34, 30, false, { size: 14 })) { this.adj(i + 1, 1); row = i + 1; }
           });
           P5.note(c, L('↑↓ para cambiar las reglas · ←→ para ajustarlas', '↑↓ to pick a rule · ←→ to change it'), H.W / 2 + 160, 676, 16, '#fff', 'center');
         }
