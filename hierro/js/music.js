@@ -244,7 +244,7 @@
   function onState(e) {
     const P = Y.player;
     if (e.data === 1) {
-      Y.errors = 0;
+      Y.errors = 0; Y.skips = 0;
       if (activated()) { try { P.unMute(); P.setVolume(VOL); } catch (er) {} }
       const vd = (P.getVideoData && P.getVideoData()) || {};
       if (vd.video_id && vd.video_id !== Y.shownId) { Y.shownId = vd.video_id; showToast('♪ ' + (vd.title || IDS[vd.video_id] || 'HYPER')); }
@@ -310,7 +310,16 @@
       Y.shown = true; Y.box.style.cssText = SHOW;
       showToast(H.L('♪ Clic en el reproductor para activar la música', '♪ Click the player to start the music'), true);
     }
-    if (Y.stuck === 40) { hideToast(); fail(H.L('el navegador bloqueó el video', 'the browser blocked the video')); }
+    // 40 s sin sonar (anuncio larguísimo, video trabado…): pasa a otra canción en vez de rendirse.
+    // Solo tras varias canciones seguidas sin éxito se usa la música sintetizada.
+    if (Y.stuck >= 40) {
+      Y.stuck = 0; Y.skips = (Y.skips || 0) + 1;
+      if (Y.skips > 4) { hideToast(); fail(H.L('el navegador bloqueó el video', 'the browser blocked the video')); return; }
+      const id = Y.mode === 'battle' ? battleId() : nextShuffled(Y.cur);
+      if (!id) return;
+      Y.cur = id;
+      try { Y.player.loadVideoById(id); } catch (e) {}
+    }
   }, 1000);
 
   Au.music = function (name) {
