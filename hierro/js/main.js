@@ -5,7 +5,7 @@
   const TAU = Math.PI * 2;
   const txt = H.txt, rr = H.roundRect;
   const L = H.L;
-  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'pablo', 'juan', 'nicolas', 'david', 'moises', 'elias', 'sanson', 'ilya', 'sergio', 'espiridon', 'crisostomo', 'simon', 'teologo', 'tomas'];
+  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'santiago', 'mateo', 'pablo', 'juan', 'nicolas', 'basilio', 'david', 'salomon', 'moises', 'elias', 'sanson', 'ilya', 'sergio', 'espiridon', 'crisostomo', 'simon', 'teologo', 'tomas'];
   const DEMON_ORDER = ['diablillo', 'bruto', 'espectro'];
 
   // ---------- preparación ----------
@@ -205,8 +205,9 @@
       if (isVS) { slots.push({ type: 'off', lvl: 3, alt: 2 }); slots.push({ type: 'off', lvl: 3, alt: 3 }); }
     }
     let active = 0;
-    const COLS = 9, ROWS = Math.ceil(ORDER.length / COLS);
-    const cards = ORDER.map((id, i) => ({ id, x: 30 + (i % COLS) * 120, y: 72 + Math.floor(i / COLS) * 118, w: 112, h: 112 }));
+    // la rejilla se ensancha cuando hay más santos, para que siempre quepan en tres filas
+    const COLS = Math.max(9, Math.ceil(ORDER.length / 3)), ROWS = Math.ceil(ORDER.length / COLS), STEP = Math.floor(1080 / COLS);
+    const cards = ORDER.map((id, i) => ({ id, x: 30 + (i % COLS) * STEP, y: 72 + Math.floor(i / COLS) * 118, w: STEP - 8, h: 112 }));
     // demonios: columna aparte a la derecha (sólo CPU)
     const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 1146, y: 72 + i * 118, w: 104, h: 112, demon: true }));
     const showDemons = !isCl;
