@@ -1,0 +1,15 @@
+# Super Bible Bros — pendientes
+
+## Modo historia (cuando Carlos dé luz verde)
+
+Peleas por capítulos; los personajes se desbloquean al avanzar.
+
+- **David vs. Goliat**
+- **Pablo vs. Saulo**: Pablo contra su antiguo yo, el perseguidor (camino a Damasco).
+- **Juan y Pedro contra Nerón**. Nota histórica: con Nerón murieron Pedro y Pablo en Roma; a Juan lo persiguió Domiciano (la tradición del aceite hirviendo en Roma y el destierro a Patmos). Se puede hacer como está o repartirlo en dos capítulos.
+- **San Nicolás vs. Arrio** (Concilio de Nicea).
+- etc.: ir añadiendo.
+
+## Escenarios dinámicos
+
+Ideas en conversación; elegir cuáles hacer.
