@@ -7,11 +7,13 @@
   H.D2R = Math.PI / 180;
 
   // ---------- ajustes ----------
-  const DEF = { lang: 'en', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'map', binds: null, stocks: 3, time: 0 };
+  const DEF = { lang: 'en', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'random', binds: null, stocks: 3, time: 0 };
   H.settings = Object.assign({}, DEF);
   try {
     const s = JSON.parse(localStorage.getItem('hierro_settings') || '{}');
     Object.assign(H.settings, s);
+    // v2: la música de combate pasa a ser aleatoria por defecto (antes era «del escenario»)
+    if (!s.songV2) { if (!s.song || s.song === 'map') H.settings.song = 'random'; H.settings.songV2 = 1; }
     const l = localStorage.getItem('vlad_lang');
     if (l && !s.lang) H.settings.lang = l;
   } catch (e) {}

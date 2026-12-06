@@ -65,20 +65,35 @@
   const out = (id) => bad.has(id) || gone.has(id);
   const menuId = () => MENU_ORDER.find((id) => !out(id)) || ALL.find((id) => !out(id));
   const recent = [];
+  // modo aleatorio: baraja sin repetir hasta que suenen todas (se recuerda entre sesiones)
+  const ld = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v === null ? d : v; } catch (e) { return d; } };
+  let played = ld('sbb_song_played', []), last = ld('sbb_song_last', null);
+  function nextShuffled(m) {
+    const avail = ALL.filter((id) => !out(id) && id !== m);
+    if (!avail.length) return null;
+    let rem = avail.filter((id) => !played.includes(id));
+    if (!rem.length) { played = []; rem = avail.filter((id) => id !== last); if (!rem.length) rem = avail; }
+    const id = rem[Math.floor(Math.random() * rem.length)];
+    played.push(id); last = id;
+    try { localStorage.setItem('sbb_song_played', JSON.stringify(played)); localStorage.setItem('sbb_song_last', JSON.stringify(last)); } catch (e) {}
+    return id;
+  }
   function battleId() {
-    const m = menuId(), sel = H.settings.song || 'map';
+    const m = menuId(), sel = H.settings.song || 'random';
     if (sel !== 'map' && sel !== 'random' && IDS[sel] && !out(sel)) return sel;
+    if (sel !== 'map') return nextShuffled(m);
     const fresh = (ids) => { const ok = ids.filter((id) => !out(id) && id !== m); const nr = ok.filter((id) => !recent.includes(id)); return nr.length ? nr : ok; };
-    let pool = sel === 'map' ? fresh(MAP[Y.lastName] || []) : [];
+    let pool = fresh(MAP[Y.lastName] || []);
     // del mapa, pero a veces (o si ya sonaron todas) una cualquiera
-    if (!pool.length || (sel === 'map' && Math.random() < 0.25)) pool = fresh(ALL);
+    if (!pool.length || Math.random() < 0.25) pool = fresh(ALL);
     if (!pool.length) pool = ALL.filter((id) => !out(id));
     const id = pool.length ? pool[Math.floor(Math.random() * pool.length)] : null;
     if (id) { recent.push(id); if (recent.length > 4) recent.shift(); }
     return id;
   }
-  Au.songOptions = () => ['map', 'random'].concat(ALL.filter((id) => !out(id) && !MENU_ORDER.slice(0, 1).includes(id)));
-  Au.songLabel = (v) => (v === 'map' || !v ? H.L('Del escenario', 'Per stage') : v === 'random' ? H.L('Al azar', 'Random') : IDS[v] || v);
+  Au.nextBattleSong = battleId;
+  Au.songOptions = () => ['random', 'map'].concat(ALL.filter((id) => !out(id) && !MENU_ORDER.slice(0, 1).includes(id)));
+  Au.songLabel = (v) => (v === 'map' ? H.L('Del escenario', 'Per stage') : v === 'random' || !v ? H.L('Al azar', 'Shuffle') : IDS[v] || v);
 
   const useYT = () => H.settings.musicSrc !== 'synth' && !Y.failed;
   const kindOf = (name) => (name === 'title' || name === 'demon' ? 'menu' : name === 'win' || name === 'lose' ? null : 'battle');

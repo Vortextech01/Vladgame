@@ -493,7 +493,7 @@
         if (r === 2) { let i = TIMES.indexOf(rules.time); i = (i + d + TIMES.length) % TIMES.length; rules.time = TIMES[i]; }
         if (r === 3) { const U = ['orb', 'meter', 'off']; rules.ultraMode = U[(U.indexOf(rules.ultraMode) + d + 3) % 3]; }
         if (r === 4) { const I = H.ITEM_FREQ; rules.items = I[(I.indexOf(rules.items) + d + I.length) % I.length]; }
-        if (r === 5) { const O = H.Audio.songOptions ? H.Audio.songOptions() : ['map']; const k = Math.max(0, O.indexOf(rules.song || 'map')); rules.song = O[(k + d + O.length) % O.length]; }
+        if (r === 5) { const O = H.Audio.songOptions ? H.Audio.songOptions() : ['random']; const k = Math.max(0, O.indexOf(rules.song || 'random')); rules.song = O[(k + d + O.length) % O.length]; }
         H.save();
       },
       render(c) {
