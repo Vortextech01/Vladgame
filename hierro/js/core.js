@@ -14,6 +14,8 @@
     Object.assign(H.settings, s);
     // v2: la música de combate pasa a ser aleatoria por defecto (antes era «del escenario»)
     if (!s.songV2) { if (!s.song || s.song === 'map') H.settings.song = 'random'; H.settings.songV2 = 1; }
+    // v3: las vidas vuelven a 3 por defecto una sola vez (algunos navegadores tenían guardado 5)
+    if (!s.stocksV3) { H.settings.stocks = 3; H.settings.stocksV3 = 1; }
     const l = localStorage.getItem('vlad_lang');
     if (l && !s.lang) H.settings.lang = l;
   } catch (e) {}
