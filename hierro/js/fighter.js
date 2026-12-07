@@ -810,8 +810,9 @@
       if (a === 361) a = this.ground ? (kb < 60 ? 0 : Math.min(40, (kb - 60) * 0.8)) : 42;
       const r = a * H.D2R;
       let lx = Math.cos(r) * dir, ly = -Math.sin(r);
-      let lagF = Math.floor((dmg * 0.65 + 6) * (h.lag || 1));
-      lagF = clamp(lagF, 4, 24);
+      // hitlag más corto que antes: el golpe se siente, pero el juego no se queda tieso
+      let lagF = Math.floor((dmg * 0.45 + 4) * (h.lag || 1));
+      lagF = clamp(lagF, 3, 18);
       if (h.stun) {
         // aturdimiento sin lanzamiento (red, luz, etc.)
         this.setState('hitstun'); this.hitstun = h.stun; this.tumble = false;

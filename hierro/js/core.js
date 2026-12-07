@@ -7,7 +7,7 @@
   H.D2R = Math.PI / 180;
 
   // ---------- ajustes ----------
-  const DEF = { lang: 'en', sound: true, music: true, tapJump: true, smashTap: false, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'random', binds: null, stocks: 3, time: 0 };
+  const DEF = { lang: 'en', sound: true, music: true, tapJump: true, smashTap: true, ultraMode: 'orb', musicSrc: 'yt', items: 'mid', song: 'random', binds: null, stocks: 3, time: 0 };
   H.settings = Object.assign({}, DEF);
   try {
     const s = JSON.parse(localStorage.getItem('hierro_settings') || '{}');
@@ -16,6 +16,8 @@
     if (!s.songV2) { if (!s.song || s.song === 'map') H.settings.song = 'random'; H.settings.songV2 = 1; }
     // v3: las vidas vuelven a 3 por defecto una sola vez (algunos navegadores tenían guardado 5)
     if (!s.stocksV3) { H.settings.stocks = 3; H.settings.stocksV3 = 1; }
+    // v4: vuelve el smash con dirección + ataque (manteniendo el ataque se carga)
+    if (!s.smashV4) { H.settings.smashTap = true; H.settings.smashV4 = 1; }
     const l = localStorage.getItem('vlad_lang');
     if (l && !s.lang) H.settings.lang = l;
   } catch (e) {}

@@ -206,8 +206,20 @@
     }
     let active = 0;
     // la rejilla se ensancha cuando hay más santos, para que siempre quepan en tres filas
-    const COLS = Math.max(9, Math.ceil(ORDER.length / 3)), ROWS = Math.ceil(ORDER.length / COLS), STEP = Math.floor(1080 / COLS);
-    const cards = ORDER.map((id, i) => ({ id, x: 30 + (i % COLS) * STEP, y: 72 + Math.floor(i / COLS) * 118, w: STEP - 8, h: 112 }));
+    // la última tarjeta es «Al azar»
+    const IDS = ORDER.concat(['random']);
+    const COLS = Math.max(9, Math.ceil(IDS.length / 3)), ROWS = Math.ceil(IDS.length / COLS), STEP = Math.floor(1080 / COLS);
+    const cards = IDS.map((id, i) => ({ id, x: 30 + (i % COLS) * STEP, y: 72 + Math.floor(i / COLS) * 118, w: STEP - 8, h: 112 }));
+    // elige al personaje (al azar: uno que nadie más tenga, si se puede)
+    function choose(s, id) {
+      if (id === 'random') {
+        const free = ORDER.filter((c) => !slots.some((q) => q !== s && q.char === c));
+        id = H.pick(free.length ? free : ORDER);
+      }
+      s.char = id; s.ready = true;
+      s.alt = slots.filter((q) => q !== s && q.char === id).length ? (slots.indexOf(s) % 3) + 1 : 0;
+      H.Audio.sfx('select');
+    }
     // demonios: columna aparte a la derecha (sólo CPU)
     const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 1146, y: 72 + i * 118, w: 104, h: 112, demon: true }));
     const showDemons = !isCl;
@@ -274,12 +286,12 @@
           if (s.joined) { s.joined--; return; }
           const n = H.Input.devNav(s.dev);
           if (!s.char) {
-            const rowLen = (cy) => Math.min(COLS, ORDER.length - cy * COLS);
+            const rowLen = (cy) => Math.min(COLS, IDS.length - cy * COLS);
             if (n.left) { s.cx = (s.cx + rowLen(s.cy) - 1) % rowLen(s.cy); H.Audio.sfx('menu'); }
             if (n.right) { s.cx = (s.cx + 1) % rowLen(s.cy); H.Audio.sfx('menu'); }
             if (n.up) { s.cy = (s.cy + ROWS - 1) % ROWS; s.cx = Math.min(s.cx, rowLen(s.cy) - 1); H.Audio.sfx('menu'); }
             if (n.down) { s.cy = (s.cy + 1) % ROWS; s.cx = Math.min(s.cx, rowLen(s.cy) - 1); H.Audio.sfx('menu'); }
-            if (n.ok) { s.char = cardAt(s.cx, s.cy).id; s.ready = true; H.Audio.sfx('select'); s.alt = slots.filter((q) => q !== s && q.char === s.char).length ? (i % 3) + 1 : 0; }
+            if (n.ok) choose(s, cardAt(s.cx, s.cy).id);
             if (n.back && s.dev !== 'kb2' && i === 0) { H.Audio.sfx('back'); go(Title()); }
           } else {
             if (n.back) { s.char = null; s.ready = false; H.Audio.sfx('back'); }
@@ -309,6 +321,23 @@
         H._csPick = slots[0] && slots[0].char;
         // tarjetas
         cards.forEach((cd, i) => {
+          if (cd.id === 'random') {
+            const hov = hit(cd.x, cd.y, cd.w, cd.h);
+            const on = hov || slots.some((s) => s.type === 'human' && !s.char && cardAt(s.cx, s.cy) === cd);
+            c.save();
+            if (on) { c.translate(cd.x + cd.w / 2, cd.y + cd.h / 2); c.scale(1.06, 1.06); c.rotate(-0.03); c.translate(-cd.x - cd.w / 2, -cd.y - cd.h / 2); }
+            c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, sk); c.fill();
+            c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, sk); c.clip();
+            P5.cardBg(c, cd.x - sk, cd.y, cd.w + 2 * sk, cd.h, on ? P5.RED : '#1a1a1e');
+            c.save(); c.translate(cd.x + cd.w / 2, cd.y + cd.h / 2 - 8); c.rotate(Math.sin(t * 0.08) * 0.12); P5.ransom(c, '?', 0, 18, 64, { align: 'center', seed: 3 + ((t / 20) | 0) % 4 }); c.restore();
+            c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
+            c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+            c.fillText(L('AL AZAR', 'RANDOM'), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 6);
+            c.restore(); c.restore();
+            if (hov) hoverAny = true;
+            if (clicked(cd.x, cd.y, cd.w, cd.h)) { const s = slots[active]; if (s && s.type !== 'off') choose(s, 'random'); }
+            return;
+          }
           const d = defOf(cd.id);
           const hov = hit(cd.x, cd.y, cd.w, cd.h);
           const mine = slots.some((s) => s.type === 'human' && !s.char && cardAt(s.cx, s.cy) === cd);
@@ -329,7 +358,7 @@
           if (hov) H._csHov = cd.id;
           if (clicked(cd.x, cd.y, cd.w, cd.h)) {
             const s = slots[active];
-            if (s && s.type !== 'off') { s.char = cd.id; s.ready = true; s.alt = slots.filter((q) => q !== s && q.char === cd.id).length ? (active % 3) + 1 : 0; H.Audio.sfx('select'); }
+            if (s && s.type !== 'off') choose(s, cd.id);
           }
         });
         // demonios (sólo CPU): columna a la derecha

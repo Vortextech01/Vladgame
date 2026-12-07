@@ -227,7 +227,7 @@
         vic.stun = Math.floor(d * 0.55 + 2);
         vic.kbx = dir0 * (0.25 + d * 0.045);
         if (!proj && att.ground) att.kbx = -dir0 * 0.15;
-        const lag = clamp(Math.floor((d * 0.65 + 6) * 0.67), 3, 16);
+        const lag = clamp(Math.floor((d * 0.45 + 4) * 0.67), 3, 12);
         vic.freeze = lag;
         if (!proj) att.freeze = lag;
         this.fx.ring(hx, hy, '#bfe8ff', 4);
@@ -261,18 +261,20 @@
       if (r.spd && this.willKO(vic, r)) {
         vic.koFlash = 40;
         this.fx.ring(vic.x, vic.y - 7, '#ffffff', 14);
+        // cámara lenta sólo si el KO es casi seguro (aun con buen DI); larga sólo en el golpe que decide la partida
+        const sure = this.willKO(vic, r, 0.82);
         const last = this.fighters.filter((o) => o.isAlive() && (o.stocks > 1 || o === vic) && o.team !== vic.team).length <= 1 && vic.stocks <= 1;
-        this.slow = Math.max(this.slow, last && !this.training ? 70 : 24);
+        if (sure) this.slow = Math.max(this.slow, last && !this.training ? 60 : 9);
       }
       if (h.onHit) h.onHit(att, vic, this, proj);
       if (!proj && att && att.move && att.move.hit) att.move.hit(att, vic, h, this);
       return r;
     }
-    willKO(v, r) {
-      // simula la trayectoria con decaimiento y gravedad
+    willKO(v, r, k) {
+      // simula la trayectoria con decaimiento y gravedad (k < 1: con margen, p. ej. por el DI)
       const L = v.pendLaunch;
       if (!L) return false;
-      let x = v.x, y = v.y, kx = L.lx * L.spd, ky = L.ly * L.spd, vy = 0;
+      let x = v.x, y = v.y, kx = L.lx * L.spd * (k || 1), ky = L.ly * L.spd * (k || 1), vy = 0;
       const B = this.stage.blast, g = v.st.grav, cap = v.st.fall;
       for (let i = 0; i < 200; i++) {
         const m = Math.hypot(kx, ky);
@@ -659,7 +661,9 @@
       if (m && m.drawBack) m.drawBack(g, f, this);
       if (f.trail > 0 && t % 2 === 0) this.fx.smoke(f.x, f.y - 6);
       // sprite nítido
-      const bx = V.ox + f.x * V.zw, by = V.oy + f.y * V.zw, ix = Math.floor(bx), iy = Math.floor(by);
+      // durante el hitlag el golpeado vibra (como en Smash), en vez de quedarse inmóvil
+      const vib = f.freeze > 0 && f.pendLaunch ? (t % 2 ? 1 : -1) * Math.min(2.2, 0.6 + f.freeze * 0.15) : 0;
+      const bx = V.ox + f.x * V.zw + vib * (f.pendLaunch ? f.pendLaunch.lx || 1 : 1), by = V.oy + f.y * V.zw + vib * 0.5 * (f.pendLaunch ? f.pendLaunch.ly : 0), ix = Math.floor(bx), iy = Math.floor(by);
       const spr = PXo.renderSprite({ F: f.F, pose: f.pose, app: f.app, grounded: !!f.ground || f.state === 'respawn', mono, wpn: f.wpnNow(), wpnB: m && m.wpnB, t, wpnBehind: m && m.wpnBehind, fx: bx - ix, fy: by - iy }, V.zw);
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.globalAlpha = alpha;
