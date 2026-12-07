@@ -496,7 +496,8 @@
 
   // ===== Escenario y reglas =====
   const stagePreview = (st) => H.StageR.preview(st);
-  const SC = 6; // columnas en la selección de escenario
+  // columnas en la selección de escenario: siempre 3 filas (incluida la carta de "al azar")
+  const stageCols = () => Math.max(6, Math.ceil((H.STAGES.length + 1) / 3));
   function StageSelect(mode, picks) {
     let sel = 0, t = 0, row = 0;
     const isTr = mode === 'training';
@@ -510,10 +511,10 @@
       update() {
         t++;
         const n = H.Input.nav();
-        const N = H.STAGES.length + 1;
+        const N = H.STAGES.length + 1, SC = stageCols();
         if (n.left) { if (row === 0) sel = (sel + N - 1) % N; else this.adj(row, -1); H.Audio.sfx('menu'); }
         if (n.right) { if (row === 0) sel = (sel + 1) % N; else this.adj(row, 1); H.Audio.sfx('menu'); }
-        if (n.down) { if (row === 0 && sel + SC < N) sel += SC; else if (!isTr) row = Math.min(5, row + 1); H.Audio.sfx('menu'); }
+        if (n.down) { if (row === 0 && sel + SC < N) sel += SC; else if (!isTr) row = Math.min(6, row + 1); H.Audio.sfx('menu'); }
         if (n.up) { if (row === 0 && sel >= SC) sel -= SC; else if (row > 0) row = row - 1; H.Audio.sfx('menu'); }
         if (n.ok && row === 0) start(sel === H.STAGES.length ? H.pick(H.STAGES) : H.STAGES[sel]);
         if (n.back) { H.Audio.sfx('back'); go(CharSelect(mode)); }
@@ -524,6 +525,7 @@
         if (r === 3) { const U = ['orb', 'meter', 'off']; rules.ultraMode = U[(U.indexOf(rules.ultraMode) + d + 3) % 3]; }
         if (r === 4) { const I = H.ITEM_FREQ; rules.items = I[(I.indexOf(rules.items) + d + I.length) % I.length]; }
         if (r === 5) { const O = H.Audio.songOptions ? H.Audio.songOptions() : ['random']; const k = Math.max(0, O.indexOf(rules.song || 'random')); rules.song = O[(k + d + O.length) % O.length]; }
+        if (r === 6) rules.hazards = rules.hazards === false;
         H.save();
       },
       render(c) {
@@ -533,10 +535,10 @@
         P5.header(c, L('ELIGE EL ESCENARIO', 'CHOOSE A STAGE'), 40, 52, 36);
         if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { go(CharSelect(mode)); return; }
         const list = H.STAGES.concat([null]);
-        const C = SC, sk = 9;
+        const C = stageCols(), sk = 9, STEP = Math.floor(1200 / C), CW = STEP - 16;
         list.forEach((st, i) => {
           const col = i % C, rowi = Math.floor(i / C);
-          const x = 40 + col * 202, y = 92 + rowi * 150, w = 186, h = 132;
+          const x = 40 + col * STEP, y = 92 + rowi * 146, w = CW, h = 128;
           const on = i === sel && row === 0;
           if (hit(x, y, w, h)) { if (mouse.moved) { sel = i; row = 0; } hoverAny = true; }
           c.save();
@@ -547,7 +549,7 @@
           if (st) c.drawImage(stagePreview(st), x - sk, y, w + 2 * sk, h);
           else { P5.cardBg(c, x - sk, y, w + 2 * sk, h, '#2a0008'); P5.ransom(c, '?', x + w / 2, y + 86, 64, { align: 'center', seed: 2 }); }
           c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(x - sk, y + h - 26, w + 2 * sk, 26);
-          c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
+          c.font = (C > 6 ? '14px ' : '16px ') + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
           c.fillText((st ? H.T(st.name) : L('Al azar', 'Random')).toUpperCase(), x + w / 2 - 4, y + h - 7, w - 16);
           c.restore();
           if (st && st.big) { c.save(); c.translate(x + w - 30, y + 14); c.rotate(0.12); c.fillStyle = P5.RED; c.fillRect(-30, -12, 60, 22); c.font = '14px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(L('GRANDE', 'BIG'), 0, 4); c.restore(); }
@@ -562,15 +564,16 @@
             [L('Ultra', 'Ultra'), { orb: L('Esfera', 'Orb'), meter: L('Medidor', 'Meter'), off: L('No', 'Off') }[rules.ultraMode] || L('Esfera', 'Orb')],
             [L('Objetos', 'Items'), H.itemFreqLabel(rules.items)],
             [L('Canción', 'Song'), H.Audio.songLabel ? H.Audio.songLabel(rules.song) : '—'],
+            [L('Peligros', 'Hazards'), rules.hazards === false ? L('No', 'Off') : L('Sí', 'On')],
           ];
           lbls.forEach(([a, b], i) => {
-            const x = 30 + i * 246, w = 232, hh = 62, wide = i === 4;
+            const x = 30 + i * 206, w = 194, hh = 62;
             const on = row === i + 1;
             c.save();
             if (on) { c.translate(x + w / 2, ry + hh / 2); c.rotate(-0.02); c.translate(-x - w / 2, -ry - hh / 2); c.fillStyle = P5.RED; P5.para(c, x + 6, ry + 6, w, hh, 12); c.fill(); }
             c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, x, ry, w, hh, 12); c.fill();
-            c.font = '15px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = on ? P5.BLK : '#fff'; c.fillText(a.toUpperCase(), x + 18, ry + 22, 90);
-            c.textAlign = 'center'; c.font = '19px ' + H.FONT; c.fillStyle = on ? P5.RED : '#ffd0d0'; c.fillText(b.toUpperCase(), x + w / 2, ry + 50, w - 100);
+            c.font = '15px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = on ? P5.BLK : '#fff'; c.fillText(a.toUpperCase(), x + 18, ry + 22, w - 40);
+            c.textAlign = 'center'; c.font = '19px ' + H.FONT; c.fillStyle = on ? P5.RED : '#ffd0d0'; c.fillText(b.toUpperCase(), x + w / 2, ry + 50, w - 90);
             c.restore();
             if (button(c, '◀', x + 8, ry + 26, 34, 30, false, { size: 14 })) { this.adj(i + 1, -1); row = i + 1; }
             if (button(c, '▶', x + w - 40, ry + 26, 34, 30, false, { size: 14 })) { this.adj(i + 1, 1); row = i + 1; }

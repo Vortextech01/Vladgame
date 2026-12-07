@@ -12,4 +12,4 @@ Peleas por capítulos; los personajes se desbloquean al avanzar.
 
 ## Escenarios dinámicos
 
-Ideas en conversación; elegir cuáles hacer.
+Hechos: Mar Rojo, Lago Peipus y Escalera Divina (con la regla «Peligros: Sí/No»). Más ideas si hacen falta: el Arca de Noé en el diluvio, Jericó (murallas que caen), el horno de Babilonia.

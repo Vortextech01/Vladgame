@@ -533,7 +533,7 @@
     tick(M, t) {
       if (ZAP.flash > 0) ZAP.flash--;
       if (ZAP.bolt > 0) ZAP.bolt--;
-      if (M.phase !== 'play') return;
+      if (M.phase !== 'play' || H.settings.hazards === false) return;
       if (ZAP.warn > 0) {
         if (ZAP.warn % 20 === 0) H.Audio.sfx('shield');
         if (--ZAP.warn === 0) {

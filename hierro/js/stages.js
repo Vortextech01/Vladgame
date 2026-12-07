@@ -221,6 +221,7 @@
   function preview(st) {
     if (previews[st.id]) return previews[st.id];
     const cv = PX.mk(640, 360), g = cv.getContext('2d');
+    if (st.reset) st.reset(); // sin peligros a medias de un combate anterior
     const V = restView(st, 400);
     renderBG(g, st, V); renderPlat(g, st, V); renderFront(g, st, V);
     previews[st.id] = cv;
