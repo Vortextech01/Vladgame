@@ -206,7 +206,12 @@
   };
   P5.drawCut = function (c, app, cx, by, scale, opts) {
     opts = opts || {};
-    const cv = P5.cutout(app, scale, opts.pose, opts.F, opts.below);
+    let cv = P5.cutout(app, scale, opts.pose, opts.F, opts.below);
+    if (opts.silhouette) {
+      // silueta negra (personaje al azar, sin revelar)
+      if (!cv._sil) { const k = document.createElement('canvas'); k.width = cv.width; k.height = cv.height; const g = k.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a0e'; g.fillRect(0, 0, k.width, k.height); cv._sil = k; }
+      cv = cv._sil;
+    }
     c.drawImage(cv, Math.round(cx - cv.width / 2), Math.round(by - cv.height));
   };
 

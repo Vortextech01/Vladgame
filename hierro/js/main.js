@@ -212,13 +212,17 @@
     const cards = IDS.map((id, i) => ({ id, x: 30 + (i % COLS) * STEP, y: 72 + Math.floor(i / COLS) * 118, w: STEP - 8, h: 112 }));
     // elige al personaje (al azar: uno que nadie más tenga, si se puede)
     function choose(s, id) {
-      if (id === 'random') {
-        const free = ORDER.filter((c) => !slots.some((q) => q !== s && q.char === c));
-        id = H.pick(free.length ? free : ORDER);
-      }
+      // al azar: el personaje se sortea de verdad al empezar el combate y no se muestra antes
+      s.rnd = id === 'random';
+      if (s.rnd) id = rollFree(s);
       s.char = id; s.ready = true;
       s.alt = slots.filter((q) => q !== s && q.char === id).length ? (slots.indexOf(s) % 3) + 1 : 0;
       H.Audio.sfx('select');
+    }
+    function rollFree(s, list) {
+      const taken = (list || slots).filter((q) => q !== s && q.char && !q.rnd).map((q) => q.char);
+      const free = ORDER.filter((c) => !taken.includes(c));
+      return H.pick(free.length ? free : ORDER);
     }
     // demonios: columna aparte a la derecha (sólo CPU)
     const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 1146, y: 72 + i * 118, w: 104, h: 112, demon: true }));
@@ -260,6 +264,8 @@
       if (!allReady()) return;
       H.Audio.sfx('select');
       const picks = slots.map((s, i) => Object.assign({}, s, { port: i })).filter((s) => s.type !== 'off');
+      for (const p of picks) if (p.rnd) { p.char = null; }
+      for (const p of picks) if (p.rnd) { p.char = rollFree(p, picks); p.alt = picks.some((q) => q !== p && q.char === p.char) ? (p.port % 3) + 1 : 0; }
       for (const p of picks) if (!p.char) p.char = H.pick(ORDER.filter((id) => !picks.some((q) => q.char === id)).concat(ORDER)[0] ? ORDER.filter((id) => !picks.some((q) => q.char === id)) : ORDER);
       if (isVS) lastSetup.slots = slots.map((s) => Object.assign({}, s));
       if (isCl) go(Difficulty(picks[0]));
@@ -318,7 +324,7 @@
         P5.header(c, isCl ? L('CLÁSICO: ELIGE A TU SANTO', 'CLASSIC: CHOOSE YOUR SAINT') : isTr ? L('ENTRENAMIENTO', 'TRAINING') : L('ELIGE A TU SANTO', 'CHOOSE YOUR SAINT'), 40, 52, 36);
         if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { H.Audio.sfx('back'); go(Title()); return; }
         const sk = 8;
-        H._csPick = slots[0] && slots[0].char;
+        H._csPick = slots[0] && !slots[0].rnd && slots[0].char;
         // tarjetas
         cards.forEach((cd, i) => {
           if (cd.id === 'random') {
@@ -382,7 +388,7 @@
             c.restore();
             if (clicked(cd.x, cd.y, cd.w, cd.h)) {
               const s = slots[active];
-              if (s && s.type === 'cpu') { s.char = cd.id; s.alt = 0; H.Audio.sfx('select'); }
+              if (s && s.type === 'cpu') { s.char = cd.id; s.alt = 0; s.rnd = false; H.Audio.sfx('select'); }
               else H.Audio.sfx('back');
             }
           }
@@ -412,7 +418,11 @@
           if (s.type === 'off') { c.fillStyle = '#1a1a1e'; c.fillRect(x - 20, y, sw + 40, h); }
           else P5.cardBg(c, x - 14, y, sw + 28, h, H.shade(col, -0.35));
           c.fillStyle = s.type === 'off' ? '#333' : col; c.fillRect(x - 14, y, sw + 28, 50);
-          if (s.char) {
+          if (s.char && s.rnd) {
+            // silueta misteriosa
+            c.globalAlpha = 0.5; P5.drawCut(c, appOf('pedro', 0), x + sw * 0.3, y + h + 4, 11, { below: 6, silhouette: true }); c.globalAlpha = 1;
+            P5.ransom(c, '?', x + sw * 0.3, y + h - 50, 90, { align: 'center', seed: 7 + i });
+          } else if (s.char) {
             const d = defOf(s.char);
             P5.drawCut(c, appOf(s.char, s.alt), x + sw * 0.3, y + h + 4, 11, { below: 6 });
           }
@@ -430,7 +440,14 @@
             if (button(c, '+', x + sw - 46, y + 8, 36, 34, false, { size: 20 })) { s.lvl = Math.min(9, s.lvl + 1); H.Audio.sfx('menu'); }
           }
           if (s.type === 'off') return;
-          if (s.char) {
+          if (s.char && s.rnd) {
+            c.save(); c.translate(x + sw * 0.66, y + 96); c.rotate(-0.06);
+            c.fillStyle = P5.BLK; P5.para(c, -sw * 0.34, -26, sw * 0.68, 36, 8); c.fill();
+            c.font = '22px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(L('AL AZAR', 'RANDOM'), 0, 1, sw * 0.62);
+            c.restore();
+            P5.note(c, L('Se sabrá al empezar', 'Revealed at the start'), x + sw * 0.66, y + 128, 15, '#fff', 'center', sw * 0.62);
+            if (s.type === 'human') { c.save(); c.translate(x + sw - 40, y + h - 70); c.rotate(-0.12); P5.ransom(c, L('¡LISTO!', 'READY!'), 0, 0, 20, { align: 'center', seed: 4 }); c.restore(); }
+          } else if (s.char) {
             const d = defOf(s.char);
             const nm = H.T(d.name).toUpperCase();
             c.save(); c.translate(x + sw * 0.66, y + 96); c.rotate(-0.06);
@@ -444,16 +461,44 @@
             txt(c, s.type === 'cpu' ? L('AL AZAR', 'RANDOM') : L('ELIGE…', 'CHOOSE…'), x + sw / 2, y + 146, 30, 'rgba(255,255,255,.75)', 'center');
           }
         });
-        // barra de listo
-        if (allReady()) {
-          const j = Math.sin(t * 0.15) * 3;
-          c.save(); c.translate(H.W / 2 + 120, 448 + j * 0.3); c.rotate(-0.02);
-          c.fillStyle = P5.BLK; P5.para(c, -330, -22, 660, 44, 16); c.fill();
-          c.fillStyle = P5.RED; P5.para(c, -320, -17, 640, 34, 14); c.fill();
+        // barra de listo: una franja grande, imposible de no ver (como en Smash)
+        const rdy = allReady();
+        if (rdy && !this.wasReady) { H.Audio.sfx('ultraReady'); this.readyT = 0; }
+        this.wasReady = rdy;
+        if (rdy) {
+          const k = Math.min(1, (this.readyT = (this.readyT || 0) + 1) / 10), cx = H.W / 2 + 130, cy = 424, bw = 960 * (0.6 + 0.4 * k), bh = 92;
+          const pulse = 0.5 + 0.5 * Math.sin(t * 0.2);
+          const bx = cx - bw / 2, by = cy - bh / 2;
+          if (hit(bx, by, bw, bh)) hoverAny = true;
+          c.save(); c.translate(cx, cy); c.rotate(-0.025); c.translate(-cx, -cy);
+          c.fillStyle = 'rgba(0,0,0,.55)'; P5.para(c, bx + 8, by + 10, bw, bh, 22); c.fill();
+          c.fillStyle = '#fff'; P5.para(c, bx - 6, by - 6, bw + 12, bh + 12, 24); c.fill();
+          c.fillStyle = P5.BLK; P5.para(c, bx, by, bw, bh, 22); c.fill();
+          c.fillStyle = P5.RED; P5.para(c, bx + 8, by + 8, bw - 16, bh - 16, 20); c.fill();
+          c.globalAlpha = 0.25 * pulse; c.fillStyle = '#fff'; P5.para(c, bx + 8, by + 8, bw - 16, bh - 16, 20); c.fill(); c.globalAlpha = 1;
           c.restore();
-          P5.ransom(c, H.touch && H.touch.on ? L('¡LISTOS! TOCA AQUÍ', 'READY! TAP HERE') : L('¡LISTOS! PULSA ENTER', 'READY! PRESS ENTER'), H.W / 2 + 120, 458, 26, { align: 'center', seed: 21 });
-          if (clicked(H.W / 2 + 120 - 330, 424, 660, 48)) proceed();
-          if (hit(H.W / 2 + 120 - 330, 424, 660, 48)) hoverAny = true;
+          if (k >= 1) {
+            P5.ransom(c, L('¡A PELEAR!', "LET'S FIGHT!"), bx + 250, cy + 18, 50, { align: 'center', seed: 21 });
+            // cómo seguir: teclas bien grandes
+            const keyCap = (label, x, w) => {
+              c.fillStyle = P5.BLK; c.fillRect(x + 3, cy - 20, w, 42);
+              c.fillStyle = '#fff'; c.fillRect(x, cy - 23, w, 42);
+              c.font = '24px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = P5.BLK; c.fillText(label, x + w / 2, cy + 7);
+              return x + w;
+            };
+            c.font = '22px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = '#fff';
+            if (H.touch && H.touch.on) {
+              c.font = '30px ' + H.FONT; c.fillText(L('TOCA AQUÍ ▶', 'TAP HERE ▶'), bx + 520, cy + 10);
+            } else {
+              let x = bx + 470;
+              c.fillText(L('PULSA', 'PRESS'), x, cy + 6); x += 78;
+              x = keyCap('ENTER', x, 100) + 14;
+              c.font = '22px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = '#fff'; c.fillText(L('O', 'OR'), x, cy + 6); x += 30;
+              x = keyCap(L('CLIC', 'CLICK'), x, 80) + 14;
+              c.font = '30px ' + H.FONT; c.fillStyle = '#fff'; c.textAlign = 'left'; c.fillText('▶'.repeat(1 + ((t >> 4) % 3)), x, cy + 10);
+            }
+          }
+          if (clicked(bx, by, bw, bh)) proceed();
         } else {
           P5.note(c, isCl ? L('Elige con las flechas + Z, o con el ratón.', 'Pick with the arrows + Z, or the mouse.') : L('Cada jugador elige con su control (Z o J / botón A). Haz clic en una ranura para elegir su personaje con el ratón.', 'Each player picks with their controls (Z or J / A button). Click a slot to pick its fighter with the mouse.'), H.W / 2 + 140, 456, 16, '#fff', 'center', 860);
         }
@@ -489,7 +534,8 @@
         txt(c, desc.toUpperCase(), H.W / 2, 430, 34, lvl >= 7 ? '#ffd0d0' : '#fff', 'center');
         if (button(c, L('¡Comenzar!', 'Begin!'), H.W / 2 - 150, 480, 300, 54, true, { size: 26 })) { H.Audio.sfx('select'); startClassic(pick, lvl); }
         if (button(c, '◀ ' + L('Atrás', 'Back'), 40, 40, 140, 40, false, { size: 18 })) go(CharSelect('classic'));
-        H.PX.portrait(c, appOf(pick.char, pick.alt), 200, 690, 11, 1, H.pose({ w: H.WPN[defOf(pick.char).app.wpn] ? H.WPN[defOf(pick.char).app.wpn].idle : 0 }), t);
+        if (pick.rnd) { H.P5.drawCut(c, appOf('pedro', 0), 200, 700, 11, { silhouette: true }); H.P5.ransom(c, '?', 200, 560, 150, { align: 'center', seed: 3 }); }
+        else H.PX.portrait(c, appOf(pick.char, pick.alt), 200, 690, 11, 1, H.pose({ w: H.WPN[defOf(pick.char).app.wpn] ? H.WPN[defOf(pick.char).app.wpn].idle : 0 }), t);
       },
     };
   }
