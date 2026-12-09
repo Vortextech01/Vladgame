@@ -115,7 +115,7 @@
         c.fillStyle = P5.BLK; P5.para(c, 700 + slide, 40, 560, 600, 80); c.fill();
         c.save(); P5.para(c, 712 + slide, 52, 536, 576, 78); c.clip();
         P5.cardBg(c, 600 + slide, 40, 760, 600);
-        P5.drawCut(c, d.app, 990 + slide, 652, 30, { below: 4 });
+        P5.drawCut(c, d.app, 990 + slide, 652, 30, { below: 4, pose: H.csPose(ORDER[k]) });
         c.restore();
         c.restore();
         c.save(); c.translate(1000 + slide * 0.5, 655); c.rotate(-0.06);
@@ -353,7 +353,7 @@
           c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, sk); c.fill();
           c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, sk); c.clip();
           P5.cardBg(c, cd.x - sk, cd.y, cd.w + 2 * sk, cd.h, on ? P5.RED : i % 2 ? '#b80016' : '#9a0012');
-          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6 });
+          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6, pose: H.csPose(cd.id) });
           c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
           c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
           c.fillText(d.card ? H.T(d.card).toUpperCase() : (d.short ? H.T(d.short) : H.T(d.name)).replace(/ ?(Arcángel|Archangel)|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').trim().toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
@@ -379,7 +379,7 @@
             c.fillStyle = hov ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, 8); c.fill();
             c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, 8); c.clip();
             P5.cardBg(c, cd.x - 8, cd.y, cd.w + 16, cd.h, '#2a0008');
-            P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6 });
+            P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6, pose: H.csPose(cd.id) });
             c.fillStyle = hov ? '#fff' : P5.BLK; c.fillRect(cd.x - 8, cd.y + cd.h - 22, cd.w + 16, 22);
             c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = hov ? P5.BLK : '#ff6a7a';
             c.fillText(H.T(d.name).toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 6);
@@ -424,7 +424,7 @@
             P5.ransom(c, '?', x + sw * 0.3, y + h - 50, 90, { align: 'center', seed: 7 + i });
           } else if (s.char) {
             const d = defOf(s.char);
-            P5.drawCut(c, appOf(s.char, s.alt), x + sw * 0.3, y + h + 4, 11, { below: 6 });
+            P5.drawCut(c, appOf(s.char, s.alt), x + sw * 0.3, y + h + 4, 11, { below: 6, pose: H.csPose(s.char) });
           }
           c.restore();
           if (clicked(x, y + 50, sw, h - 50)) { active = i; H.Audio.sfx('menu'); }

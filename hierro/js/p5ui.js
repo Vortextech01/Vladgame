@@ -171,7 +171,7 @@
   // below: unidades del cuerpo que quedan por debajo del borde (6 = busto, 0 = cuerpo entero)
   P5.cutout = function (app, scale, pose, F, below) {
     below = below === undefined ? 6 : below;
-    const key = (app.id || app.robe || '') + '|' + (app.alt || 0) + '|' + app.robe + app.mantle + app.hair + '|' + scale + '|' + (F || 1) + '|' + below;
+    const key = (app.id || app.robe || '') + '|' + (app.alt || 0) + '|' + app.robe + app.mantle + app.hair + '|' + scale + '|' + (F || 1) + '|' + below + '|' + (pose ? pose._k || JSON.stringify(pose) : '');
     let cv = CUT.get(key);
     if (cv) return cv;
     // pixel-art en alta resolución (más detalle que el sprite del combate), luego ampliado p veces
@@ -206,7 +206,10 @@
   };
   P5.drawCut = function (c, app, cx, by, scale, opts) {
     opts = opts || {};
-    let cv = P5.cutout(app, scale, opts.pose, opts.F, opts.below);
+    const F = opts.F || (opts.pose && opts.pose._F) || 1;
+    let cv = P5.cutout(app, scale, opts.pose, F, opts.below);
+    // mirando a la izquierda el dibujo queda corrido: se compensa
+    if (F < 0) cx += scale * 1.3;
     if (opts.silhouette) {
       // silueta negra (personaje al azar, sin revelar)
       if (!cv._sil) { const k = document.createElement('canvas'); k.width = cv.width; k.height = cv.height; const g = k.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a0e'; g.fillRect(0, 0, k.width, k.height); cv._sil = k; }
