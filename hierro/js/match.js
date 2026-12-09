@@ -200,7 +200,7 @@
       const src = proj ? proj : att;
       // contraataques
       const vm = vic.state === 'attack' && vic.move;
-      if (vm && vm.counter && vic.mf >= vm.counter[0] && vic.mf <= vm.counter[1] && !h.unblockable && att) {
+      if (vm && vm.counter && vic.mf >= vm.counter[0] && vic.mf <= vm.counter[1] && !h.unblockable && att && !(att.def && att.def.noGuile)) {
         vm.onCounter(vic, att, h, this, proj);
         return { countered: true };
       }

@@ -182,6 +182,25 @@
     H.PIXEL = true; H.PXU = 1 / zz;
     H.drawFighter(hg, { app, F: F || 1, pose: pose || H.pose({ t: 4, w: H.WPN[app.wpn] ? H.WPN[app.wpn].idle : 0 }), grounded: true, t: 0, x: 0, y: 0 });
     H.PIXEL = false;
+    return P5._finishCut(hi, hg, key, scale, p, z, ox, oy, below);
+  };
+  // retrato de frente (busto) con su objeto: mismo acabado pixelado y contorneado
+  P5.bustCut = function (app, id, scale, below) {
+    below = below === undefined ? 6 : below;
+    const key = 'B|' + id + '|' + (app.alt || 0) + '|' + app.robe + app.mantle + app.hair + app.skin + '|' + scale + '|' + below;
+    let cv = CUT.get(key);
+    if (cv) return cv;
+    const p = Math.max(2, Math.round(scale / 9)), z = scale / p;
+    const S = 480, ox = 240, oy = 400;
+    const hi = mk(S, S), hg = hi.getContext('2d', { willReadFrequently: true });
+    hg.setTransform(z, 0, 0, z, ox, oy);
+    H.PIXEL = true; H.PXU = 1 / z;
+    try { H.drawBust(hg, app, id, 0); } finally { H.PIXEL = false; }
+    return P5._finishCut(hi, hg, key, scale, p, z, ox, oy, below);
+  };
+  P5._finishCut = function (hi, hg, key, scale, p, z, ox, oy, below) {
+    const S = 480;
+    let cv;
     hg.setTransform(1, 0, 0, 1, 0, 0); hg.globalAlpha = 1;
     H.PX.crisp(hg, S, S, [20, 12, 24], true);
     const cw = Math.round(26 * z), ch = Math.round((24 - below) * z), cx0 = Math.round(ox - 13 * z), cy0 = Math.round(oy + below * z - 24 * z);
@@ -207,9 +226,9 @@
   P5.drawCut = function (c, app, cx, by, scale, opts) {
     opts = opts || {};
     const F = opts.F || (opts.pose && opts.pose._F) || 1;
-    let cv = P5.cutout(app, scale, opts.pose, F, opts.below);
+    let cv = opts.bust && H.drawBust ? P5.bustCut(app, opts.bust, scale, opts.below) : P5.cutout(app, scale, opts.pose, F, opts.below);
     // mirando a la izquierda el dibujo queda corrido: se compensa
-    if (F < 0) cx += scale * 1.3;
+    if (F < 0 && !opts.bust) cx += scale * 1.3;
     if (opts.silhouette) {
       // silueta negra (personaje al azar, sin revelar)
       if (!cv._sil) { const k = document.createElement('canvas'); k.width = cv.width; k.height = cv.height; const g = k.getContext('2d'); g.drawImage(cv, 0, 0); g.globalCompositeOperation = 'source-in'; g.fillStyle = '#0a0a0e'; g.fillRect(0, 0, k.width, k.height); cv._sil = k; }

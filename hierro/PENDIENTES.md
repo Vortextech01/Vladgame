@@ -12,7 +12,7 @@ Peleas por capítulos; los personajes se desbloquean al avanzar.
 
 ## Personajes
 
-Hechos (con golpes normales propios, cada uno con otra forma de jugar): San Miguel rehecho, Jonás, Melquisedec, Marcos, Lucas, Felipe, Judas Tadeo, Bartolomé, Santiago el Justo y Matías. Para el modo historia quedan como desbloqueables posibles.
+Hechos (con golpes normales propios, cada uno con otra forma de jugar): San Miguel rehecho, Jonás, Melquisedec, Marcos, Lucas, Felipe, Judas Tadeo, Bartolomé, Santiago el Justo y Matías. Segunda pasada: retratos de frente con objeto propio en la selección; Lucas, Marcos, Bartolomé y Santiago el Justo rehechos con movimientos bíblicos; Fulgor de tres colores y picada para Miguel; nuevo gran pez de Jonás. Para el modo historia quedan como desbloqueables posibles.
 
 ## Escenarios dinámicos
 

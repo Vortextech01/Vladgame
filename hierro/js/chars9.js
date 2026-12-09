@@ -1,5 +1,5 @@
 // Super Bible Bros — personajes IX:
-// San Bartolomé (el todoterreno: combos rápidos, higos que rebotan, odre que empuja, tornado),
+// San Bartolomé (sin engaño: higos, ídolos rotos, cielo abierto, la higuera),
 // Santiago el Justo (luchador pesado de cadenas de golpes, puño perfecto con el tiempo justo, rabia y agarre en salto) y
 // San Matías (elegido a suertes: fe como maná, hechizos de tres niveles, golpes críticos y un menú de suertes al azar).
 (function () {
@@ -16,9 +16,9 @@
   };
 
   // =====================================================================
-  // SAN BARTOLOMÉ (Natanael) — el todoterreno: normales rápidas que encadenan (uair de poco empuje,
-  // fair meteórico), higos que rebotan, odre de Caná que empuja sin dañar, salto de la higuera
-  // y un tornado que sube si machacas B.
+  // SAN BARTOLOMÉ (Natanael) — «israelita sin engaño»: los contraataques no le funcionan.
+  // Normales rápidas que encadenan, higos que rebotan, embestida que rompe ídolos (y escudos),
+  // la escala de Jacob del cielo abierto (Jn 1:51) y una higuera que plantar.
   // =====================================================================
   CH.bartolome = {
     id: 'bartolome',
@@ -54,113 +54,165 @@
       dair: { anim: 'stomp', air: true, T: 40, landLag: 14, hits: [hb(6, 20, 'fF', 0, 0.5, 3, 1.4, 290, 10, 8, { rehit: 3 }), hb(21, 23, 'fF', 0, 0.5, 3.2, 5, 361, 32, 80, { g: 1 })], sfx: 'swing' },
     },
     throws: { b: { fxType: 'big', T: 44 } },
-    tick(f, M, tr) { if (f.ground) tr.tornUp = 0; },
+    // Israelita sin engaño (Jn 1:47): los contraataques no funcionan contra él
+    noGuile: true,
+    tick(f, M, tr) {},
     specials: {
       // Higos: rebotan por el suelo (máx. 2)
       nspec: {
-        anim: 'point', T: 30, S: 10, E: 12, iasa: 22, sfx: 'swing',
+        anim: 'point', T: 28, S: 9, E: 11, iasa: 20, sfx: 'swing',
         ai: { kind: 'proj', range: [14, 100], dy: [-8, 10] },
         frame(f, M, mf) {
-          if (mf !== 10 || countProj(M, f, 'higo') >= 2) return;
+          if (mf !== 9 || countProj(M, f, 'higo') >= 2) return;
           const h = hand(f);
           shoot(f, M, {
-            kind: 'higo', x: h[0] + f.F * 2, y: h[1], vx: f.F * 1.9, vy: 0.6, grav: 0.12, r: 1.7, life: 90, bounce: 0.95, softHit: true,
-            hit: { d: 5, a: 361, bk: 14, kg: 30, fx: 'fire' },
-            onGround(p, q, M) { p.y = q.y - p.r * 0.5; p.vy = -1.6; p.bn = (p.bn || 0) + 1; if (p.bn > 5) p.kill(M); },
-            drawFn(c, p) {
-              c.fillStyle = '#5a2a5a'; c.beginPath(); c.arc(p.x, p.y, 1.6, 0, TAU); c.fill();
-              c.fillStyle = '#8a4a7a'; c.beginPath(); c.arc(p.x - 0.5, p.y - 0.5, 0.6, 0, TAU); c.fill();
-              c.fillStyle = '#3a6a2a'; c.fillRect(p.x - 0.3, p.y - 2.4, 0.6, 1);
-            },
+            kind: 'higo', x: h[0] + f.F * 2, y: h[1], vx: f.F * 2.0, vy: 0.6, grav: 0.12, r: 1.9, life: 100, bounce: 0.95, softHit: true, reflect: false,
+            hit: { d: 7, a: 50, bk: 22, kg: 40 },
+            onGround(p, q, M) { p.y = q.y - p.r * 0.5; p.vy = -1.7; p.bn = (p.bn || 0) + 1; if (p.bn > 5) p.kill(M); },
+            onDie(p, M) { M.fx.burst(p.x, p.y, '#8a3a7a', 0.4); },
+            drawFn(c, p) { drawFig(c, p.x, p.y, 1, p.t * 0.2); },
           });
         },
       },
-      // Odre de Caná: mantén para cargar; un chorro que empuja mucho y no hace daño
+      // Ídolos rotos: embestida con el hombro con superarmadura que revienta escudos
+      // (la tradición cuenta que en Armenia los ídolos se quebraban ante él)
       sspec: {
-        anim: 'point', T: 40, S: 12, E: 28, iasa: 34, sfx: 'water',
-        ai: { kind: 'proj', range: [6, 50], dy: [-10, 8], charge: 30 },
+        T: 46, S: 10, E: 24, sfx: 'swingH', armor: [6, 24], armorK: 80,
+        pose: (f, mf) => (mf < 10 ? P({ t: -10, h: -4, fa1: -40, fa2: 60, ba1: -60, ba2: 70, fl1: 10, fl2: -20, bl1: -30, bl2: -20 }) : P({ t: 30, h: 6, fa1: 20, fa2: 90, ba1: -30, ba2: 100, fl1: 40, fl2: -30, bl1: -40, bl2: -20 })),
+        hits: [hb(10, 22, 'body', 1.5, -1, 4.2, 12, 45, 46, 84, { fx: 'big', shieldDmg: 18 })],
+        ai: { kind: 'dash', range: [6, 40] },
+        start(f) { f.vx *= 0.3; },
         frame(f, M, mf) {
-          if (holdCharge(f, mf, 10, 50)) return;
-          if (!f.ground) f.vy = Math.min(f.vy, 0.5);
-          if (mf < 12 || mf > 26 || mf % 2) return;
-          const k = 0.6 + (f.mvar.ch || 0) / 50, h = hand(f);
-          shoot(f, M, {
-            kind: 'odre', x: h[0] + f.F * 3, y: h[1], vx: f.F * 3.6, vy: H.rand(-0.2, 0.2), r: 2.4, life: 14, solid: false, reflect: false, pierce: 9, rehit: 6,
-            hit: null,
-            update(p, M) {
-              // empuja sin golpear
-              for (const v of foes(M, f)) {
-                if (v.state === 'ledge' || v.state === 'grabbed' || v.intang > 0) continue;
-                const b = v.hurtbox();
-                if (!H.circRect(p.x, p.y, p.r + 1, b[0], b[1], b[2], b[3])) continue;
-                v.x += p.F * 0.75 * k; if (!v.ground) v.vx = lerp(v.vx, p.F * 1.2 * k, 0.2);
-              }
-            },
-            drawFn(c, p) { c.fillStyle = 'rgba(140,40,70,.7)'; c.beginPath(); c.ellipse(p.x, p.y, 2.4, 1.3, 0, 0, TAU); c.fill(); c.fillStyle = 'rgba(220,140,170,.6)'; c.beginPath(); c.arc(p.x + p.F, p.y - 0.4, 0.6, 0, TAU); c.fill(); },
-          });
+          if (mf < 10) { f.vx *= 0.8; return; }
+          if (mf <= 22) { f.vx = f.F * 2.8; if (!f.ground) f.vy = Math.min(f.vy, 0.5); if (mf % 3 === 0) M.fx.dust(f.x, f.y, -f.F, 0.6); }
+          else f.vx *= 0.75;
         },
-        drawBack(c, f) { if (f.mf < 30) { const h = hand(f); c.fillStyle = '#7a4a2a'; c.beginPath(); c.ellipse(h[0], h[1] + 0.5, 2.2, 1.6, 0, 0, TAU); c.fill(); } },
+        drawFront(c, f) { if (f.mf >= 10 && f.mf <= 22) glow(c, f.x + f.F * 4, f.y - 8, 7, '#ffe08a', 0.35); },
       },
-      // Salto de la higuera: gancho que sube con monedas de oro
+      // Cielo abierto (Jn 1:51): una escala de luz por la que sube; los ángeles golpean a su paso
       uspec: {
-        anim: 'uppercut', T: 46, S: 3, E: 22, ledge: 10, helpless: true, drift: 0.9, grav: 0, sfx: 'swingH',
-        pose: (f, mf) => P({ t: -8, h: -12, fa1: 175, fa2: 0, ba1: 40, ba2: 70, fl1: 40, fl2: -70, bl1: -10, bl2: -30 }),
-        hits: [hb(3, 4, 'hF', 0, 0, 3.4, 5, 85, 20, 12, { fx: 'gold' }), hb(5, 16, 'hF', 0, 0, 3.2, 1, 88, 12, 6, { g: 1, rehit: 3, fx: 'gold' }), hb(17, 19, 'hF', 0, 0, 3.6, 3, 75, 50, 110, { g: 2, fx: 'gold' })],
-        vel: [[3, 20, null, -3.3]],
-        ai: { kind: 'recover', up: 64, side: 24 },
-        start(f) { f.vx = f.F * 0.9 + f.ix * 0.6; },
-        frame(f, M, mf) { if (mf % 4 === 0 && mf < 20) M.fx.add({ k: 'dot', x: f.x + H.rand(-3, 3), y: f.y - 14, vx: H.rand(-0.5, 0.5), vy: -0.6, life: 18, max: 18, r: 0.9, c: '#ffd040' }); },
-      },
-      // Tornado: gira con muchos golpes; machaca B para subir un poco (una vez por salto)
-      dspec: {
-        T: 56, S: 6, E: 40, sfx: 'wind',
-        pose: (f, mf) => P({ t: 0, fa1: 95, fa2: 0, ba1: 95, ba2: 0, w: 0, fl1: 10, fl2: -10, bl1: -10, bl2: -10, y: Math.sin(mf * 0.7) * 0.4 }),
-        hits: [hb(6, 34, 'body', 0, -2, 7, 1.4, 50, 12, 6, { rehit: 4 }), hb(36, 40, 'body', 0, -2, 7.5, 5, 50, 52, 96, { g: 1, fx: 'big' })],
-        ai: { kind: 'melee', range: [0, 14] },
-        start(f) { f.mvar.up = 0; },
+        T: 50, S: 6, E: 34, ledge: 10, helpless: true, drift: 1.0, grav: 0, sfx: 'light',
+        pose: (f, mf) => P({ t: -4, h: -12, fa1: 170 + (mf % 8 < 4 ? 0 : -30), fa2: 10, ba1: 150 - (mf % 8 < 4 ? 30 : 0), ba2: 10, fl1: mf % 8 < 4 ? 60 : 10, fl2: -80, bl1: mf % 8 < 4 ? -10 : 40, bl2: -70 }),
+        ai: { kind: 'recover', up: 82, side: 26 },
+        start(f) { f.mvar.once = new Set(); f.vx *= 0.4; f.mvar.x0 = f.x; f.mvar.y0 = f.y; },
         frame(f, M, mf) {
-          f.vx = lerp(f.vx, f.ix * 1.3, 0.12);
-          if (!f.ground && f.vy > 0) f.vy *= 0.88;
-          if (mf > 6 && mf < 34 && (f.pressed('special') || (f.cpu && mf % 9 === 0)) && !f.tr.tornUp && f.mvar.up < 5) { f.use('special'); f.mvar.up++; f.vy = Math.min(f.vy, -1.3); f.ground = null; if (f.mvar.up >= 5) f.tr.tornUp = 1; }
-          if (mf % 5 === 0) M.fx.add({ k: 'dot', x: f.x + H.rand(-6, 6), y: f.y - H.rand(0, 12), vx: H.rand(-0.6, 0.6), vy: -0.2, life: 12, max: 12, r: 0.6, c: '#e8f0ff' });
+          if (mf < 6) { f.vy = Math.min(f.vy, 0) * 0.3; return; }
+          if (mf <= 34) {
+            f.vy = -3.0; f.ground = null; f.vx = lerp(f.vx, f.ix * 0.9, 0.15);
+            if (mf % 6 === 0) { f.mvar.once.clear(); sfx('harp'); }
+            strikeF(f, M, 0, -9, 6.5, { d: 3, a: 88, bk: 40, kg: 22, fx: 'light' }, f.mvar.once);
+            if (mf === 34) strikeF(f, M, 0, -10, 7, { d: 6, a: 80, bk: 52, kg: 90, fx: 'light' });
+          }
         },
         drawBack(c, f) {
-          // los brazos extendidos girando
-          const a = f.mf * 0.8;
-          c.strokeStyle = 'rgba(232,240,255,.5)'; c.lineWidth = 0.6;
-          for (let i = 0; i < 3; i++) { c.beginPath(); c.ellipse(f.x, f.y - 3 - i * 4, 8 - i, 2, 0, a + i, a + i + 3); c.stroke(); }
+          if (f.state !== 'attack' || f.mf < 6) return;
+          // la escala de Jacob
+          const x = f.mvar.x0, y0 = f.mvar.y0 + 2, top = Math.min(f.y - 24, y0 - 20), a = Math.min(1, (f.mf - 6) / 6) * (f.mf > 40 ? (50 - f.mf) / 10 : 1);
+          c.save(); c.globalAlpha = 0.75 * Math.max(0, a);
+          glow(c, x, (y0 + top) / 2, 18, '#fff4c0', 0.25);
+          c.strokeStyle = '#ffe9a0'; c.lineWidth = 0.7;
+          c.beginPath(); c.moveTo(x - 3, y0); c.lineTo(x - 3, top); c.moveTo(x + 3, y0); c.lineTo(x + 3, top); c.stroke();
+          for (let y = y0; y > top; y -= 3.4) { c.beginPath(); c.moveTo(x - 3, y); c.lineTo(x + 3, y); c.stroke(); }
+          // ángeles que suben y bajan
+          for (let i = 0; i < 3; i++) {
+            const k = ((f.mf * 0.03 + i / 3) % 1), ay = i % 2 ? y0 - (y0 - top) * k : top + (y0 - top) * k, ax = x + (i % 2 ? 6 : -6);
+            c.fillStyle = '#fffbe8'; c.beginPath(); c.ellipse(ax, ay, 1.2, 2, 0, 0, TAU); c.fill();
+            c.beginPath(); c.moveTo(ax, ay - 1); c.lineTo(ax - 2.6, ay - 2.6); c.lineTo(ax - 1, ay); c.moveTo(ax, ay - 1); c.lineTo(ax + 2.6, ay - 2.6); c.lineTo(ax + 1, ay); c.fill();
+          }
+          c.restore();
+        },
+      },
+      // Bajo la higuera: planta una higuera (máx. 1). Deja caer higos sobre los rivales que pasan
+      // debajo, y a Bartolomé, sentado a su sombra, lo cura poco a poco.
+      dspec: {
+        anim: 'throwD', T: 34, S: 12, E: 12, iasa: 28, sfx: 'rock',
+        ai: { kind: 'trap', range: [0, 36] },
+        frame(f, M, mf) {
+          if (mf !== 12) return;
+          const q = ground(M, f.x, f.y - 2);
+          if (!q || Math.abs(q.y - f.y) > 6) { M.fx.spark(f.x, f.y, '#4a8a3a', 0.5); return; }
+          for (const p of M.projs) if (p.owner === f && p.kind === 'higuera') p.life = Math.min(p.life, 20);
+          shoot(f, M, {
+            kind: 'higuera', x: f.x, y: q.y, vx: 0, vy: 0, r: 8, life: 600, solid: false, reflect: false, hit: null, cd: 0,
+            update(p, M) {
+              if (p.cd > 0) p.cd--;
+              // higos para los rivales que pasan debajo
+              for (const v of foes(M, f)) {
+                if (p.cd > 0 || !v.canBeHit()) continue;
+                if (Math.abs(v.x - p.x) > 9 || v.y < p.y - 20 || v.y > p.y + 3) continue;
+                p.cd = 40;
+                shoot(f, M, {
+                  kind: 'higoCae', x: v.x + H.rand(-1, 1), y: p.y - 20, vx: 0, vy: 0.6, grav: 0.18, r: 1.8, life: 40, softHit: true, reflect: false,
+                  hit: { d: 5, a: 70, bk: 26, kg: 30 },
+                  onGround(h, q2, M) { h.kill(M); },
+                  drawFn(c, h) { drawFig(c, h.x, h.y, 1, 0); },
+                });
+              }
+              // sombra que cura
+              if (Math.abs(f.x - p.x) < 9 && Math.abs(f.y - p.y) < 3 && f.ground && p.t % 50 === 0 && f.damage > 0) {
+                f.damage = Math.max(0, f.damage - 1);
+                M.fx.add({ k: 'dot', x: f.x, y: f.y - 10, vx: 0, vy: -0.5, life: 20, max: 20, r: 0.8, c: '#9affc0' });
+              }
+            },
+            drawFn(c, p) {
+              const g = Math.min(1, p.t / 18), a = Math.min(1, p.life / 30);
+              c.save(); c.globalAlpha = a;
+              c.fillStyle = '#5a3a1a'; c.fillRect(p.x - 0.8, p.y - 14 * g, 1.6, 14 * g);
+              c.strokeStyle = '#5a3a1a'; c.lineWidth = 0.7; c.beginPath(); c.moveTo(p.x, p.y - 10 * g); c.lineTo(p.x - 4 * g, p.y - 15 * g); c.moveTo(p.x, p.y - 11 * g); c.lineTo(p.x + 4 * g, p.y - 16 * g); c.stroke();
+              for (const [dx, dy, r] of [[-5, -17, 4.2], [0, -20, 5], [5, -17, 4.2], [-2.5, -15, 3.5], [3, -14.5, 3.4]]) {
+                c.fillStyle = r > 4.5 ? '#3a7a2a' : '#4a8a3a'; c.beginPath(); c.ellipse(p.x + dx * g, p.y + dy * g, r * g, r * 0.7 * g, 0, 0, TAU); c.fill();
+              }
+              if (g >= 1) for (const [dx, dy] of [[-4, -16], [2, -19], [5, -15.5], [-1, -14]]) drawFig(c, p.x + dx, p.y + dy, 0.6, 0);
+              c.restore();
+            },
+          });
+          M.fx.burst(f.x, q.y - 2, '#4a8a3a', 0.6);
         },
       },
     },
     ultra: gatherUltra({
-      name: ['Bajo la higuera', 'Under the Fig Tree'],
-      line: ['«Rabí, tú eres el Hijo de Dios»', '“Rabbi, You are the Son of God”'],
-      hit: { d: 30, a: 60, bk: 82, kg: 92 }, fx: 'gold', sfx: 'light',
-      pose: (t) => P({ fa1: 160, fa2: 10, ba1: -30, ba2: 20, t: -4, h: -10 }),
+      name: ['Veréis el cielo abierto', 'You Shall See Heaven Open'],
+      line: ['«Veréis el cielo abierto, y a los ángeles de Dios subir y bajar»', '“You shall see heaven open, and the angels of God ascending and descending”'],
+      hit: { d: 30, a: 70, bk: 82, kg: 92 }, fx: 'light', sfx: 'harp',
+      pose: (t) => P({ fa1: 160, fa2: 10, ba1: 150, ba2: 20, t: -4, h: -10 }),
       draw(c, d, t) {
         const cx = d.cx, k = clamp((t - 10) / 30, 0, 1);
-        c.save(); c.globalAlpha = 0.5 * k; c.fillStyle = '#0a1a0a'; c.fillRect(cx - 240, -200, 480, 260); c.restore();
-        // una gran higuera de la que caen higos
-        c.fillStyle = H.rgba('#5a3a1a', k); c.fillRect(cx - 4, -60, 8, 60);
-        for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI, r = 34 * k; c.fillStyle = H.rgba(i % 2 ? '#3a7a2a' : '#2a5a1a', k); c.beginPath(); c.ellipse(cx + Math.cos(a) * r, -64 - Math.sin(a) * r * 0.7, 16 * k, 10 * k, a, 0, TAU); c.fill(); }
-        if (t > 50 && t < 150) for (let i = 0; i < 10; i++) { const x = cx - 40 + ((i * 23) % 80), y = -80 + ((t * 2 + i * 17) % 90); c.fillStyle = '#5a2a5a'; c.beginPath(); c.arc(x, y, 1.6, 0, TAU); c.fill(); }
+        c.save(); c.globalAlpha = 0.55 * k; c.fillStyle = '#0a0a1a'; c.fillRect(cx - 240, -200, 480, 260); c.restore();
+        // el cielo se abre
+        const w = 70 * k;
+        glow(c, cx, -150, 90 * k, '#fff4c0', 0.6);
+        c.fillStyle = H.rgba('#fff8e0', 0.8 * k); c.beginPath(); c.moveTo(cx - w, -200); c.lineTo(cx + w, -200); c.lineTo(cx + w * 0.3, -40); c.lineTo(cx - w * 0.3, -40); c.fill();
+        // ángeles que suben y bajan por la luz
+        for (let i = 0; i < 8; i++) {
+          const kk = ((t * 0.012 + i / 8) % 1), y = i % 2 ? -40 - 150 * kk : -190 + 150 * kk, x = cx + (i % 4 - 1.5) * 18;
+          c.fillStyle = H.rgba('#ffffff', 0.9 * k); c.beginPath(); c.ellipse(x, y, 3, 5, 0, 0, TAU); c.fill();
+          c.beginPath(); c.moveTo(x, y - 2); c.lineTo(x - 8, y - 7); c.lineTo(x - 3, y + 1); c.moveTo(x, y - 2); c.lineTo(x + 8, y - 7); c.lineTo(x + 3, y + 1); c.fill();
+        }
       },
     }),
   };
+  function drawFig(c, x, y, k, rot) {
+    c.save(); c.translate(x, y); c.rotate(rot || 0); c.scale(k, k);
+    c.fillStyle = '#2a0e1e'; c.beginPath(); c.ellipse(0, 0.2, 1.9, 2.1, 0, 0, TAU); c.fill();
+    c.fillStyle = '#6a2a5a'; c.beginPath(); c.ellipse(0, 0.2, 1.5, 1.7, 0, 0, TAU); c.fill();
+    c.fillStyle = '#9a5a8a'; c.beginPath(); c.arc(-0.5, -0.3, 0.55, 0, TAU); c.fill();
+    c.fillStyle = '#3a6a2a'; c.fillRect(-0.3, -2.4, 0.6, 1);
+    c.restore();
+  }
   MI.bartolome = {
-    trait: ['allround', 'Todoterreno', 'All-rounder', 'Golpes rápidos que encadenan bien (uair, utilt) y un fair que lanza hacia abajo.', 'Fast attacks that chain well (uair, utilt) and a fair that spikes.'],
+    trait: ['guile', 'Sin engaño', 'Without Guile', '«Un israelita en quien no hay engaño» (Jn 1:47): los contraataques no funcionan contra él. Golpes rápidos que encadenan.', '“An Israelite in whom is no guile” (Jn 1:47): counters do not work against him. Fast attacks that chain well.'],
     n: ['Higos', 'Figs', 'Higos que rebotan por el suelo (máx. 2).', 'Figs that bounce along the ground (max 2).'],
-    s: ['Odre de Caná', 'Wineskin of Cana', 'Mantén para cargar: un chorro que empuja mucho y no hace daño.', 'Hold to charge: a stream that pushes hard and deals no damage.'],
-    u: ['Salto de la higuera', 'Fig Tree Leap', 'Gancho que sube con muchos golpes.', 'A rising uppercut with many hits.'],
-    d: ['Tornado', 'Tornado', 'Gira con muchos golpes; machaca B para subir.', 'Spin with many hits; mash B to rise.'],
+    s: ['Ídolos rotos', 'Broken Idols', 'Embestida con el hombro con superarmadura que revienta escudos.', 'A super-armored shoulder charge that wrecks shields.'],
+    u: ['Cielo abierto', 'Heaven Opened', 'Sube por una escala de luz; los ángeles golpean al pasar.', 'Climb a ladder of light; the angels strike on the way.'],
+    d: ['Bajo la higuera', 'Under the Fig Tree', 'Planta una higuera: deja caer higos sobre los rivales y te cura a su sombra.', 'Plant a fig tree: it drops figs on foes and heals you in its shade.'],
   };
-  CH.bartolome.trait = 'allround';
+  CH.bartolome.trait = 'guile';
 
   // =====================================================================
   // SANTIAGO EL JUSTO, hermano del Señor — pesado, de cadenas de golpes. Rodillas de camello:
-  // agachado aguanta golpes flojos. Rabia al pasar de 100 %. Su Puño del Justo, si pulsas B o Ataque
-  // con el tiempo justo, sale eléctrico. Rayo de la oración que se apunta, Pináculo del Templo y
-  // un agarre en salto que estrella al rival.
+  // agachado (y orando) aguanta golpes flojos. Celo santo al pasar de 100 %. La oración del justo hace
+  // caer luz sobre el rival; «fe y obras», con el tiempo justo, sale de oro. Pináculo del Templo y
+  // un agarre en salto que estrella al rival. Garrote de batanero en su smash.
   // =====================================================================
   CH.santiagojusto = {
     id: 'santiagojusto',
@@ -187,7 +239,8 @@
       dtilt: { anim: 'punch', T: 18, pose: (f, mf) => { const p = H.animAt('punch', mf, 3, 5, 18, {}); p.y = (p.y || 0) + 3; return p; }, hits: [hb(3, 5, 'hF', 0.6, 1.5, 2.8, 4, 40, 20, 40)], crouchEnd: true, sfx: 'swing' },
       // rodilla voladora
       dashatk: { anim: 'dashKick', T: 38, hits: [hb(6, 9, 'kF', 0.5, 0, 3.6, 12, 55, 54, 80, { fx: 'big' }), hb(10, 16, 'kF', 0.5, 0, 3, 8, 55, 40, 70)], vel: [[1, 14, 2.2, null]], keepVel: true, slideK: 0.5, sfx: 'swingH' },
-      fsmash: { anim: 'smashPunch', T: 54, charge: 12, armor: [10, 17], armorK: 70, hits: [hb(17, 19, 'hF', 1, 0, 3.8, 20, 361, 34, 100, { fx: 'big' }), hb(17, 19, 'eF', 0, 0, 2.8, 16, 361, 30, 96)], sfx: 'swingH' },
+      // el garrote de batanero con el que lo martirizaron
+      fsmash: { anim: 'swingOver', T: 54, charge: 12, armor: [10, 17], armorK: 70, wpn: 'garrote', hits: [hb(17, 19, 'wT', 0.4, 0, 3.8, 20, 361, 34, 100, { fx: 'big' }), hb(17, 19, 'wM', 0, 0, 2.8, 16, 361, 30, 96)], sfx: 'swingH' },
       usmash: { anim: 'uppercut', T: 48, charge: 8, hits: [hb(11, 15, 'hF', 0, -1, 3.8, 17, 90, 34, 100, { fx: 'big' })], sfx: 'swingH' },
       dsmash: { anim: 'splits', T: 48, charge: 5, hits: [hb(9, 11, 'fF', 0.5, 0, 3.6, 15, 25, 30, 96, { fx: 'big' }), hb(9, 11, 'fB', -0.5, 0, 3.6, 15, 25, 30, 96, { g: 1 })], sfx: 'swingH' },
       nair: { anim: 'nairKick', air: true, T: 36, landLag: 9, hits: [hb(5, 8, 'fF', 0.3, 0, 3.3, 11, 361, 22, 100), hb(9, 18, 'fF', 0.3, 0, 2.8, 7, 361, 12, 92)], sfx: 'swing' },
@@ -208,33 +261,47 @@
     powerFn: (f, tr) => (tr.rage ? 1.15 : 1),
     drawTrait(g, f, M, tr) { if (f.state === 'crouch') glow(g, f.x, f.y - 2, 6, '#e0b84a', 0.3); },
     specials: {
-      // Oración que mucho puede: rayo recto que puedes inclinar arriba o abajo
+      // La oración del justo (Sant 5:16-18): se arrodilla a orar (mantén para más fuerza) y un
+      // rayo de luz cae del cielo sobre el rival más cercano, como el fuego que pidió Elías
       nspec: {
-        anim: 'point', T: 50, S: 16, E: 30, iasa: 44, sfx: 'light',
-        ai: { kind: 'proj', range: [20, 160], dy: [-30, 20] },
-        start(f) { f.mvar.ang = 0; },
+        T: 50, S: 14, E: 16, iasa: 40, sfx: 'light',
+        pose: (f, mf) => P({ t: 4, h: 6, y: 3, fa1: 150, fa2: 30, ba1: 150, ba2: 30, fl1: 80, fl2: -120, bl1: -20, bl2: -100 }),
+        ai: { kind: 'proj', range: [10, 120], dy: [-40, 30], charge: 40 },
         frame(f, M, mf) {
-          if (!f.ground) f.vy = Math.min(f.vy, 0.3);
-          if (mf < 16) { f.mvar.ang = clamp(f.iy, -1, 1) * 0.45; if (f.cpu) { const t = nearest(M, f); if (t) f.mvar.ang = clamp(Math.atan2(t.y - f.y, Math.abs(t.x - f.x)), -0.45, 0.45); } return; }
-          if (mf === 16) { f.mvar.once = new Set(); sfx('fire'); }
-          if (mf > 30) return;
-          const h = hand(f), a = f.mvar.ang, dx = Math.cos(a) * f.F, dy = Math.sin(a);
-          f.mvar.beam = [h[0], h[1], dx, dy];
-          for (let s = 4; s <= 120; s += 5) {
-            if (mf % 4 === 0) { const n = strike(f, M, h[0] + dx * s, h[1] + dy * s, 2.6, { d: 2.2, a: 361, bk: 6, kg: 4, fx: 'light' }); if (n) break; }
-          }
+          if (!f.ground) f.vy = Math.min(f.vy, 0.4);
+          f.armor = Math.max(f.armor || 0, 32);
+          if (holdCharge(f, mf, 12, 60)) { if (f.mvar.ch % 10 === 0) M.fx.add({ k: 'dot', x: f.x + H.rand(-3, 3), y: f.y - 14, vx: 0, vy: -0.8, life: 20, max: 20, r: 0.8, c: '#fff4c0' }); return; }
+          if (mf !== 14) return;
+          const tg = nearest(M, f), ch = f.mvar.ch || 0;
+          const x = tg && Math.abs(tg.x - f.x) < 110 ? tg.x : f.x + f.F * 30;
+          const q = ground(M, x, (tg ? tg.y : f.y) - 4), gy = q ? q.y : (tg ? tg.y : f.y);
+          const k = ch / 60;
+          shoot(f, M, {
+            kind: 'oracion', x, y: gy, vx: 0, vy: 0, r: 3, life: 40, solid: false, reflect: false, pierce: 9, hit: null,
+            update(p, M) {
+              if (p.t === 18) {
+                p.hit = { d: 8 + k * 8, a: 80, bk: 40 + k * 14, kg: 70 + k * 12, fx: 'light', lag: 1.2 };
+                p.r = 4.5 + k; p.y = gy - 6; M.shake(3 + k * 3); sfx('light'); sfx('hit', 1 + k);
+              }
+              if (p.t > 24) p.hit = null;
+            },
+            drawFn(c, p) {
+              if (p.t < 18) {
+                // señal en el suelo
+                c.strokeStyle = H.rgba('#fff4c0', 0.4 + 0.4 * Math.sin(p.t * 0.8)); c.lineWidth = 0.5;
+                c.beginPath(); c.ellipse(p.x, gy, 4 + k, 1.2, 0, 0, TAU); c.stroke();
+                return;
+              }
+              const a = 1 - (p.t - 18) / 22, w = (2.5 + k * 1.5) * a;
+              glow(c, p.x, gy - 8, 10 + k * 4, '#fff4c0', 0.6 * a);
+              c.fillStyle = H.rgba('#fff8e0', 0.85 * a); c.fillRect(p.x - w, gy - 120, w * 2, 120);
+              c.fillStyle = H.rgba('#ffe08a', 0.9 * a); c.fillRect(p.x - w * 0.4, gy - 120, w * 0.8, 120);
+            },
+          });
         },
-        drawFront(c, f) {
-          if (f.mf < 10 || f.mf > 30) return;
-          const h = hand(f);
-          if (f.mf < 16) { glow(c, h[0], h[1], 2 + (f.mf - 10) * 0.6, '#ff6040', 0.8); return; }
-          const [x, y, dx, dy] = f.mvar.beam || [h[0], h[1], f.F, 0], w = 1.6 + Math.sin(f.mf) * 0.4;
-          c.lineCap = 'round';
-          c.strokeStyle = 'rgba(255,90,60,.55)'; c.lineWidth = w * 2.2; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * 120, y + dy * 120); c.stroke();
-          c.strokeStyle = '#fff0e0'; c.lineWidth = w * 0.7; c.beginPath(); c.moveTo(x, y); c.lineTo(x + dx * 120, y + dy * 120); c.stroke();
-        },
+        drawBack(c, f) { if (f.mf <= 14) glow(c, f.x, f.y - 10, 8 + (f.mvar.ch || 0) * 0.1, '#fff4c0', 0.3); },
       },
-      // Puño del Justo: avanza y lanza un gancho; pulsa Ataque o B justo antes del golpe para la versión eléctrica
+      // Fe y obras (Sant 2:18): avanza y lanza un gancho; pulsa Ataque o B justo antes del golpe para la versión de oro
       sspec: {
         anim: 'uppercut', T: 40, S: 9, E: 12, sfx: 'swingH',
         vel: [[1, 8, 2.6, null]], keepVel: true, slideK: 0.6,
@@ -245,11 +312,11 @@
           if (!f.ground) f.vy = Math.min(f.vy, 0.4);
           if (mf === 9) {
             const e = f.mvar.ewgf;
-            const n = strikeF(f, M, 5, -9, e ? 6 : 5, e ? { d: 15, a: 82, bk: 52, kg: 80, fx: 'light', lag: 1.6 } : { d: 9, a: 75, bk: 40, kg: 76, fx: 'big' });
-            if (e) { M.fx.ring(f.x + f.F * 5, f.y - 9, '#a8d8ff', 8); M.fx.text(f.x, f.y - 22, H.L('¡Justo a tiempo!', 'Just in time!'), '#a8d8ff', 4, 40); sfx('light'); if (n) { M.slow = Math.max(M.slow, 10); f.lag = 0; } }
+            const n = strikeF(f, M, 5, -9, e ? 6 : 5, e ? { d: 15, a: 82, bk: 52, kg: 80, fx: 'gold', lag: 1.6 } : { d: 9, a: 75, bk: 40, kg: 76, fx: 'big' });
+            if (e) { M.fx.ring(f.x + f.F * 5, f.y - 9, '#ffe08a', 8); M.fx.text(f.x, f.y - 22, H.L('¡Fe con obras!', 'Faith with works!'), '#ffe08a', 4, 40); sfx('light'); if (n) { M.slow = Math.max(M.slow, 10); f.lag = 0; } }
           }
         },
-        drawFront(c, f) { if (f.mvar.ewgf && f.mf >= 8 && f.mf <= 14) { const h = hand(f); glow(c, h[0], h[1], 7, '#a8d8ff', 0.85); c.strokeStyle = '#e8f6ff'; c.lineWidth = 0.4; c.beginPath(); for (let i = 0; i < 6; i++) c.lineTo(h[0] + H.rand(-5, 5), h[1] + H.rand(-6, 4)); c.stroke(); } },
+        drawFront(c, f) { if (f.mvar.ewgf && f.mf >= 8 && f.mf <= 14) { const h = hand(f); glow(c, h[0], h[1], 7, '#ffe08a', 0.85); glow(c, h[0], h[1], 3, '#ffffff', 0.9); } },
       },
       // Pináculo del Templo: sube con fuerza; vuelve a pulsar B para caer con la rodilla
       uspec: {
@@ -306,8 +373,8 @@
   };
   MI.santiagojusto = {
     trait: ['camel', 'Rodillas de camello', "Camel's Knees", 'Pesado, de cadenas de golpes (ftilt ×3). Agachado aguanta golpes flojos. Pasando de 100 %, celo santo: +15 % de fuerza.', 'Heavy, with attack strings (ftilt ×3). Crouching shrugs off weak hits. Above 100%, holy zeal: +15% power.'],
-    n: ['Oración que mucho puede', 'Prayer That Avails Much', 'Rayo largo y recto; inclínalo con ↑/↓ antes de que salga.', 'A long straight beam; tilt it ↑/↓ before it fires.'],
-    s: ['Puño del Justo', 'Fist of the Just', 'Gancho en carrera. Pulsa Ataque o B justo antes del golpe: versión eléctrica.', 'A dashing uppercut. Press Attack or B just before it lands: electric version.'],
+    n: ['La oración del justo', 'The Prayer of the Righteous', 'Se arrodilla a orar (mantén para más fuerza): cae un rayo de luz sobre el rival más cercano.', 'Kneels to pray (hold for more power): a beam of light falls on the nearest foe.'],
+    s: ['Fe y obras', 'Faith and Works', 'Gancho en carrera. Pulsa Ataque o B justo antes del golpe: versión de oro, mucho más fuerte.', 'A dashing uppercut. Press Attack or B just before it lands: golden version, much stronger.'],
     u: ['Pináculo del Templo', 'Pinnacle of the Temple', 'Sube con fuerza; B otra vez para caer en picado con la rodilla.', 'Rise powerfully; B again to dive down knee-first.'],
     d: ['De rodillas', 'To Your Knees', 'Salta hacia delante; si atrapa al rival, lo estrella contra el suelo.', 'Leap forward; if it catches the foe, slam them into the ground.'],
   };

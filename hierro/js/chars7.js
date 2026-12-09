@@ -171,6 +171,23 @@
     fsmash: { anim: 'thrust', T: 58, charge: 12, hits: [hb(17, 20, 'wT', 0.6, 0, 3.6, 19, 361, 34, 98, { fx: 'fire' }), hb(17, 20, 'wM', 0, 0, 2.6, 13, 361, 30, 88)], sfx: 'swingH' },
     dtilt: { anim: 'swingLow', T: 30, hits: [hb(8, 10, 'wT', 0, 0, 3.2, 8, 30, 36, 64, { fx: 'fire' }), hb(8, 10, 'wM', 0, 0, 2.4, 6, 30, 34, 60)], crouchEnd: true, sfx: 'swing' },
     fair: { anim: 'swingF', air: true, T: 42, landLag: 14, hits: [hb(10, 13, 'wT', 0, 0, 3.6, 13, 361, 30, 98, { fx: 'fire' }), hb(10, 13, 'wM', 0, 0, 2.8, 10, 361, 26, 92)], sfx: 'swingH' },
+    // estocada hacia abajo: alza la espada y la clava bajo sus pies; la punta al principio hunde (meteoro)
+    dair: {
+      air: true, T: 44, landLag: 16, sfx: 'swingH',
+      pose(f, mf) {
+        const up = P({ t: -4, h: -4, fa1: 168, fa2: 8, w: 4, ba1: 130, ba2: 20, fl1: 70, fl2: -100, bl1: 40, bl2: -90 });
+        const dn = P({ t: 10, h: 8, fa1: 12, fa2: 0, w: -12, ba1: 20, ba2: 10, fl1: 40, fl2: -70, bl1: 20, bl2: -60 });
+        if (mf < 9) return H.lerpPose(H.BASE, up, Math.min(1, mf / 6), {});
+        if (mf < 12) return H.lerpPose(up, dn, (mf - 8) / 3, {});
+        return dn;
+      },
+      hits: [
+        hb(10, 12, 'wT', 0, 0, 3.4, 16, 270, 22, 84, { fx: 'fire', lag: 1.3 }),
+        hb(10, 12, 'wM', 0, 0, 2.6, 11, 60, 30, 80, { fx: 'fire' }),
+        hb(13, 22, 'wT', 0, 0, 2.8, 8, 65, 26, 70),
+      ],
+      drawFront(c, f) { if (f.mf >= 9 && f.mf <= 14) { const h = hand(f); glow(c, h[0], h[1] + 6, 6, '#ffb050', 0.4); } },
+    },
   };
   MG.tick = function (f, M, tr) {
     // ala de fuego: va perdiendo en vidas, o lleva mucho daño
@@ -199,40 +216,90 @@
     g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x - f.F * 8, y - 8 + fl, x - f.F * 12, y - 4 + fl); g.quadraticCurveTo(x - f.F * 6, y, x, y + 2); g.fill();
     g.restore();
   };
+  // niveles del fulgor: azul, rojo y morado
+  const FL = {
+    1: { c: '#3a8aff', c2: '#d8ecff', name: ['¡Fulgor!', 'Flare!'] },
+    2: { c: '#ff3a24', c2: '#ffd8a8', name: ['¡Megafulgor!', 'Megaflare!'] },
+    3: { c: '#a63aff', c2: '#f2d8ff', name: ['¡Gigafulgor!', 'Gigaflare!'] },
+  };
+  const flLv = (ch) => (ch >= 90 ? 3 : ch >= 35 ? 2 : 1);
+  function flDraw(c, p, lv, pulse) {
+    const C = FL[lv];
+    glow(c, p.x, p.y, p.r * 2.6 * pulse, C.c, 0.7);
+    c.fillStyle = C.c; c.beginPath(); c.arc(p.x, p.y, p.r * 0.85, 0, TAU); c.fill();
+    c.fillStyle = C.c2; c.beginPath(); c.arc(p.x, p.y, p.r * 0.5, 0, TAU); c.fill();
+  }
+  // estallido del fulgor (crece y se apaga); el morado es enorme
+  function flBoom(f, M, x, y, lv) {
+    const C = FL[lv], R = lv === 3 ? 15 : lv === 2 ? 9 : 5.5;
+    const H3 = lv === 3 ? { d: 24, a: 45, bk: 60, kg: 92, fx: 'fire', lag: 1.5 } : lv === 2 ? { d: 14, a: 45, bk: 46, kg: 80, fx: 'fire', lag: 1.2 } : { d: 8, a: 55, bk: 40, kg: 70, fx: 'fire' };
+    shoot(f, M, {
+      kind: 'fulgorBoom', x, y, vx: 0, vy: 0, r: 2, life: lv === 3 ? 34 : 24, solid: false, reflect: false, pierce: 9,
+      hit: H3,
+      update(p) { p.r = Math.min(R, 2 + p.t * (R / 8)); if (p.t === 1) { M.shake(lv * 3); sfx('fire'); if (lv > 1) sfx('hit', lv); } if (p.t > 12) p.hit = null; },
+      drawFn(c, p) { const k = 1 - p.t / p.life0; glow(c, p.x, p.y, p.r * 2.1, C.c, 0.85 * k); glow(c, p.x, p.y, p.r * 1.1, C.c2, 0.9 * k); },
+    }).life0 = lv === 3 ? 34 : 24;
+  }
   MG.specials = Object.assign({}, MG.specials, {
-    // Llama del cielo: mantén para cargar en tres niveles (llama, gran llama, fuego del cielo)
+    // Fulgor / Megafulgor / Gigafulgor: mantén para cargar. El color de la carga dice el nivel:
+    // AZUL (fulgor: se pega al rival y estalla), ROJO (megafulgor: estalla al tocar) y MORADO
+    // (gigafulgor: una esfera lenta que revienta en una explosión enorme).
     nspec: {
       anim: 'cast', T: 42, S: 12, E: 14, iasa: 32, sfx: 'fire',
       ai: { kind: 'proj', range: [16, 120], dy: [-14, 8], charge: 70 },
       frame(f, M, mf) {
-        if (holdCharge(f, mf, 10, 100)) { const ch = f.mvar.ch; if (ch === 40) { M.fx.ring(f.x, f.y - 8, '#ffb050', 7); sfx('chargeFull'); } if (!f.ground) f.vy = Math.min(f.vy, 0.5); return; }
-        if (mf !== 12) return;
-        const ch = f.mvar.ch || 0, lv = ch >= 100 ? 3 : ch >= 40 ? 2 : 1, h = hand(f);
-        if (lv === 3) {
-          // fuego del cielo: gran estallido delante
-          const x = f.x + f.F * 26, y = f.y - 9;
-          shoot(f, M, {
-            kind: 'gigaflare', x, y, vx: 0, vy: 0, r: 2, life: 30, solid: false, reflect: false, pierce: 9,
-            hit: { d: 22, a: 45, bk: 58, kg: 88, fx: 'fire', lag: 1.4 },
-            update(p) { p.r = Math.min(13, 2 + p.t * 1.1); if (p.t === 1) { M.shake(9); sfx('fire'); sfx('hit', 2); } if (p.t > 14) p.hit = null; },
-            drawFn(c, p) { const k = 1 - p.t / 30; glow(c, p.x, p.y, p.r * 2.2, '#ff8a2a', 0.8 * k); glow(c, p.x, p.y, p.r * 1.1, '#fff0b0', 0.9 * k); },
-          });
-          M.fx.text(f.x, f.y - 22, H.L('¡Fuego del cielo!', 'Fire from Heaven!'), '#ffb050', 5, 40);
+        if (holdCharge(f, mf, 10, 90)) {
+          const ch = f.mvar.ch;
+          if (ch === 35) { M.fx.ring(f.x, f.y - 8, FL[2].c, 8); sfx('chargeFull'); }
+          if (ch === 90) { M.fx.ring(f.x, f.y - 8, FL[3].c, 12); M.shake(3); }
+          if (ch % 4 === 0) M.fx.spark(f.x + H.rand(-5, 5), f.y - H.rand(2, 16), FL[flLv(ch)].c, 0.5);
+          if (!f.ground) f.vy = Math.min(f.vy, 0.5);
           return;
         }
-        // llama / gran llama: sigue un poco al rival y estalla al tocar
+        if (mf !== 12) return;
+        const ch = f.mvar.ch || 0, lv = flLv(ch), h = hand(f), C = FL[lv];
+        M.fx.text(f.x, f.y - 22, H.T(C.name), C.c2, lv + 2, 36);
+        if (lv === 1) {
+          // fulgor: uno a la vez; se pega al rival y estalla después
+          if (countProj(M, f, 'fulgor') > 0) { M.fx.spark(h[0], h[1], C.c, 0.5); return; }
+          shoot(f, M, {
+            kind: 'fulgor', x: h[0] + f.F * 2, y: h[1], vx: f.F * 1.9, vy: 0, r: 2, life: 100, solid: true, pierce: 1,
+            hit: { d: 2, a: 70, bk: 2, kg: 0, fx: 'fire', lag: 0.6 },
+            update(p, M) {
+              if (p.stuck) {
+                const v = p.stuck;
+                p.x = v.x; p.y = v.y - 8; p.vx = p.vy = 0;
+                if (p.t - p.t0 >= 40 || !v.isAlive() || v.state === 'ko') { flBoom(f, M, p.x, p.y, 1); p.kill(M, true); }
+                return;
+              }
+              const tg = nearest(M, f);
+              if (tg && p.t > 6) { const dy = tg.y - 7 - p.y; p.vy = clamp(p.vy + Math.sign(dy) * 0.05, -0.7, 0.7); }
+            },
+            onHit(p, v) { p.stuck = v; p.t0 = p.t; p.hit = null; p.life = 999; p.solid = false; },
+            onDie(p, M, silent) { if (!silent && !p.stuck) flBoom(f, M, p.x, p.y, 1); },
+            drawFn(c, p) { flDraw(c, p, 1, p.stuck ? 1 + 0.4 * Math.sin(p.t * 0.8) : 1); },
+          });
+          return;
+        }
+        // megafulgor (rojo) y gigafulgor (morado): esfera que revienta al tocar o al apagarse
         shoot(f, M, {
-          kind: 'llama', x: h[0] + f.F * 2, y: h[1], vx: f.F * (lv === 2 ? 1.6 : 2.1), vy: 0, r: lv === 2 ? 3.4 : 2.2, life: 90, solid: true,
-          hit: lv === 2 ? { d: 13, a: 45, bk: 42, kg: 78, fx: 'fire' } : { d: 7, a: 40, bk: 30, kg: 60, fx: 'fire' },
-          update(p, M) {
-            const tg = nearest(M, f);
-            if (tg && p.t > 6) { const dy = tg.y - 7 - p.y; p.vy = clamp(p.vy + Math.sign(dy) * 0.05, -0.8, 0.8); }
-            if (p.t % 2 === 0) M.fx.ember(p.x, p.y);
-          },
-          drawFn(c, p) { glow(c, p.x, p.y, p.r * 2.4, '#ff8a2a', 0.6); c.fillStyle = '#ffe08a'; c.beginPath(); c.arc(p.x, p.y, p.r * 0.6, 0, TAU); c.fill(); },
+          kind: lv === 3 ? 'gigafulgor' : 'megafulgor', x: h[0] + f.F * 3, y: h[1] - (lv === 3 ? 2 : 0), vx: f.F * (lv === 3 ? 0.9 : 1.5), vy: 0,
+          r: lv === 3 ? 4.5 : 3, life: lv === 3 ? 56 : 64, solid: true, reflect: lv !== 3,
+          hit: { d: 1, a: 60, bk: 4, kg: 0, fx: 'fire', lag: 0.4 },
+          onDie(p, M) { if (!p.boomed) { p.boomed = true; flBoom(p.owner || f, M, p.x, p.y, lv); } },
+          update(p, M) { if (p.t % 2 === 0) M.fx.spark(p.x + H.rand(-p.r, p.r), p.y + H.rand(-p.r, p.r), C.c, 0.3); },
+          drawFn(c, p) { flDraw(c, p, lv, 1); },
         });
+        if (lv === 3) { M.shake(4); sfx('dark'); }
       },
-      drawBack(c, f) { const ch = f.mvar && f.mvar.ch; if (f.mf <= 12 && ch) { const h = hand(f); glow(c, h[0], h[1], 2 + ch * 0.08, ch >= 100 ? '#fff0b0' : '#ff9a2a', 0.7); } },
+      drawBack(c, f) {
+        const ch = f.mvar && f.mvar.ch;
+        if (f.mf > 12 || !ch) return;
+        const C = FL[flLv(ch)], h = hand(f), k = Math.min(1, ch / 90);
+        // aura de carga alrededor del arcángel, del color del nivel
+        glow(c, f.x, f.y - 8, 9 + k * 5 + Math.sin(f.t * 0.5), C.c, 0.35 + 0.2 * k);
+        glow(c, h[0], h[1], 2.5 + ch * 0.06, C.c2, 0.8);
+      },
     },
     // Llamas en sombra: tres llamas buscan al rival, lo rodean y estallan
     sspec: {
@@ -307,14 +374,71 @@
     escudoTajo: { anim: 'sweep2', T: 36, wpn: 'espadaLarga', hits: [hb(5, 9, 'wT', 0, 0, 4, 14, 40, 60, 84, { fx: 'fire' }), hb(5, 9, 'wM', 0, 0, 3.2, 12, 40, 58, 80, { fx: 'fire' }), hb(5, 9, 'body', -6, -6, 5, 12, 40, 58, 80, { g: 1, dir: -1 })], sfx: 'swingH' },
   });
   MI.miguel = {
-    trait: ['ala', 'Ala de fuego', 'Wing of Fire', 'Espada larguísima. Si va perdiendo (o pasa de 120 %): salto extra, más velocidad y superarmadura al cargar smash.', 'A very long sword. When behind (or above 120%): extra jump, more speed and super armor while charging smashes.'],
-    n: ['Llama del cielo', 'Flame of Heaven', 'Mantén: llama, gran llama o fuego del cielo (estallido enorme).', 'Hold: flame, great flame, or fire from heaven (huge blast).'],
+    trait: ['ala', 'Ala de fuego', 'Wing of Fire', 'Espada larguísima; su aéreo abajo clava la espada y hunde. Si va perdiendo (o pasa de 120 %): salto extra, más velocidad y superarmadura al cargar smash.', 'A very long sword; his down-air plunges it and spikes. When behind (or above 120%): extra jump, more speed and super armor while charging smashes.'],
+    n: ['Fulgor', 'Flare', 'Mantén para cargar. AZUL: fulgor que se pega y estalla. ROJO: megafulgor que revienta al tocar. MORADO: gigafulgor, explosión enorme.', 'Hold to charge. BLUE: a flare that sticks and bursts. RED: a megaflare that blows up on contact. PURPLE: gigaflare, a huge explosion.'],
     s: ['Llamas en sombra', 'Shadow Flames', 'Tres llamas buscan al rival, lo rodean y estallan.', 'Three flames seek the foe, circle them and burst.'],
     u: ['Golpe de ala', 'Wing Strike', 'Cruza el aire hacia donde apuntes; sin dirección, ráfaga de tajos.', 'Dash through the air where you aim; with no direction, a flurry of slashes.'],
     d: ['Escudo de luz', 'Shield of Light', 'Refleja proyectiles; si te golpean, tajo a ambos lados.', 'Reflects projectiles; if struck, slashes both sides.'],
   };
   MG.trait = 'ala';
 
+  // el gran pez (mirando a +x, boca a la derecha); open: 0..1 abre la mandíbula
+  function drawGreatFish(c, x, y, F, sc, open, t, clipX) {
+    c.save(); c.translate(x, y); c.scale(F * sc, sc);
+    if (clipX !== undefined) { c.beginPath(); c.rect(clipX, -60, 200, 120); c.clip(); }
+    const OUTL = '#0a1a24', body = '#2e6a8a', back = '#1e4a66', belly = '#bcd8e0';
+    const sw = Math.sin((t || 0) * 0.12) * 4;
+    c.lineJoin = 'round'; c.lineCap = 'round'; c.strokeStyle = OUTL; c.lineWidth = 1.6;
+    const jaw = 4 + open * 20;
+    // aleta de la cola
+    c.fillStyle = back;
+    c.beginPath(); c.moveTo(-60, -5); c.quadraticCurveTo(-74, -16, -86 + sw * 0.4, -30 + sw); c.quadraticCurveTo(-78, -6, -76, 0); c.quadraticCurveTo(-78, 6, -86 - sw * 0.4, 28 + sw); c.quadraticCurveTo(-74, 16, -60, 5); c.closePath(); c.fill(); c.stroke();
+    // aleta dorsal
+    c.beginPath(); c.moveTo(-4, -25); c.quadraticCurveTo(-14, -40, -30, -38); c.quadraticCurveTo(-26, -30, -32, -22); c.closePath(); c.fill(); c.stroke();
+    // cuerpo
+    c.fillStyle = body;
+    c.beginPath();
+    c.moveTo(42, -6);
+    c.bezierCurveTo(40, -20, 24, -28, 2, -27);
+    c.bezierCurveTo(-24, -26, -46, -18, -62, -6);
+    c.lineTo(-62, 6);
+    c.bezierCurveTo(-46, 18, -20, 25, 4, 24);
+    c.lineTo(30, 14);
+    c.closePath(); c.fill(); c.stroke();
+    // lomo más oscuro y vientre claro a rayas
+    c.save(); c.clip();
+    c.fillStyle = back; c.beginPath(); c.ellipse(-8, -26, 58, 12, 0, 0, TAU); c.fill();
+    c.fillStyle = belly; c.beginPath(); c.ellipse(-6, 24, 54, 13, 0, 0, TAU); c.fill();
+    c.strokeStyle = '#8ab0c0'; c.lineWidth = 0.9;
+    for (let i = 0; i < 6; i++) { c.beginPath(); c.moveTo(20 - i * 10, 13 + i * 0.4); c.lineTo(14 - i * 10, 24); c.stroke(); }
+    // escamas
+    c.strokeStyle = 'rgba(10,26,36,.35)'; c.lineWidth = 0.7;
+    for (let r = 0; r < 3; r++) for (let i = 0; i < 6; i++) { const sx = -44 + i * 10 + (r % 2) * 5, sy = -14 + r * 8; c.beginPath(); c.arc(sx, sy, 4, -0.4 * Math.PI, 0.4 * Math.PI); c.stroke(); }
+    c.restore();
+    // branquia y aleta pectoral
+    c.strokeStyle = OUTL; c.lineWidth = 1.2;
+    c.beginPath(); c.moveTo(14, -16); c.quadraticCurveTo(6, -2, 14, 12); c.stroke();
+    c.fillStyle = back; c.beginPath(); c.moveTo(6, 6); c.quadraticCurveTo(-4, 20, -14, 22 + sw * 0.3); c.quadraticCurveTo(-6, 12, -2, 4); c.closePath(); c.fill(); c.stroke();
+    // boca: interior, dientes y mandíbula que baja
+    c.fillStyle = '#5a1420';
+    c.beginPath(); c.moveTo(42, -6); c.lineTo(22, 2); c.lineTo(30 + open * 6, 8 + jaw); c.lineTo(48, -2 + jaw * 0.6); c.closePath(); c.fill();
+    c.fillStyle = '#c84a5a'; c.beginPath(); c.ellipse(30, 6 + jaw * 0.6, 7, 2.5 + open * 2, -0.2, 0, TAU); c.fill();
+    c.fillStyle = '#f4f0e4';
+    for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(40 - i * 4.5, -6 + i * 2); c.lineTo(38 - i * 4.5, -1 + i * 2); c.lineTo(36 - i * 4.5, -5 + i * 2); c.fill(); }
+    // mandíbula inferior
+    c.fillStyle = belly;
+    c.beginPath(); c.moveTo(24, 4); c.lineTo(48, -2 + jaw * 0.6); c.quadraticCurveTo(46, 8 + jaw, 30 + open * 6, 12 + jaw); c.quadraticCurveTo(20, 14 + jaw * 0.5, 18, 10); c.closePath(); c.fill(); c.stroke();
+    c.fillStyle = '#f4f0e4';
+    for (let i = 0; i < 3; i++) { const bx = 44 - i * 5, by = -1 + jaw * 0.6 + i * (1.5 + open * 2); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx - 1.5, by - 4); c.lineTo(bx - 3, by); c.fill(); }
+    // labio superior
+    c.strokeStyle = OUTL; c.lineWidth = 1.6; c.beginPath(); c.moveTo(42, -6); c.lineTo(22, 2); c.stroke();
+    // ojo
+    c.fillStyle = '#f4f0e4'; c.beginPath(); c.arc(24, -14, 4.2, 0, TAU); c.fill(); c.stroke();
+    c.fillStyle = '#0a1a24'; c.beginPath(); c.arc(25.5, -14, 2.2, 0, TAU); c.fill();
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(26.5, -15.2, 0.8, 0, TAU); c.fill();
+    c.strokeStyle = OUTL; c.lineWidth = 1.4; c.beginPath(); c.moveTo(18, -20); c.lineTo(29, -18.5); c.stroke();
+    c.restore();
+  }
   // =====================================================================
   // JONÁS — pequeño, ligero y de cinco saltos (cae despacio). El gran pez se traga al rival:
   // pulsa B para escupirlo o ↓ para tragarlo y copiar su especial normal.
@@ -397,12 +521,10 @@
         },
         drawBack(c, f) {
           if (f.mf < 8 || f.mf > 30) return;
-          // la boca del pez abierta delante de Jonás
-          const x = f.x + f.F * 6, y = f.y - 7;
-          c.save(); c.translate(x, y); c.scale(f.F, 1);
-          c.fillStyle = 'rgba(40,90,120,.85)'; c.beginPath(); c.moveTo(0, -7); c.quadraticCurveTo(12, -9, 16, -2); c.lineTo(4, 0); c.lineTo(16, 2); c.quadraticCurveTo(12, 9, 0, 7); c.closePath(); c.fill();
-          c.fillStyle = '#e8f0f4'; for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(6 + i * 2.4, -2.8 + i * 0.4); c.lineTo(7 + i * 2.4, -1); c.lineTo(8 + i * 2.4, -2.6 + i * 0.4); c.fill(); }
-          c.fillStyle = '#0a1a24'; c.beginPath(); c.arc(4, -4, 1, 0, TAU); c.fill();
+          // la cabeza del gran pez, con la boca abierta, delante de Jonás
+          const op = Math.min(1, (f.mf - 8) / 6) * (f.mf > 26 ? (30 - f.mf) / 4 : 1);
+          c.save(); c.globalAlpha = 0.92;
+          drawGreatFish(c, f.x - f.F * 6, f.y - 8, f.F, 0.24, op, f.t, -6);
           c.restore();
           c.strokeStyle = 'rgba(191,230,240,.5)'; c.lineWidth = 0.4;
           for (let i = 0; i < 3; i++) { const k = ((f.mf * 0.15 + i / 3) % 1); c.beginPath(); c.ellipse(f.x + f.F * (8 + (1 - k) * 18), f.y - 7, 1 + (1 - k) * 2, 2 + (1 - k) * 6, 0, 0, TAU); c.stroke(); }
@@ -520,15 +642,8 @@
         // olas
         c.fillStyle = H.rgba('#2a6a8a', k); for (let x = cx - 200; x < cx + 200; x += 6) { const y = 10 + Math.sin(x * 0.08 + t * 0.15) * 3; c.fillRect(x, y, 6, 40); }
         // el pez surge, abre la boca y se los traga
-        const rise = clamp((t - 20) / 40, 0, 1), y0 = 30 - rise * 60, open = t < 120 ? clamp((t - 40) / 20, 0, 1) : clamp(1 - (t - 120) / 10, 0, 1);
-        c.save(); c.translate(cx, y0); c.scale(-d.F, 1);
-        c.fillStyle = '#2a5a7a'; c.strokeStyle = '#0a1a24'; c.lineWidth = 0.8;
-        c.beginPath(); c.ellipse(-30, 0, 46, 22, 0, 0, TAU); c.fill(); c.stroke();
-        c.beginPath(); c.moveTo(-74, 0); c.lineTo(-96, -18); c.lineTo(-92, 0); c.lineTo(-96, 18); c.closePath(); c.fill(); c.stroke();
-        c.fillStyle = '#0a1a24'; c.beginPath(); c.moveTo(14, -2); c.lineTo(20 + open * 8, -10 - open * 14); c.lineTo(20 + open * 8, 10 + open * 14); c.closePath(); c.fill();
-        c.fillStyle = '#e8f0f4'; c.beginPath(); c.arc(0, -10, 3, 0, TAU); c.fill(); c.fillStyle = '#0a1a24'; c.beginPath(); c.arc(0.5, -10, 1.4, 0, TAU); c.fill();
-        c.fillStyle = '#8ac0d8'; c.beginPath(); c.ellipse(-30, 10, 36, 8, 0, 0, Math.PI); c.fill();
-        c.restore();
+        const rise = clamp((t - 20) / 40, 0, 1), y0 = 40 - rise * 64, open = t < 120 ? clamp((t - 40) / 20, 0, 1) : clamp(1 - (t - 120) / 10, 0, 1);
+        drawGreatFish(c, cx + d.F * 40, y0, -d.F, 1.25, open, t);
       },
     }),
   };
