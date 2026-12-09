@@ -5,7 +5,7 @@
   const TAU = Math.PI * 2;
   const txt = H.txt, rr = H.roundRect;
   const L = H.L;
-  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'santiago', 'mateo', 'pablo', 'juan', 'nicolas', 'basilio', 'david', 'salomon', 'moises', 'elias', 'sanson', 'ilya', 'sergio', 'espiridon', 'crisostomo', 'simon', 'teologo', 'tomas'];
+  const ORDER = ['miguel', 'gabriel', 'rafael', 'jorge', 'constantino', 'balduino', 'vlad', 'esteban', 'nevski', 'peresvet', 'templario', 'pedro', 'andres', 'santiago', 'mateo', 'felipe', 'bartolome', 'tadeo', 'matias', 'santiagojusto', 'pablo', 'juan', 'marcos', 'lucas', 'nicolas', 'basilio', 'david', 'salomon', 'melquisedec', 'jonas', 'moises', 'elias', 'sanson', 'ilya', 'sergio', 'espiridon', 'crisostomo', 'simon', 'teologo', 'tomas'];
   const DEMON_ORDER = ['diablillo', 'bruto', 'espectro'];
 
   // ---------- preparación ----------
@@ -356,7 +356,7 @@
           P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 4, 7, { below: 6 });
           c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
           c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
-          c.fillText((d.short ? H.T(d.short) : H.T(d.name)).replace(/ ?(Arcángel|Archangel)|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').trim().toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
+          c.fillText(d.card ? H.T(d.card).toUpperCase() : (d.short ? H.T(d.short) : H.T(d.name)).replace(/ ?(Arcángel|Archangel)|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').trim().toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
           c.restore();
           c.restore();
           if (hov) hoverAny = true;
