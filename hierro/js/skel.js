@@ -745,6 +745,10 @@
       if (G.cross && !MONO) { c.strokeStyle = G.cross; c.lineWidth = 0.2 * r; const q = fx(0.72, 0.5); c.beginPath(); c.moveTo(q[0], q[1] - 0.35 * r); c.lineTo(q[0], q[1] + 0.4 * r); c.moveTo(q[0] - 0.25 * r, q[1]); c.lineTo(q[0] + 0.25 * r, q[1]); c.stroke(); }
     }
     if (app.crown) poly(c, [fx(-0.8, -0.75), fx(-0.85, -1.45), fx(-0.4, -1.1), fx(0.0, -1.55), fx(0.4, -1.1), fx(0.8, -1.4), fx(0.75, -0.7)], app.crown, 0.3);
+    if (app.laurel) {
+      // corona de laurel (césares)
+      for (let i = 0; i < 6; i++) { const k = i / 5, q = fx(-1.0 + k * 1.85, -0.5 - Math.sin(k * Math.PI) * 0.18); poly(c, [[q[0] - 0.32 * r, q[1]], [q[0], q[1] - 0.42 * r], [q[0] + 0.32 * r, q[1]], [q[0], q[1] + 0.2 * r]], app.laurel, 0.12); }
+    }
     if (app.helmet) poly(c, [fx(-1.05, 0.0), fx(-0.9, -0.8), fx(0.0, -1.15), fx(0.85, -0.8), fx(1.0, -0.2), fx(0.3, -0.35), fx(0.1, 0.1)], app.helmet, 0.35);
     if (app.crest) poly(c, [fx(0.35, -1.05), fx(0.1, -1.75), fx(-0.6, -1.95), fx(-1.5, -1.5), fx(-1.7, -0.6), fx(-1.1, -0.95), fx(-0.4, -1.2)], app.crest, 0.3);
     if (app.mask) {

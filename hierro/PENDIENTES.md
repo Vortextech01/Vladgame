@@ -1,14 +1,15 @@
 # Super Bible Bros — pendientes
 
-## Modo historia (cuando Carlos dé luz verde)
+## Modo historia
 
-Peleas por capítulos; los personajes se desbloquean al avanzar.
+Hecho (parte uno): prólogo + 5 capítulos con escenas animadas, villanos propios, desbloqueos y cronómetro (ver README).
 
-- **David vs. Goliat**
-- **Pablo vs. Saulo**: Pablo contra su antiguo yo, el perseguidor (camino a Damasco).
-- **Juan y Pedro contra Nerón**. Nota histórica: con Nerón murieron Pedro y Pablo en Roma; a Juan lo persiguió Domiciano (la tradición del aceite hirviendo en Roma y el destierro a Patmos). Se puede hacer como está o repartirlo en dos capítulos.
-- **San Nicolás vs. Arrio** (Concilio de Nicea).
-- etc.: ir añadiendo.
+Ideas para los siguientes capítulos, hasta unir la historia:
+
+- **San Pedro contra Nerón** o contra Simón el Mago (Hechos 8; la tradición en Roma).
+- Más santos con su enemigo: Elías contra los profetas de Baal, Moisés contra el Faraón, Jorge contra el dragón de Silene, Sansón contra los filisteos, Nevski en el lago Peipus.
+- Capítulos con varios santos juntos (como el Emisario Subespacial).
+- **Final:** el gran enemigo (el Anticristo / la Bestia). Cristo viene y nos salva: se muestra con luz y la cruz, nunca como luchador.
 
 ## Personajes
 

@@ -203,6 +203,11 @@
     crisostomo: { both: { h: [0, -3.2], p: 'libro', k: 1.05 }, r: null },
     simon: { r: { h: [-3.3, -4.8], w: 'dagger', ang: U + 10, s: 1.6 }, l: { h: [2.8, -3.6], p: 'libro', k: 1.0, dx: 0.2, dy: -1.6 } },
     teologo: { r: { h: [-3.0, -3.8], w: 'calamo', ang: U - 30, s: 1.4 }, l: { h: [2.8, -3.6], p: 'libro', k: 1.0, dx: 0.2, dy: -1.6 } },
+    goliat: { r: { h: [-3.5, -4.6], w: 'lance', ang: U + 4, s: 1.5 }, l: { h: [3.0, -3.0] } },
+    saulo: { r: { h: [-3.2, -4.8], p: 'piedra', k: 0.95, dy: -0.8 }, l: { h: [2.8, -3.6], p: 'rollo', k: 0.95, dx: 0.2, dy: -1.6 } },
+    arrio: { r: { h: [-3.0, -6.0], open: true }, l: { h: [2.8, -3.6], p: 'rollo', k: 0.95, dx: 0.2, dy: -1.6 } },
+    neron: { r: { h: [-3.0, -6.4], p: 'llama', k: 1.0, dy: -0.5 }, l: { h: [2.8, -3.6] } },
+    dragon: { r: { h: [-3.2, -6.4], open: true }, l: { h: [3.2, -6.4], open: true } },
     tomas: { r: { h: [-3.0, -3.8], p: 'escuadra', k: 0.9, dy: 0.2 }, l: { h: [3.0, -3.6], w: 'hammer', ang: U - 20, s: 1.3 } },
   });
   H.csBust = (id) => B[id] || {};
@@ -411,6 +416,19 @@
       const cy = y0 - ry * 0.55;
       pg(c, [[x0 - rx - 0.2, cy + 0.3], [x0 - rx - 0.3, cy - 1.4], [x0 - rx * 0.5, cy - 0.6], [x0, cy - 1.8], [x0 + rx * 0.5, cy - 0.6], [x0 + rx + 0.3, cy - 1.4], [x0 + rx + 0.2, cy + 0.3]], a.crown);
       for (const dx of [-rx * 0.55, 0, rx * 0.55]) dt(c, x0 + dx, cy - 0.15, 0.22, dx ? '#3a6ab0' : '#c03040', 0.15);
+    }
+    if (a.helmet) {
+      // yelmo de bronce (Goliat)
+      c.beginPath(); c.moveTo(x0 - rx - 0.4, y0 - ry * 0.15);
+      c.quadraticCurveTo(x0 - rx - 0.5, y0 - ry - 1.3, x0, y0 - ry - 1.4); c.quadraticCurveTo(x0 + rx + 0.5, y0 - ry - 1.3, x0 + rx + 0.4, y0 - ry * 0.15);
+      c.lineTo(x0 + rx * 0.5, y0 - ry * 0.35); c.lineTo(x0 - rx * 0.5, y0 - ry * 0.35); c.closePath();
+      c.fillStyle = a.helmet; c.fill(); c.strokeStyle = OUT; c.lineWidth = 0.36; c.stroke();
+      c.fillStyle = sh(a.helmet, -0.2); c.fillRect(x0 + rx * 0.35, y0 - ry - 0.8, rx * 0.55, ry * 0.9);
+      ln(c, [x0 - rx - 0.35, y0 - ry * 0.3], [x0 + rx + 0.35, y0 - ry * 0.3], 0.4, sh(a.helmet, 0.2));
+      if (a.crest) pg(c, [[x0 - 0.5, y0 - ry - 1.2], [x0 - 1.6, y0 - ry - 3.0], [x0 + 0.4, y0 - ry - 3.6], [x0 + 2.4, y0 - ry - 2.6], [x0 + 0.6, y0 - ry - 1.2]], a.crest, 0.3);
+    }
+    if (a.laurel) {
+      for (const s2 of [-1, 1]) for (let i = 0; i < 4; i++) { const k = i / 3, lx = x0 + s2 * (rx * 0.25 + k * rx * 0.85), ly = y0 - ry * 0.55 + k * k * 0.8; pg(c, [[lx - 0.45, ly + 0.2], [lx + s2 * 0.1, ly - 0.55], [lx + 0.45, ly + 0.2], [lx, ly + 0.4]], a.laurel, 0.16); }
     }
     if (a.diadem) { ln(c, [x0 - rx - 0.1, y0 - ry * 0.5], [x0 + rx + 0.1, y0 - ry * 0.5], 0.42, a.diadem); dt(c, x0, y0 - ry * 0.5, 0.3, '#c03040', 0.2); }
     if (a.headband) ln(c, [x0 - rx - 0.1, y0 - ry * 0.4], [x0 + rx + 0.1, y0 - ry * 0.4], 0.42, a.headband);

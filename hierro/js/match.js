@@ -205,7 +205,7 @@
         return { countered: true };
       }
       const chargeMul = !proj && att && att.charge ? 1 + 0.4 * (att.charge / 60) : 1;
-      const dmgMul = chargeMul * (att ? att.dmgMul : 1);
+      const dmgMul = chargeMul * (att ? att.dmgMul : 1) * (vic.def.takeMul ? vic.def.takeMul(vic, h, proj) : 1);
       const dir0 = h.pull ? -sign(vic.x - src.x) || -src.F : h.dir ? h.dir * (src.F || 1) : proj ? proj.F || sign(proj.vx) || 1 : sign(vic.x - att.x) || att.F;
       // escudo
       if (vic.state === 'shield' && !h.unblockable) {
@@ -658,6 +658,7 @@
       if (f.koFlash > 0) { f.koFlash--; if (t % 4 < 2) mono = '#ffffff'; }
       if (f.parryT > 0) f.parryT--;
       const m = f.state === 'attack' ? f.move : null;
+      if (f.def.drawUnder) f.def.drawUnder(g, f, this);
       if (m && m.drawBack) m.drawBack(g, f, this);
       if (f.trail > 0 && t % 2 === 0) this.fx.smoke(f.x, f.y - 6);
       // sprite nítido

@@ -11,7 +11,10 @@
   // ---------- preparación ----------
   for (const k in H.CHARS) H.CHARS[k].moves = H.buildMoves(H.CHARS[k]);
   for (const k in H.DEMONS) H.DEMONS[k].moves = H.buildMoves(H.DEMONS[k]);
-  const defOf = (id) => H.CHARS[id] || H.DEMONS[id];
+  for (const k in H.VILLAINS || {}) H.VILLAINS[k].moves = H.buildMoves(H.VILLAINS[k]);
+  const defOf = (id) => H.CHARS[id] || H.DEMONS[id] || (H.VILLAINS && H.VILLAINS[id]);
+  const locked = (id) => !!(H.Story && H.Story.isLocked(id));
+  const unlockedOrder = () => ORDER.filter((id) => !locked(id));
   const appOf = (id, alt) => { const d = defOf(id); return alt && d.alts && d.alts[alt - 1] ? Object.assign({}, d.app, d.alts[alt - 1]) : d.app; };
 
   // ---------- lienzo ----------
@@ -76,6 +79,7 @@
     let sel = 0, t = 0;
     const opts = () => [
       { id: 'vs', label: L('Combate', 'Versus') },
+      { id: 'story', label: L('Historia', 'Story') },
       { id: 'classic', label: L('Clásico: La Buena Batalla', 'Classic: The Good Fight') },
       { id: 'training', label: L('Entrenamiento', 'Training') },
       { id: 'controls', label: L('Controles', 'Controls') },
@@ -87,6 +91,7 @@
     const act = (id) => {
       H.Audio.sfx('select');
       if (id === 'vs') go(CharSelect('vs'));
+      else if (id === 'story') go(H.Story.Menu());
       else if (id === 'classic') go(CharSelect('classic'));
       else if (id === 'training') go(CharSelect('training'));
       else if (id === 'controls') go(Controls());
@@ -108,7 +113,8 @@
         const P5 = H.P5;
         bgHoly(c, t);
         // santo destacado a la derecha (cambia cada pocos segundos)
-        const per = 300, k = Math.floor(t / per) % ORDER.length, ft = t % per;
+        const per = 300, FEAT = ORDER.filter((id) => !locked(id)), k0 = Math.floor(t / per) % FEAT.length, ft = t % per;
+        const k = ORDER.indexOf(FEAT[k0]);
         const d = defOf(ORDER[k]);
         const slide = ft < 18 ? (18 - ft) * 40 : 0;
         c.save();
@@ -134,7 +140,7 @@
         const o = opts();
         hoverAny = false;
         o.forEach((op, i) => {
-          const x = 70 + i * 16, y = 292 + i * (o.length > 7 ? 47 : o.length > 6 ? 50 : 56), on = i === sel;
+          const x = 70 + i * 16, y = 292 + i * (o.length > 8 ? 42 : o.length > 7 ? 47 : o.length > 6 ? 50 : 56), on = i === sel;
           const w = Math.max(240, op.label.length * 17 + 60);
           if (hit(x - 10, y - 40, w, 52)) { if (mouse.moved) sel = i; hoverAny = true; }
           c.save(); c.translate(x, y); c.rotate(-0.06);
@@ -205,6 +211,7 @@
       if (isVS) { slots.push({ type: 'off', lvl: 3, alt: 2 }); slots.push({ type: 'off', lvl: 3, alt: 3 }); }
     }
     let active = 0;
+    let lockMsg = 0, lockId = null;
     // la rejilla se ensancha cuando hay más santos, para que siempre quepan en tres filas
     // la última tarjeta es «Al azar»
     const IDS = ORDER.concat(['random']);
@@ -213,6 +220,7 @@
     // elige al personaje (al azar: uno que nadie más tenga, si se puede)
     function choose(s, id) {
       // al azar: el personaje se sortea de verdad al empezar el combate y no se muestra antes
+      if (id !== 'random' && locked(id)) { H.Audio.sfx('back'); lockMsg = 90; lockId = id; return; }
       s.rnd = id === 'random';
       if (s.rnd) id = rollFree(s);
       s.char = id; s.ready = true;
@@ -221,8 +229,9 @@
     }
     function rollFree(s, list) {
       const taken = (list || slots).filter((q) => q !== s && q.char && !q.rnd).map((q) => q.char);
-      const free = ORDER.filter((c) => !taken.includes(c));
-      return H.pick(free.length ? free : ORDER);
+      const OK = unlockedOrder();
+      const free = OK.filter((c) => !taken.includes(c));
+      return H.pick(free.length ? free : OK);
     }
     // demonios: columna aparte a la derecha (sólo CPU)
     const dcards = DEMON_ORDER.map((id, i) => ({ id, x: 1146, y: 72 + i * 118, w: 104, h: 112, demon: true }));
@@ -266,7 +275,7 @@
       const picks = slots.map((s, i) => Object.assign({}, s, { port: i })).filter((s) => s.type !== 'off');
       for (const p of picks) if (p.rnd) { p.char = null; }
       for (const p of picks) if (p.rnd) { p.char = rollFree(p, picks); p.alt = picks.some((q) => q !== p && q.char === p.char) ? (p.port % 3) + 1 : 0; }
-      for (const p of picks) if (!p.char) p.char = H.pick(ORDER.filter((id) => !picks.some((q) => q.char === id)).concat(ORDER)[0] ? ORDER.filter((id) => !picks.some((q) => q.char === id)) : ORDER);
+      for (const p of picks) if (!p.char || locked(p.char)) p.char = rollFree(p, picks);
       if (isVS) lastSetup.slots = slots.map((s) => Object.assign({}, s));
       if (isCl) go(Difficulty(picks[0]));
       else go(StageSelect(mode, picks));
@@ -353,10 +362,12 @@
           c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, cd.x - 3, cd.y - 3, cd.w + 6, cd.h + 6, sk); c.fill();
           c.save(); P5.para(c, cd.x, cd.y, cd.w, cd.h, sk); c.clip();
           P5.cardBg(c, cd.x - sk, cd.y, cd.w + 2 * sk, cd.h, on ? P5.RED : i % 2 ? '#b80016' : '#9a0012');
-          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 10, 7, { below: 6, bust: cd.id });
+          const lk = locked(cd.id);
+          P5.drawCut(c, d.app, cd.x + cd.w / 2 + 4, cd.y + cd.h + 10, 7, { below: 6, bust: cd.id, silhouette: lk });
+          if (lk) { c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(cd.x - sk, cd.y, cd.w + 2 * sk, cd.h); H.txt(c, '🔒', cd.x + cd.w / 2, cd.y + 50, 24, '#fff', 'center'); }
           c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(cd.x - sk, cd.y + cd.h - 22, cd.w + 2 * sk, 22);
           c.font = '16px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = on ? P5.BLK : '#fff';
-          c.fillText(d.card ? H.T(d.card).toUpperCase() : (d.short ? H.T(d.short) : H.T(d.name)).replace(/ ?(Arcángel|Archangel)|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').trim().toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
+          if (lk) c.fillText(L('HISTORIA ', 'STORY ') + H.Story.lockChapter(cd.id), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4); else c.fillText(d.card ? H.T(d.card).toUpperCase() : (d.short ? H.T(d.short) : H.T(d.name)).replace(/ ?(Arcángel|Archangel)|the |^San(to)? |^Saint /g, '').replace(/ (de|of) .*| el .*| the .*/, '').trim().toUpperCase(), cd.x + cd.w / 2 - 3, cd.y + cd.h - 5, cd.w - 4);
           c.restore();
           c.restore();
           if (hov) hoverAny = true;
@@ -392,6 +403,13 @@
               else H.Audio.sfx('back');
             }
           }
+        }
+        if (lockMsg > 0) {
+          lockMsg--;
+          c.save(); c.globalAlpha = Math.min(1, lockMsg / 15); c.translate(H.W / 2, 440); c.rotate(-0.02);
+          c.fillStyle = P5.BLK; P5.para(c, -360, -30, 720, 46, 10); c.fill();
+          H.txt(c, L('🔒 Se desbloquea en el modo Historia, capítulo ', '🔒 Unlocked in Story mode, chapter ') + H.Story.lockChapter(lockId), 0, 2, 20, '#fff', 'center');
+          c.restore();
         }
         // cursores de jugadores
         slots.forEach((s, i) => {
@@ -543,8 +561,9 @@
   // ===== Escenario y reglas =====
   const stagePreview = (st) => H.StageR.preview(st);
   // columnas en la selección de escenario: siempre 3 filas (incluida la carta de "al azar")
-  const stageCols = () => Math.max(6, Math.ceil((H.STAGES.length + 1) / 3));
+  const stageCols = (n) => Math.max(6, Math.ceil(((n || H.STAGES.length) + 1) / 3));
   function StageSelect(mode, picks) {
+    const STG = H.STAGES.filter((st) => !(H.Story && H.Story.stageLocked(st)));
     let sel = 0, t = 0, row = 0;
     const isTr = mode === 'training';
     const rules = H.settings;
@@ -557,12 +576,12 @@
       update() {
         t++;
         const n = H.Input.nav();
-        const N = H.STAGES.length + 1, SC = stageCols();
+        const N = STG.length + 1, SC = stageCols(STG.length);
         if (n.left) { if (row === 0) sel = (sel + N - 1) % N; else this.adj(row, -1); H.Audio.sfx('menu'); }
         if (n.right) { if (row === 0) sel = (sel + 1) % N; else this.adj(row, 1); H.Audio.sfx('menu'); }
         if (n.down) { if (row === 0 && sel + SC < N) sel += SC; else if (!isTr) row = Math.min(6, row + 1); H.Audio.sfx('menu'); }
         if (n.up) { if (row === 0 && sel >= SC) sel -= SC; else if (row > 0) row = row - 1; H.Audio.sfx('menu'); }
-        if (n.ok && row === 0) start(sel === H.STAGES.length ? H.pick(H.STAGES) : H.STAGES[sel]);
+        if (n.ok && row === 0) start(sel === STG.length ? H.pick(STG) : STG[sel]);
         if (n.back) { H.Audio.sfx('back'); go(CharSelect(mode)); }
       },
       adj(r, d) {
@@ -580,8 +599,8 @@
         hoverAny = false;
         P5.header(c, L('ELIGE EL ESCENARIO', 'CHOOSE A STAGE'), 40, 52, 36);
         if (button(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { go(CharSelect(mode)); return; }
-        const list = H.STAGES.concat([null]);
-        const C = stageCols(), sk = 9, STEP = Math.floor(1200 / C), CW = STEP - 16;
+        const list = STG.concat([null]);
+        const C = stageCols(STG.length), sk = 9, STEP = Math.floor(1200 / C), CW = STEP - 16;
         list.forEach((st, i) => {
           const col = i % C, rowi = Math.floor(i / C);
           const x = 40 + col * STEP, y = 92 + rowi * 146, w = CW, h = 128;
@@ -600,7 +619,7 @@
           c.restore();
           if (st && st.big) { c.save(); c.translate(x + w - 30, y + 14); c.rotate(0.12); c.fillStyle = P5.RED; c.fillRect(-30, -12, 60, 22); c.font = '14px ' + H.FONT; c.textAlign = 'center'; c.fillStyle = '#fff'; c.fillText(L('GRANDE', 'BIG'), 0, 4); c.restore(); }
           c.restore();
-          if (clicked(x, y, w, h)) start(st || H.pick(H.STAGES));
+          if (clicked(x, y, w, h)) start(st || H.pick(STG));
         });
         if (!isTr) {
           const ry = 584;
@@ -981,6 +1000,7 @@
       ...(H.Audio.hasMenuFile() ? [{ label: L('Quitar canción propia del menú', 'Remove own menu song'), val: '✕', act: () => { H.Audio.clearMenuFile(); } }] : []),
       { label: L('Saltar con ↑ / W', 'Jump with ↑ / W'), val: S.tapJump ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.tapJump = !S.tapJump; } },
       { label: L('Smash con dirección + ataque rápido', 'Smash by flicking direction + attack'), val: S.smashTap ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.smashTap = !S.smashTap; } },
+      { label: L('Personajes del modo Historia', 'Story mode characters'), val: S.unlockAll ? L('Todos desbloqueados', 'All unlocked') : L('Se ganan en la Historia', 'Earned in Story'), act: () => { S.unlockAll = !S.unlockAll; } },
       { label: L('Pantalla completa', 'Fullscreen'), val: H.fullscreen.is() ? L('Sí', 'On') : L('No', 'Off'), act: () => H.fullscreen.toggle() },
       { label: L('Pantalla completa al tocar (móvil)', 'Fullscreen on touch (mobile)'), val: S.autoFS ? L('Sí', 'On') : L('No', 'Off'), act: () => { S.autoFS = !S.autoFS; } },
     ];
