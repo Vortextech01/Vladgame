@@ -39,6 +39,8 @@
 
   // ---------- objetos (props) dibujados de frente ----------
   const PROP = {
+    // ladrillo de adobe (Éx 5)
+    ladrillo(c, x, y, k) { pg(c, [[x - 1.8 * k, y - 2.2 * k], [x + 1.8 * k, y - 2.2 * k], [x + 1.8 * k, y - 0.4 * k], [x - 1.8 * k, y - 0.4 * k]], '#a8542e'); ln(c, [x - 1.6 * k, y - 1.9 * k], [x + 1.6 * k, y - 1.9 * k], 0.25, '#c8744a'); },
     // cáliz de oro con vino (Gn 14:18)
     copa(c, x, y, k) {
       pg(c, [[x - 1.3 * k, y - 2.4 * k], [x + 1.3 * k, y - 2.4 * k], [x + 1.1 * k, y - 1.2 * k], [x + 0.5 * k, y - 0.6 * k], [x - 0.5 * k, y - 0.6 * k], [x - 1.1 * k, y - 1.2 * k]], '#e8b83a');
@@ -208,6 +210,12 @@
     arrio: { r: { h: [-3.0, -6.0], open: true }, l: { h: [2.8, -3.6], p: 'rollo', k: 0.95, dx: 0.2, dy: -1.6 } },
     neron: { r: { h: [-3.0, -6.4], p: 'llama', k: 1.0, dy: -0.5 }, l: { h: [2.8, -3.6] } },
     dragon: { r: { h: [-3.2, -6.4], open: true }, l: { h: [3.2, -6.4], open: true } },
+    faraon: { r: { h: [-3.5, -4.4], w: 'crook', ang: U + 4, s: 1.45 }, l: { h: [2.8, -3.6], p: 'ladrillo', k: 1.0, dy: -0.6 } },
+    janes: { r: { h: [-3.5, -4.4], w: 'staff', ang: U + 4, s: 1.5 }, l: { h: [2.8, -4.6], open: true } },
+    baal: { r: { h: [-3.2, -6.2], w: 'dagger', ang: U + 10, s: 1.5 }, l: { h: [3.0, -6.0], w: 'dagger', ang: U - 10, s: 1.5 } },
+    persia: { r: { h: [-3.2, -6.4], open: true }, l: { h: [3.2, -6.4], open: true } },
+    simonmago: { r: { h: [-3.5, -4.4], w: 'staff', ang: U + 4, s: 1.5 }, l: { h: [2.8, -4.4], p: 'bolsa', k: 0.9, dy: -0.4 } },
+    majencio: { r: { h: [-3.4, -4.8], w: 'sword', ang: U + 8, s: 1.55 }, shield: true },
     tomas: { r: { h: [-3.0, -3.8], p: 'escuadra', k: 0.9, dy: 0.2 }, l: { h: [3.0, -3.6], w: 'hammer', ang: U - 20, s: 1.3 } },
   });
   H.csBust = (id) => B[id] || {};
@@ -411,6 +419,13 @@
       ln(c, [x0 - rx - 0.55, y0 - ry * 0.42], [x0 + rx + 0.55, y0 - ry * 0.42], 0.75, K.band || '#efe8d8');
       dt(c, x0, y0 - ry * 0.55 - 0.45, 0.42, K.jewel || '#e0b840', 0.26);
       if (K.feather) pg(c, [[x0 - 0.2, y0 - ry - 0.6], [x0 - 0.9, y0 - ry - 2.8], [x0 - 0.5, y0 - ry - 4.4], [x0 + 0.1, y0 - ry - 3.0], [x0 + 0.3, y0 - ry - 0.8]], K.feather, 0.28);
+    }
+    if (a.nemes) {
+      const N = a.nemes;
+      pg(c, [[x0 - rx - 0.3, y0 - ry * 0.3], [x0 - rx * 0.6, y0 - ry - 0.9], [x0 + rx * 0.6, y0 - ry - 0.9], [x0 + rx + 0.3, y0 - ry * 0.3], [x0 + rx + 1.0, y0 + ry + 2.6], [x0 + rx - 0.2, y0 + ry + 2.8], [x0 + rx - 0.3, y0 - ry * 0.25], [x0 - rx + 0.3, y0 - ry * 0.25], [x0 - rx + 0.2, y0 + ry + 2.8], [x0 - rx - 1.0, y0 + ry + 2.6]], N.c);
+      for (const k of [0.2, 0.55, 0.9]) ln(c, [x0 - rx * 0.6, y0 - ry - 0.9 + k * 1.6], [x0 + rx * 0.6, y0 - ry - 0.9 + k * 1.6], 0.28, N.s);
+      for (const s2 of [-1, 1]) for (const k of [0.3, 0.9, 1.5, 2.1]) ln(c, [x0 + s2 * (rx - 0.1), y0 + k * 1.1], [x0 + s2 * (rx + 0.8), y0 + k * 1.1], 0.26, N.s);
+      dt(c, x0, y0 - ry - 0.5, 0.36, '#2a6a3a', 0.2);
     }
     if (a.crown) {
       const cy = y0 - ry * 0.55;

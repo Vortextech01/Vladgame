@@ -2,14 +2,14 @@
 
 ## Modo historia
 
-Hecho (parte uno): prólogo + 5 capítulos con escenas animadas, villanos propios, desbloqueos y cronómetro (ver README).
+Hecho: Parte I (prólogo + 5 capítulos) y Parte II «Los reyes de la tierra» (interludio + 6 capítulos, con refuerzos a mitad de pelea, peleas de varios contra uno y la escalada de Jonás). Ver README.
 
-Ideas para los siguientes capítulos, hasta unir la historia:
+Ideas para la Parte III, hasta unir la historia:
 
-- **San Pedro contra Nerón** o contra Simón el Mago (Hechos 8; la tradición en Roma).
-- Más santos con su enemigo: Elías contra los profetas de Baal, Moisés contra el Faraón, Jorge contra el dragón de Silene, Sansón contra los filisteos, Nevski en el lago Peipus.
-- Capítulos con varios santos juntos (como el Emisario Subespacial).
-- **Final:** el gran enemigo (el Anticristo / la Bestia). Cristo viene y nos salva: se muestra con luz y la cruz, nunca como luchador.
+- Jorge contra el dragón de Silene; Sansón contra los filisteos; Nevski en el lago Peipus; Vlad en Poenari.
+- Herejías y bestias (lo que anuncia el Dragón al final de la Parte II): concilios, iconoclastas, la caída de Constantinopla.
+- **Final:** el hombre de pecado / la Bestia. Cristo viene y nos salva: se muestra con luz y la cruz, nunca como luchador.
+- Pendiente de decidir: canciones fijas por capítulo en la historia (hoy son al azar).
 
 ## Personajes
 

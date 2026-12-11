@@ -419,4 +419,6 @@
 
   // retrato de cada villano (para la historia): arma en mano
   H.villainApp = (id) => VI[id].app;
+  // utilidades para villains2.js
+  H.VILX = { shadowUnder, shadowTick, groundWave, line };
 })();

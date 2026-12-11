@@ -744,6 +744,18 @@
       c.fillRect(Math.min(e[0], fx(-0.05, -0.2)[0]), e[1] - u * 0.5, Math.abs(e[0] - fx(-0.05, -0.2)[0]) + u, u);
       if (G.cross && !MONO) { c.strokeStyle = G.cross; c.lineWidth = 0.2 * r; const q = fx(0.72, 0.5); c.beginPath(); c.moveTo(q[0], q[1] - 0.35 * r); c.lineTo(q[0], q[1] + 0.4 * r); c.moveTo(q[0] - 0.25 * r, q[1]); c.lineTo(q[0] + 0.25 * r, q[1]); c.stroke(); }
     }
+    if (app.nemes) {
+      // tocado nemes del Faraón, a rayas, con la cobra (uraeus) en la frente
+      const N = app.nemes;
+      poly(c, [fx(0.88, -0.5), fx(0.7, -1.1), fx(-0.2, -1.3), fx(-1.0, -1.0), fx(-1.35, -0.1), fx(-1.55, 1.9), fx(-0.65, 1.95), fx(-0.45, 0.5), fx(-0.15, -0.45), fx(0.5, -0.5)], N.c, 0.35);
+      if (!MONO) {
+        c.strokeStyle = N.s; c.lineWidth = 0.14 * r;
+        for (const k of [-0.95, -0.6, -0.25]) { c.beginPath(); c.moveTo(...fx(0.75 + k * 0.1, k)); c.lineTo(...fx(-1.2 - (k + 1) * 0.1, k + 0.15)); c.stroke(); }
+        for (const k of [0.35, 0.85, 1.35]) { c.beginPath(); c.moveTo(...fx(-0.55, k)); c.lineTo(...fx(-1.45, k + 0.05)); c.stroke(); }
+      }
+      dot(c, fx(0.62, -0.85), 0.22 * r, '#e0b840');
+      dot(c, fx(0.7, -1.05), 0.16 * r, '#2a6a3a');
+    }
     if (app.crown) poly(c, [fx(-0.8, -0.75), fx(-0.85, -1.45), fx(-0.4, -1.1), fx(0.0, -1.55), fx(0.4, -1.1), fx(0.8, -1.4), fx(0.75, -0.7)], app.crown, 0.3);
     if (app.laurel) {
       // corona de laurel (césares)

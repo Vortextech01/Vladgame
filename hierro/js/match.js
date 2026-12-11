@@ -34,12 +34,20 @@
         f.team = p.team !== undefined ? p.team : i;
         f.label = p.label;
         f.dummy = p.dummy;
-        const x = sp[i % sp.length];
+        const x = p.x !== undefined ? p.x : sp[i % sp.length];
         f.spawn(x, -6, x < 0 ? 1 : -1);
         f.M = this;
         return f;
       });
       this.ai = this.fighters.map((f) => (f.cpu && H.CPU ? new H.CPU(f, f.cpu, this) : null));
+      // refuerzos (modo historia): entran a mitad del combate
+      this.pending = [];
+      if (cfg.players.some((p) => p.joinAt)) {
+        const pairs = this.fighters.map((f, i) => [f, this.ai[i], cfg.players[i]]);
+        this.pending = pairs.filter((q) => q[2].joinAt).map((q) => ({ f: q[0], ai: q[1], at: q[2].joinAt, text: q[2].joinText }));
+        const keep = pairs.filter((q) => !q[2].joinAt);
+        this.fighters = keep.map((q) => q[0]); this.ai = keep.map((q) => q[1]);
+      }
       this.timeLeft = cfg.time ? cfg.time * 3600 : 0;
       const c0 = this.camTarget(true);
       this.cam = { x: c0.x, y: c0.y, z: c0.z };
@@ -69,6 +77,7 @@
         if (this.timeLeft === 0) return this.endMatch();
       }
       const play = this.phase === 'play';
+      if (play && this.pending.length) for (let i = this.pending.length - 1; i >= 0; i--) if (this.phaseT >= this.pending[i].at) this.join(this.pending.splice(i, 1)[0]);
       for (let i = 0; i < this.fighters.length; i++) {
         const f = this.fighters[i];
         let raw;
@@ -329,6 +338,15 @@
         if (teams.size <= 1) this.endMatch();
       }
     }
+    join(q) {
+      const f = q.f, sp = this.stage.respawn;
+      f.spawn(sp.x, sp.y, 1);
+      f.state = 'respawn'; f.sf = 0; f.damage = 0;
+      this.fighters.push(f); this.ai.push(q.ai);
+      this.fx.text(sp.x, sp.y - 16, q.text || H.L('¡Refuerzos!', 'Reinforcements!'), '#fff4c0', 6, 110);
+      this.fx.burst(sp.x, sp.y - 6, '#fff4c0', 1.4);
+      H.Audio.sfx('trumpet'); this.shake(5); this.slow = Math.max(this.slow, 20);
+    }
     endMatch() {
       if (this.phase === 'end' || this.phase === 'done') return;
       this.phase = 'end';
@@ -505,6 +523,7 @@
     // ---------- cámara (zoom fijo, estilo pixel-art; sólo se desplaza) ----------
     camTarget(init) {
       const st = this.stage, B = st.blast, z = H.Z * 2;
+      if (st.camFn) { const r = st.camFn(this, init); if (r) return r; }
       let x1 = Infinity, x2 = -Infinity, y1 = Infinity, y2 = -Infinity, n = 0;
       for (const f of this.fighters) {
         if (f.state === 'ko' || f.state === 'out') continue;

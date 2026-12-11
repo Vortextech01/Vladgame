@@ -563,7 +563,7 @@
   // columnas en la selección de escenario: siempre 3 filas (incluida la carta de "al azar")
   const stageCols = (n) => Math.max(6, Math.ceil(((n || H.STAGES.length) + 1) / 3));
   function StageSelect(mode, picks) {
-    const STG = H.STAGES.filter((st) => !(H.Story && H.Story.stageLocked(st)));
+    const STG = H.STAGES.filter((st) => !st.storyOnly && !(H.Story && H.Story.stageLocked(st)));
     let sel = 0, t = 0, row = 0;
     const isTr = mode === 'training';
     const rules = H.settings;
