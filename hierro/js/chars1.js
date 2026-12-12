@@ -493,7 +493,7 @@
     id: 'pedro',
     name: ['San Pedro', 'Saint Peter'],
     title: ['El pescador de hombres', 'Fisher of Men'],
-    bio: ['Pescador de Galilea, la roca sobre la que Cristo edificó su Iglesia. Lleva las llaves del Reino.', 'A Galilean fisherman, the rock on which Christ built His Church. He bears the keys of the Kingdom.'],
+    bio: ['Pescador de Galilea, corifeo de los apóstoles. Confesó: «Tú eres el Cristo, el Hijo del Dios viviente», y sobre esa fe, cuya roca es Cristo, se edifica la Iglesia.', 'A Galilean fisherman, chief of the apostles. He confessed: “You are the Christ, the Son of the living God,” and upon that faith, whose rock is Christ, the Church is built.'],
     app: { skin: '#c9946a', hair: '#cfcac2', hairStyle: 'curly', beard: 'short', beardC: '#d2cdc5', robe: '#2f5f9a', mantle: '#d9a63a', robeLen: 0.9, sleeve: '#2f5f9a', longSleeve: true, halo: true, wpn: 'keys', foot: '#5a3a22' },
     alts: [{ robe: '#7a2a2a', mantle: '#d9c8a0', sleeve: '#7a2a2a' }, { robe: '#3a6a5a', mantle: '#c99a3a', sleeve: '#3a6a5a' }],
     stats: { weight: 104, run: 1.8, air: 1.05 },
