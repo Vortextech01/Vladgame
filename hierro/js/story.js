@@ -687,7 +687,7 @@
             c.globalAlpha = k; c.fillStyle = '#fffbe8'; c.fillRect(cx - 7, cy - 60, 14, 120); c.fillRect(cx - 40, cy - 30, 80, 12); c.globalAlpha = 1;
           });
         } }),
-        { title: ['CONTINUARÁ…', 'TO BE CONTINUED…', ['Fin de la primera parte', 'End of part one'], ['«¡Maranatha! ¡Ven, Señor!» — Apocalipsis 22:20', '“Maranatha! Come, Lord!” — Revelation 22:20']], d: 260, sfx: 'harp' },
+        { title: ['CONTINUARÁ…', 'TO BE CONTINUED…', null, ['«¡Maranatha! ¡Ven, Señor!» — Apocalipsis 22:20', '“Maranatha! Come, Lord!” — Revelation 22:20']], d: 260, sfx: 'harp' },
         { d: 50, fade: 'out' },
       ],
     }),
@@ -709,9 +709,14 @@
     const step = (k) => (k >= list.length || opts.chain.skip ? onDone() : H.go(Cine(list[k], () => step(k + 1), opts)));
     step(0);
   }
+  // el primer capítulo de cada parte (salvo la primera) va precedido de su interludio
+  const interludeOf = (i) => { const ch = CH[i]; return ch.part > 1 && partIdx(ch.part)[0] === i ? PARTS[ch.part - 1].pro : null; };
   function playChapter(run) {
-    const ch = CH[run.i];
-    playScenes(SCRIPTS[ch.id + '_in'](ch), () => fight(run), { timer: run.full ? run.t0 : 0 });
+    const ch = CH[run.i], pre = interludeOf(run.i);
+    const withPre = pre && (run.full || !isDone(run.i)) && !run.preDone;
+    run.preDone = true;
+    const sc = withPre ? [SCRIPTS[pre]()].concat(SCRIPTS[ch.id + '_in'](ch)) : SCRIPTS[ch.id + '_in'](ch);
+    playScenes(sc, () => fight(run), { timer: run.full ? run.t0 : 0 });
   }
   function fight(run) {
     const ch = CH[run.i];
@@ -764,7 +769,7 @@
     }
   }
   function afterChapter(run) {
-    if (run.full && run.k < run.list.length - 1) { run.k++; run.i = run.list[run.k]; playChapter(run); }
+    if (run.full && run.k < run.list.length - 1) { run.k++; run.i = run.list[run.k]; run.preDone = false; playChapter(run); }
     else if (run.full) H.go(Final(run));
     else H.go(Menu());
   }
@@ -834,11 +839,10 @@
   // ---------- final de la historia completa ----------
   function Final(run) {
     let t = 0;
-    const ms = performance.now() - run.t0, pk = 'p' + run.part;
+    const ms = performance.now() - run.t0, pk = 'all' + CH.length;
     SAVE.bestP = SAVE.bestP || {};
-    if (run.part === 1 && SAVE.best && !SAVE.bestP.p1) SAVE.bestP.p1 = SAVE.best;
     const best = !SAVE.bestP[pk] || ms < SAVE.bestP[pk];
-    if (best) { SAVE.bestP[pk] = Math.round(ms); if (run.part === 1) SAVE.best = SAVE.bestP[pk]; }
+    if (best) SAVE.bestP[pk] = Math.round(ms);
     const heroes = run.list.map((i) => CH[i].hero);
     SAVE.clears = (SAVE.clears || 0) + 1; save();
     H.Audio.music('win');
@@ -849,8 +853,8 @@
         const g2 = c.createRadialGradient(H.W / 2, 200, 10, H.W / 2, 200, 520); g2.addColorStop(0, 'rgba(255,255,255,.95)'); g2.addColorStop(1, 'rgba(255,240,200,0)');
         c.fillStyle = g2; c.fillRect(0, 0, H.W, H.HT);
         const n = heroes.length, gap = Math.min(190, 1100 / n);
-        heroes.forEach((id, i) => H.P5.drawCut(c, appOf(id), H.W / 2 + (i - (n - 1) / 2) * gap, 690, n > 5 ? 15 : 17, { below: 6, bust: id }));
-        H.P5.ransom(c, run.part === 2 ? L('LOS REYES DE LA TIERRA', 'THE KINGS OF THE EARTH') : L('LA NUBE DE TESTIGOS', 'THE CLOUD OF WITNESSES'), H.W / 2, 110, 54, { align: 'center' });
+        heroes.forEach((id, i) => H.P5.drawCut(c, appOf(id), H.W / 2 + (i - (n - 1) / 2) * gap, n > 6 ? 700 - (i % 2) * 70 : 690, n > 6 ? 13 : n > 5 ? 15 : 17, { below: 6, bust: id }));
+        H.P5.ransom(c, L('LA NUBE DE TESTIGOS', 'THE CLOUD OF WITNESSES'), H.W / 2, 110, 54, { align: 'center' });
         H.P5.note(c, L('«Corramos con paciencia la carrera que tenemos por delante» — Hebreos 12:1', '“Let us run with patience the race that is set before us” — Hebrews 12:1'), H.W / 2, 158, 24, '#4a2a10', 'center');
         H.txt(c, L('Tiempo: ', 'Time: ') + fmt(ms) + (best ? L('   ¡NUEVO RÉCORD!', '   NEW RECORD!') : ''), H.W / 2, 230, 34, best ? '#e3001b' : '#2a1a10', 'center');
         H.txt(c, L('Reintentos: ', 'Retries: ') + run.retries + '   ·   ' + L('Mejor tiempo: ', 'Best time: ') + fmt(SAVE.bestP[pk]), H.W / 2, 272, 22, '#2a1a10', 'center');
@@ -860,87 +864,104 @@
   }
 
   // ---------- menú de la historia ----------
+  // Una sola línea de tiempo: todos los capítulos en orden (con el interludio entre partes), con desplazamiento.
   function Menu() {
     let t = 0;
-    let part = SAVE.lastPart || 1;
-    if (part === 2 && !partOpen(2) && !H.settings.unlockAll) part = 1;
+    // entradas de la rejilla: capítulos y escenas de interludio, en orden
+    const E = [];
+    CH.forEach((ch, i) => { const pre = interludeOf(i); if (pre) E.push({ scene: pre, part: ch.part, before: i }); E.push({ ci: i }); });
+    const N = E.length + 2; // 0: toda la historia · 1: prólogo · 2..: rejilla
+    const okE = (e) => (e.scene ? e.before === 0 || isDone(e.before - 1) || H.settings.unlockAll : avail(e.ci) || H.settings.unlockAll);
+    const ok = (i) => (i < 2 ? true : okE(E[i - 2]));
     let sel = SAVE.lastSel || 0;
-    // 0: toda la parte · 1: prólogo de la parte · 2..: capítulos de la parte
-    const P0 = () => PARTS[part - 1];
-    const idx = () => partIdx(part);
-    const N = () => idx().length + 2;
-    const pOpen = () => partOpen(part);
-    const ok = (i) => (i < 2 ? pOpen() : avail(idx()[i - 2]));
-    if (sel >= N()) sel = 0;
-    const setPart = (p) => { if (p === part || p < 1 || p > PARTS.length) return; part = p; sel = 0; SAVE.lastPart = p; save(); H.Audio.sfx('menu'); };
+    if (sel >= N) sel = 0;
+    // al entrar, situarse en el siguiente capítulo por jugar
+    if (!SAVE.lastSel && Object.keys(SAVE.done).length) { const nx = E.findIndex((e) => e.ci !== undefined && !isDone(e.ci)); if (nx >= 0) sel = nx + 2; }
+    const COLS = 3, GX = 430, GY = 92, CW = 262, CHh = 290, RH = 300, VIEW0 = 80, VIEW1 = H.HT - 12;
+    const rows = Math.ceil(E.length / COLS), maxScroll = Math.max(0, GY + rows * RH - 10 - VIEW1);
+    let scroll = 0, scrollT = 0;
+    const keepVisible = () => { if (sel < 2) return; const r = Math.floor((sel - 2) / COLS), top = GY + r * RH, bot = top + CHh; if (top - scrollT < VIEW0 + 12) scrollT = top - VIEW0 - 12; if (bot - scrollT > VIEW1 - 10) scrollT = bot - VIEW1 + 10; scrollT = clamp(scrollT, 0, maxScroll); };
+    keepVisible(); scroll = scrollT;
     const start = (i) => {
       if (!ok(i)) { H.Audio.sfx('back'); return; }
       H.Audio.sfx('go');
-      SAVE.lastSel = i; SAVE.lastPart = part; save();
-      const dev = heroDev(), list = idx();
+      SAVE.lastSel = i; save();
+      const dev = heroDev(), list = CH.map((c, k) => k);
       if (i === 0) {
-        const run = { full: true, part, list, k: 0, i: list[0], t0: performance.now(), retries: 0, dev };
-        H.go(Cine(SCRIPTS[P0().pro](), () => playChapter(run), { timer: run.t0 }));
-      } else if (i === 1) H.go(Cine(SCRIPTS[P0().pro](), () => H.go(Menu())));
-      else playChapter({ full: false, part, list, k: i - 2, i: list[i - 2], t0: performance.now(), retries: 0, dev });
+        const run = { full: true, list, k: 0, i: 0, t0: performance.now(), retries: 0, dev };
+        H.go(Cine(SCRIPTS[PARTS[0].pro](), () => playChapter(run), { timer: run.t0 }));
+      } else if (i === 1) H.go(Cine(SCRIPTS[PARTS[0].pro](), () => H.go(Menu())));
+      else {
+        const e = E[i - 2];
+        if (e.scene) playScenes(SCRIPTS[e.scene](), () => H.go(Menu()));
+        else playChapter({ full: false, list, k: e.ci, i: e.ci, t0: performance.now(), retries: 0, dev, preDone: false });
+      }
     };
     const cardRect = (i) => {
       if (i === 0) return [40, 128, 360, 140];
       if (i === 1) return [40, 288, 360, 140];
-      const k = i - 2, col = k % 3, row = Math.floor(k / 3);
-      return [430 + col * 280, 92 + row * 300, 262, 290];
+      const k = i - 2, col = k % COLS, row = Math.floor(k / COLS);
+      return [GX + col * 280, GY + row * RH - Math.round(scroll), CW, CHh];
     };
-    const tabRect = (k) => [40 + k * 182, 76, 170, 38];
     return {
       enter() { H.Audio.music('title'); },
       update() {
         t++;
         const n = H.Input.nav();
-        const NN = N();
-        // rejilla: columna izquierda (0,1) · capítulos 2,3,4 arriba y 5,6,7 abajo · ← en la columna izquierda cambia de parte
-        const mv = (to) => { to = clamp(to, 0, NN - 1); if (to !== sel) { sel = to; H.Audio.sfx('menu'); } };
-        if (n.right) mv(sel === 0 ? 2 : sel === 1 ? Math.min(5, NN - 1) : (sel - 2) % 3 === 2 ? sel : sel + 1);
-        if (n.left) { if (sel < 2) setPart(part === 1 ? 2 : 1); else mv((sel - 2) % 3 === 0 ? (sel === 2 ? 0 : 1) : sel - 1); }
-        if (n.up) mv(sel === 1 ? 0 : sel >= 5 ? sel - 3 : sel);
-        if (n.down) mv(sel === 0 ? 1 : sel >= 2 ? Math.min(NN - 1, sel + 3) : sel);
+        const mv = (to) => { to = clamp(to, 0, N - 1); if (to !== sel) { sel = to; H.Audio.sfx('menu'); keepVisible(); } };
+        const g = sel - 2, col = g % COLS;
+        if (n.right) mv(sel < 2 ? 2 + Math.max(0, Math.floor((scroll + 120) / RH)) * COLS : col === COLS - 1 ? sel : sel + 1);
+        if (n.left) { if (sel >= 2 && col === 0) mv(Math.floor(g / COLS) * RH - scroll > 200 ? 1 : 0); else if (sel >= 2) mv(sel - 1); }
+        if (n.up) mv(sel === 1 ? 0 : sel >= 2 + COLS ? sel - COLS : sel);
+        if (n.down) mv(sel === 0 ? 1 : sel >= 2 ? Math.min(N - 1, sel + COLS) : sel);
         if (n.ok && t > 10) start(sel);
         if (n.back) { H.Audio.sfx('back'); H.go(sc().Title()); }
+        // rueda y arrastre con el dedo
+        if (mouse.wheel) { scrollT = clamp(scrollT + mouse.wheel * 0.8, 0, maxScroll); mouse.wheel = 0; }
+        if (mouse.drag) { scrollT = clamp(scrollT - mouse.drag, 0, maxScroll); scroll = scrollT; if (Math.abs(mouse.drag) > 2) this.dragged = true; mouse.drag = 0; }
+        if (!mouse.down) this.dragged = false;
+        scroll += (scrollT - scroll) * 0.25; if (Math.abs(scrollT - scroll) < 0.5) scroll = scrollT;
       },
       render(c) {
         hov = false;
-        const P5 = H.P5, list = idx(), NN = N(), PP = P0();
+        const P5 = H.P5, sel0 = sel;
         P5.bg(c, t, 'black');
-        P5.header(c, L('HISTORIA', 'STORY'), 40, 52, 36);
-        H.P5.note(c, L('«Teniendo en derredor nuestro tan grande nube de testigos…» — Hebreos 12:1', '“Seeing we are compassed about with so great a cloud of witnesses…” — Hebrews 12:1'), 330, 46, 20, '#f0dcd0', 'left', 640);
-        if (btn(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { H.Audio.sfx('back'); H.go(sc().Title()); return; }
-        // pestañas de las partes
-        PARTS.forEach((Pp, k) => {
-          const [x, y, w, h] = tabRect(k), on = Pp.n === part, open = partOpen(Pp.n);
-          const label = H.T(Pp.short) + (open ? '' : ' 🔒');
-          if (btn(c, label, x, y, w, h, on, { size: 18 })) setPart(Pp.n);
-        });
-        for (let i = 0; i < NN; i++) {
+        const drawCard = (i) => {
           const [x, y, w, h] = cardRect(i), on = i === sel, can = ok(i);
-          if (hit(x, y, w, h) && mouse.moved) sel = i;
+          if (y + h < VIEW0 - 20 || y > H.HT) return;
+          const vis = i < 2 || (y >= VIEW0 - 4 && y + h <= VIEW1 + 4) || (mouse.y > VIEW0 && hit(x, y, w, h));
+          if (hit(x, y, w, h) && mouse.moved && !mouse.touch && vis) sel = i;
           c.save();
           if (on) { c.translate(x + w / 2, y + h / 2); c.scale(1.04, 1.04); c.rotate(-0.02); c.translate(-x - w / 2, -y - h / 2); }
           c.fillStyle = on ? '#fff' : P5.BLK; P5.para(c, x - 5, y - 5, w + 10, h + 10, 12); c.fill();
           c.save(); P5.para(c, x, y, w, h, 12); c.clip();
-          if (i < 2) {
-            P5.cardBg(c, x - 12, y, w + 24, h, on ? P5.RED : i === 0 ? '#8a000f' : '#2a0010');
-            if (i === 0) {
-              P5.ransom(c, L('TODA LA ', 'FULL ') + H.T(PP.short), x + 24, y + 58, 32, { seed: 3 + part });
-              H.txt(c, L('Prólogo + ', 'Prologue + ') + list.length + L(' capítulos, contrarreloj', ' chapters, timed'), x + 26, y + 92, 17, '#ffe0d0', 'left');
-              const bp = (SAVE.bestP && SAVE.bestP['p' + part]) || (part === 1 ? SAVE.best : null);
-              H.txt(c, L('Mejor tiempo: ', 'Best time: ') + (bp ? fmt(bp) : '—'), x + 26, y + 120, 19, '#fff', 'left');
-            } else {
+          const e = i >= 2 ? E[i - 2] : null;
+          if (i === 0) {
+            P5.cardBg(c, x - 12, y, w + 24, h, on ? P5.RED : '#8a000f');
+            P5.ransom(c, L('TODA LA HISTORIA', 'FULL STORY'), x + 24, y + 58, 30, { seed: 3 });
+            H.txt(c, L('Prólogo + ', 'Prologue + ') + CH.length + L(' capítulos, contrarreloj', ' chapters, timed'), x + 26, y + 92, 17, '#ffe0d0', 'left');
+            const bp = SAVE.bestP && SAVE.bestP['all' + CH.length];
+            H.txt(c, L('Mejor tiempo: ', 'Best time: ') + (bp ? fmt(bp) : '—'), x + 26, y + 120, 19, '#fff', 'left');
+          } else if (i === 1 || e.scene) {
+            const PP = i === 1 ? PARTS[0] : PARTS[e.part - 1];
+            P5.cardBg(c, x - 12, y, w + 24, h, on ? P5.RED : '#2a0010');
+            if (i === 1) {
               H.P5.drawCut(c, appOf(PP.proBust), x + w - 46, y + h + 8, 7, { below: 6, bust: PP.proBust });
-              P5.ransom(c, part === 1 ? L('PRÓLOGO', 'PROLOGUE') : L('INTERLUDIO', 'INTERLUDE'), x + 24, y + 58, 32, { seed: 9 });
+              P5.ransom(c, L('PRÓLOGO', 'PROLOGUE'), x + 24, y + 58, 32, { seed: 9 });
               c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x + 18, y + 76, 270, 26);
               H.txt(c, H.T(PP.proTitle), x + 26, y + 94, 17, '#ffe0d0', 'left');
+            } else {
+              P5.drawCut(c, appOf('miguel'), x + w * 0.3, y + 220, 9, { below: 6, bust: 'miguel', silhouette: !can });
+              P5.drawCut(c, appOf(PP.proBust), x + w * 0.72, y + 220, 9, { below: 6, bust: PP.proBust, silhouette: !can });
+              c.fillStyle = on ? '#fff' : P5.BLK; c.fillRect(x - 12, y + h - 66, w + 24, 66);
+              c.font = '15px ' + H.FONT; c.textAlign = 'left'; c.fillStyle = on ? P5.RED : '#ff8a8a';
+              c.fillText(L('ESCENA · INTERLUDIO', 'SCENE · INTERLUDE'), x + 10, y + h - 44, w - 20);
+              c.font = '22px ' + H.FONT; c.fillStyle = on ? P5.BLK : '#fff';
+              c.fillText(can ? H.T(PP.proTitle).split('·')[0].trim().toUpperCase() : '???', x + 10, y + h - 16, w - 20);
+              H.txt(c, '▶', x + 26, y + 34, 26, '#fff4c0', 'center');
             }
           } else {
-            const ci = list[i - 2], ch = CH[ci];
+            const ci = e.ci, ch = CH[ci];
             const st = stageOf(ch.stage);
             c.drawImage(H.StageR.preview(st), x - 40, y - 10, w + 80, (w + 80) * 9 / 16);
             c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(x - 12, y, w + 24, h);
@@ -966,23 +987,44 @@
           c.restore();
           if (!can) { c.fillStyle = 'rgba(0,0,0,.45)'; P5.para(c, x, y, w, h, 12); c.fill(); H.txt(c, '🔒', x + w / 2, y + h / 2 - 20, 34, '#fff', 'center'); }
           c.restore();
-          if (mouse.clicked && hit(x, y, w, h)) { mouse.clicked = false; sel = i; start(i); }
-          if (hit(x, y, w, h)) hov = true;
+          const inView = i < 2 || mouse.y > VIEW0;
+          if (mouse.clicked && hit(x, y, w, h) && inView && !this.dragged) {
+            mouse.clicked = false;
+            // con el dedo: el primer toque selecciona, el segundo entra
+            if (mouse.touch && sel0 !== i) { sel = i; H.Audio.sfx('menu'); keepVisible(); } else { sel = i; start(i); }
+          }
+          if (hit(x, y, w, h) && inView) hov = true;
+        };
+        // rejilla (recortada bajo la cabecera)
+        c.save(); c.beginPath(); c.rect(GX - 40, VIEW0, H.W - GX + 40, H.HT - VIEW0); c.clip();
+        for (let i = 2; i < N; i++) drawCard(i);
+        c.restore();
+        // barra de desplazamiento
+        if (maxScroll > 0) {
+          const bx = H.W - 14, by = VIEW0 + 10, bh = H.HT - VIEW0 - 30, k = (VIEW1 - VIEW0) / (VIEW1 - VIEW0 + maxScroll);
+          c.fillStyle = 'rgba(255,255,255,.15)'; c.fillRect(bx, by, 6, bh);
+          c.fillStyle = '#e3001b'; c.fillRect(bx, by + (bh - bh * k) * (scroll / maxScroll), 6, bh * k);
+          if (scroll < maxScroll - 4) { c.globalAlpha = 0.6 + Math.sin(t * 0.12) * 0.4; H.txt(c, '▼', H.W - 60, H.HT - 18, 26, '#fff', 'center'); c.globalAlpha = 1; }
         }
+        // cabecera encima de la rejilla
+        c.fillStyle = 'rgba(10,6,8,.92)'; c.fillRect(0, 0, H.W, VIEW0);
+        P5.header(c, L('HISTORIA', 'STORY'), 40, 52, 36);
+        H.P5.note(c, L('«Teniendo en derredor nuestro tan grande nube de testigos…» — Hebreos 12:1', '“Seeing we are compassed about with so great a cloud of witnesses…” — Hebrews 12:1'), 330, 46, 20, '#f0dcd0', 'left', 640);
+        if (btn(c, '◀ ' + L('Atrás', 'Back'), H.W - 170, 16, 140, 40, false, { size: 18 })) { H.Audio.sfx('back'); H.go(sc().Title()); return; }
+        for (let i = 0; i < 2; i++) drawCard(i);
         // ayuda
-        const ch = sel >= 2 ? CH[list[sel - 2]] : null;
+        const e = sel >= 2 ? E[sel - 2] : null, ch = e && e.ci !== undefined ? CH[e.ci] : null;
         let info;
-        if (!pOpen()) info = L('Termina la Parte I para abrir la Parte II.', 'Finish Part I to open Part II.');
-        else if (sel === 0) info = L('Juega toda la parte seguida con cronómetro. ¡Las escenas se pueden saltar con Esc!', 'Play the whole part in one go, timed. Scenes can be skipped with Esc!');
-        else if (sel === 1) info = part === 1 ? L('Cómo empezó todo: Miguel arroja al Dragón del cielo.', 'How it all began: Michael casts the Dragon out of heaven.') : L('El Dragón da su poder a los reyes de la tierra.', 'The Dragon gives his power to the kings of the earth.');
+        if (sel === 0) info = L('Juega toda la historia seguida con cronómetro. ¡Las escenas se pueden saltar con Esc!', 'Play the whole story in one go, timed. Scenes can be skipped with Esc!');
+        else if (sel === 1) info = L('Cómo empezó todo: Miguel arroja al Dragón del cielo.', 'How it all began: Michael casts the Dragon out of heaven.');
         else if (!ok(sel)) info = L('Termina el capítulo anterior para abrir este.', 'Finish the previous chapter to open this one.');
+        else if (e.scene) info = L('El Dragón da su poder a los reyes de la tierra. (Se ve sola antes del capítulo siguiente.)', 'The Dragon gives his power to the kings of the earth. (It plays by itself before the next chapter.)');
         else if (ch.climb) info = H.T(ch.hint) + L('  Gana para desbloquear a ', '  Win to unlock ') + H.T(defOf(ch.hero).name) + '.';
         else {
           const un = ch.unlock.map((id) => H.T(defOf(id).short || defOf(id).name)).join(L(' y ', ' and '));
           info = L('Juegas con ', 'You play as ') + H.T(defOf(ch.hero).name) + L('. CPU nivel ', '. CPU level ') + ch.lvl + '. ' + (ch.hint ? H.T(ch.hint) + ' ' : '') + L('Gana para desbloquear a ', 'Win to unlock ') + un + '.';
         }
-        c.font = 'italic 19px "EB Garamond", Georgia, serif'; wrap(c, info, 370).slice(0, 5).forEach((ln, i) => H.P5.note(c, ln, 40, 466 + i * 23, 19, '#fff', 'left', 370));
-        H.P5.note(c, L('← en la columna izquierda: cambiar de parte', '← on the left column: switch part'), 40, 600, 16, '#e8c8b8', 'left', 370);
+        c.font = 'italic 19px "EB Garamond", Georgia, serif'; wrap(c, info, 370).slice(0, 6).forEach((ln, i) => H.P5.note(c, ln, 40, 476 + i * 23, 19, '#fff', 'left', 370));
         H.P5.note(c, L('Capítulos nuevos: ¡pronto más santos y más batallas!', 'New chapters: more saints and battles coming soon!'), 40, 640, 16, '#e8c8b8', 'left', 370);
         cvs().style.cursor = hov ? 'pointer' : 'default';
       },
@@ -994,7 +1036,7 @@
     isLocked(id) { if (H.settings.unlockAll) return false; const i = LOCKS[id]; return i !== undefined && !isDone(i); },
     lockChapter(id) { const i = LOCKS[id]; return i === undefined ? 0 : i + 1; },
     stageLocked(st) { if (H.settings.unlockAll) return false; const i = STAGE_CH[st.id]; return i !== undefined && !isDone(i); },
-    reset() { SAVE.done = {}; SAVE.best = null; SAVE.bestP = {}; SAVE.lastSel = 0; SAVE.lastPart = 1; save(); },
+    reset() { SAVE.done = {}; SAVE.best = null; SAVE.bestP = {}; SAVE.lastSel = 0; save(); },
   };
   // herramientas para los guiones de story2.js
   H.Story.KIT = { say, cap, FX, miguelDown, chapterTitle, scatterShards, POSE, S2, P };

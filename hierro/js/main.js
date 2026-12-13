@@ -38,9 +38,18 @@
     const r = cv.getBoundingClientRect();
     return [((e.clientX - r.left) / r.width) * H.W, ((e.clientY - r.top) / r.height) * H.HT];
   }
-  cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.moved = true; });
+  cv.addEventListener('pointermove', (e) => {
+    const p = toLogical(e);
+    // arrastrar con el dedo: para las listas que se desplazan (menú de la historia)
+    if (e.pointerType === 'touch') { if (mouse.down) { mouse.drag = (mouse.drag || 0) + (p[1] - mouse.lastY); mouse.lastY = p[1]; } return; }
+    mouse.x = p[0]; mouse.y = p[1]; mouse.moved = true;
+  });
   // pointerdown sirve para ratón y para toques (móvil)
-  cv.addEventListener('pointerdown', (e) => { const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.clicked = true; if (e.pointerType === 'touch') mouse.moved = true; H.Audio.unlock(); });
+  cv.addEventListener('pointerdown', (e) => { const p = toLogical(e); mouse.x = p[0]; mouse.y = p[1]; mouse.clicked = true; mouse.down = true; mouse.lastY = p[1]; mouse.touch = e.pointerType === 'touch'; if (mouse.touch) mouse.moved = true; H.Audio.unlock(); });
+  const up = () => { mouse.down = false; };
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  // rueda del ratón (listas que se desplazan)
+  cv.addEventListener('wheel', (e) => { mouse.wheel = (mouse.wheel || 0) + e.deltaY; e.preventDefault(); }, { passive: false });
   cv.addEventListener('contextmenu', (e) => e.preventDefault());
 
   // ---------- utilidades de UI ----------

@@ -34,7 +34,7 @@ La opción **Super Bible Bros** del menú principal abre `hierro/index.html`, un
     4. **Roma en llamas** — San Juan Apóstol contra Nerón (año 64; la tradición del aceite hirviendo). Nivel 7.
     5. **La guerra en el Cielo** — San Miguel contra el Dragón de siete cabezas (Apocalipsis 12). Nivel 9.
 
-    **Parte II — «Los reyes de la tierra»** (Salmo 2:2; se abre al terminar la Parte I). El Dragón da su poder a reyes, magos y césares, y Miguel ya no deja pelear solo a nadie: manda **refuerzos**. Un interludio y 6 capítulos:
+    Tras el capítulo 5, el **interludio «Los reyes de la tierra»** (Salmo 2:2; se ve solo antes del capítulo 6): el Dragón da su poder a reyes, magos y césares, y Miguel ya no deja pelear solo a nadie: manda **refuerzos**. Siguen 6 capítulos más:
     6. **Las plagas de Egipto** — Moisés contra el Faraón y su mago Janés (Éxodo 7–14). A los 20 s llega **Melquisedec** como refuerzo enviado por Miguel. Nivel 5.
     7. **El fuego del Carmelo** — Elías solo contra tres profetas de Baal (1 Reyes 18). Nivel 4.
     8. **El vientre del gran pez** — Jonás, **escalada vertical**: el agua sube dentro del pez y hay que llegar a la boca entre gotas de jugos y dientes que se cierran (Jonás 1–2). Tocar el agua cuesta una vida.
@@ -42,7 +42,7 @@ La opción **Super Bible Bros** del menú principal abre `hierro/index.html`, un
     10. **Simón el Mago** — San Pedro contra Simón (Hechos 8 y la tradición en Roma). Nivel 8.
     11. **Con este signo vencerás** — Constantino contra Majencio en el Puente Milvio (año 312). Nivel 8.
 
-    Ganar un capítulo **desbloquea a su santo** (David, Pablo, Nicolás, Juan Apóstol y Miguel) para los demás modos y abre su escenario nuevo (Valle de Elá, Camino a Damasco, Nicea y Roma en llamas). *Toda la historia* juega todo seguido con **cronómetro** para speedrun y guarda el mejor tiempo. Si pierdes: *Levantarse* (reintentar), volver a ver la escena o salir. En la Parte II se desbloquean Moisés, Melquisedec, Elías, Jonás, Gabriel, Pedro y Constantino. Los villanos (Goliat, Saulo, Arrio, Nerón, el Dragón, el Faraón, Janés, los profetas de Baal, el Príncipe de Persia, Simón el Mago y Majencio) sólo los controla la CPU. En *Opciones → Personajes del modo Historia* se pueden dejar todos desbloqueados.
+    Ganar un capítulo **desbloquea a su santo** (David, Pablo, Nicolás, Juan Apóstol y Miguel) para los demás modos y abre su escenario nuevo (Valle de Elá, Camino a Damasco, Nicea y Roma en llamas). Todos los capítulos están en un solo menú, en orden, que se desplaza con las flechas, la rueda del ratón o el dedo. *Toda la historia* juega todo seguido con **cronómetro** para speedrun y guarda el mejor tiempo. Si pierdes: *Levantarse* (reintentar), volver a ver la escena o salir. Después se desbloquean Moisés, Melquisedec, Elías, Jonás, Gabriel, Pedro y Constantino. Los villanos (Goliat, Saulo, Arrio, Nerón, el Dragón, el Faraón, Janés, los profetas de Baal, el Príncipe de Persia, Simón el Mago y Majencio) sólo los controla la CPU. En *Opciones → Personajes del modo Historia* se pueden dejar todos desbloqueados.
 - **Final de los combates:** cuando dos santos pelean entre sí, la pantalla final los muestra abrazados, orando juntos o en el cielo, porque sólo se estaban afilando como hierro con hierro.
 
 ## Cómo jugar

@@ -2,12 +2,12 @@
 
 ## Modo historia
 
-Hecho: Parte I (prólogo + 5 capítulos) y Parte II «Los reyes de la tierra» (interludio + 6 capítulos, con refuerzos a mitad de pelea, peleas de varios contra uno y la escalada de Jonás). Ver README.
+Hecho: prólogo + 11 capítulos en un solo menú con desplazamiento (los capítulos 6–11 tras el interludio «Los reyes de la tierra», con refuerzos a mitad de pelea, peleas de varios contra uno y la escalada de Jonás). Ver README.
 
-Ideas para la Parte III, hasta unir la historia:
+Ideas para los siguientes capítulos (sin partes: se añaden a la misma lista):
 
 - Jorge contra el dragón de Silene; Sansón contra los filisteos; Nevski en el lago Peipus; Vlad en Poenari.
-- Herejías y bestias (lo que anuncia el Dragón al final de la Parte II): concilios, iconoclastas, la caída de Constantinopla.
+- Herejías y bestias (lo que anuncia el Dragón al final del capítulo 11): concilios, iconoclastas, la caída de Constantinopla.
 - **Final:** el hombre de pecado / la Bestia. Cristo viene y nos salva: se muestra con luz y la cruz, nunca como luchador.
 - Pendiente de decidir: canciones fijas por capítulo en la historia (hoy son al azar).
 

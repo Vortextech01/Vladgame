@@ -87,14 +87,14 @@
       teologo: { ch: 'teologo', x: -76, F: 1, mode: 'idle' },
     },
     beats: [
-      { title: ['Parte II', 'Part II', null, ['Los reyes de la tierra', 'The kings of the earth']], d: 160, fade: 'in', sfx: 'trumpet' },
+      { d: 40, fade: 'in' },
       cap('«Se levantarán los reyes de la tierra, y príncipes consultarán unidos contra Jehová y contra su ungido.»', '“The kings of the earth set themselves, and the rulers take counsel together, against the LORD, and against his anointed.”', ['Salmo 2:2', 'Psalm 2:2']),
       say('sombra', 'Uno por uno me vencisteis… Entonces no despertaré a uno: despertaré a reyes, a magos y a césares. ¡Les daré mi poder, y se levantarán todos juntos!', 'One by one you defeated me… Then I will not awaken one: I will awaken kings, sorcerers and caesars. I will give them my power, and they will all rise together!', { shake: 6, sfx: 'dark', on(C) { C.tint(0.4); scatterShards(C, 120); } }),
       say('gabriel', 'Miguel, la sombra cae sobre Egipto, sobre el Carmelo, sobre el mar de Jonás, sobre Persia y sobre Roma.', 'Michael, the shadow falls upon Egypt, upon Carmel, upon Jonah’s sea, upon Persia and upon Rome.', { on(C) { C.tint(0); } }),
       say('miguel', 'Si ellos se juntan, nosotros también. Ningún santo pelea solo: a quien esté en apuros le enviaremos refuerzos.', 'If they band together, so shall we. No saint fights alone: whoever is in distress, we will send reinforcements.', { set: { miguel: { mode: 'raise' } }, cam: { x: -20, y: -22, z: 3.2 } }),
       say('miguel', '«Ninguno me ayuda contra ellos, sino Miguel.» Gabriel: cuando llegue la hora de Persia, iré por ti.', '“There is none that holds with me in these things, but Michael.” Gabriel: when the hour of Persia comes, I will come for you.', { cam: { x: 0, y: -24, z: 3 } }),
       say('gabriel', 'Allí te esperaré, hermano. Aunque tarde veintiún días.', 'I will wait for you there, brother. Even if it takes one and twenty days.'),
-      { title: ['LOS REYES DE LA TIERRA', 'THE KINGS OF THE EARTH', ['Parte II', 'Part II'], ['Salmo 2', 'Psalm 2']], d: 190, sfx: 'trumpet' },
+      { title: ['LOS REYES DE LA TIERRA', 'THE KINGS OF THE EARTH', ['Interludio', 'Interlude'], ['Salmo 2', 'Psalm 2']], d: 190, sfx: 'trumpet' },
       { d: 40, fade: 'out' },
     ],
   });
@@ -369,7 +369,7 @@
       say('miguel', 'Sobre la roca de la fe que confiesa a Cristo, «las puertas del Hades no prevalecerán». Faraón, Baal, Persia, el mago y el usurpador: todos cayeron.', 'Upon the rock of the faith that confesses Christ, “the gates of hell shall not prevail.” Pharaoh, Baal, Persia, the sorcerer and the usurper: all have fallen.', { set: { miguel: { mode: 'raise' } } }),
       say('sombra', 'Has ganado un imperio, Miguel… Pero yo levantaré herejes dentro de la Iglesia, y bestias fuera de ella, y al final… al hombre de pecado.', 'You have won an empire, Michael… But I will raise heretics within the Church, and beasts outside it, and in the end… the man of sin.', { shake: 6, sfx: 'dark', on(C) { C.tint(0.4); } }),
       say('constantino', 'Entonces la Iglesia los vencerá también. Su Señor ya venció.', 'Then the Church will overcome them too. Her Lord has already overcome.', { on(C) { C.tint(0); } , set: { constantino: { mode: 'raise' }, moises: { mode: 'raise' }, elias: { mode: 'raise' }, pedro: { mode: 'raise' }, jonas: { mode: 'raise' }, melquisedec: { mode: 'raise' }, gabriel: { mode: 'raise' } }, cam: { x: -50, y: -24, z: 2.6 } }),
-      { title: ['CONTINUARÁ…', 'TO BE CONTINUED…', ['Fin de la segunda parte', 'End of part two'], ['«Confiad, yo he vencido al mundo» — Juan 16:33', '“Be of good cheer; I have overcome the world” — John 16:33']], d: 260, sfx: 'harp' },
+      { title: ['CONTINUARÁ…', 'TO BE CONTINUED…', ['Pronto, más capítulos', 'More chapters soon'], ['«Confiad, yo he vencido al mundo» — Juan 16:33', '“Be of good cheer; I have overcome the world” — John 16:33']], d: 260, sfx: 'harp' },
       { d: 50, fade: 'out' },
     ],
   });
