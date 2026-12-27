@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mar de Estrellas — Batalla de los Tres Vientos</title>
+<link rel="stylesheet" href="css/flota.css">
+</head>
+<body>
+<div id="world"></div>
+<canvas id="hud"></canvas>
+
+<!-- barra superior -->
+<div id="top" class="panel hide">
+  <div class="t-title"><b>BATALLA DE LOS TRES VIENTOS</b><span id="t-clock">00:00</span></div>
+  <div class="t-forces"><span class="ours" id="t-ours">0</span><span class="vs">contra</span><span class="theirs" id="t-theirs">0</span></div>
+  <div class="t-btns">
+    <button data-speed="0" title="Pausa (Espacio)">❚❚</button>
+    <button data-speed="0.3" title="Tiempo táctico (Q)">¼</button>
+    <button data-speed="1" class="on">1×</button>
+    <button data-speed="2">2×</button>
+    <button data-speed="4">4×</button>
+    <button id="b-mode" class="mode" title="Tab">⌖ PILOTAR MI NAVE</button>
+    <button id="b-help" title="Controles">?</button>
+  </div>
+</div>
+
+<!-- flotas propias -->
+<div id="fleets" class="panel hide"></div>
+
+<!-- órdenes -->
+<div id="orders" class="panel hide">
+  <div class="o-head" id="o-sel">Ninguna flota seleccionada</div>
+  <div class="o-row" id="o-forms"></div>
+  <div class="o-row" id="o-cmds">
+    <button data-cmd="attack"><i>T</i>Atacar</button>
+    <button data-cmd="focus"><i>F</i>Fuego concentrado</button>
+    <button data-cmd="charge"><i>G</i>Cargar en cuña</button>
+    <button data-cmd="hold"><i>H</i>Mantener</button>
+    <button data-cmd="retreat"><i>R</i>Retirada</button>
+    <button data-cmd="follow"><i>Y</i>Seguirme</button>
+  </div>
+  <div class="o-hint" id="o-hint"></div>
+</div>
+
+<!-- inteligencia y bitácora -->
+<div id="intel" class="panel hide"></div>
+<div id="log" class="panel hide"></div>
+
+<!-- portada -->
+<div id="title" class="screen">
+  <div class="box">
+    <div class="kicker">AÑO 812 DE LA DIÁSPORA · SISTEMA KORVA</div>
+    <h1>MAR DE ESTRELLAS</h1>
+    <h2>Batalla de los Tres Vientos</h2>
+    <p>El Dominio de Vael ha enviado <b class="theirs">tres flotas</b> contra ti desde tres direcciones a la vez. Juntas te superan en número. Si te quedas quieto, te van a rodear y te van a destruir con fuego cruzado.</p>
+    <p>Pero llegan <b>separadas</b>. La del este está más cerca que las otras dos. Un almirante que se mueve rápido puede golpearlas <b>una por una</b> antes de que se junten.</p>
+    <p>Tú vas en el <b class="ours">Alba</b>, el buque insignia de la Primera Flota. Dirige a tus cuatro flotas desde el mapa táctico, o toma el timón y entra tú mismo en la batalla.</p>
+    <div class="row">
+      <button class="big" id="b-start" data-diff="1">COMENZAR</button>
+      <button class="big alt" id="b-hard" data-diff="1.25">DIFÍCIL</button>
+    </div>
+    <div class="small">Cada nave que ves representa a diez. Recomendado: computadora con teclado y mouse.</div>
+  </div>
+</div>
+
+<!-- controles -->
+<div id="help" class="screen hide">
+  <div class="box wide">
+    <h2>Cómo se juega</h2>
+    <div class="cols">
+      <div>
+        <h3>Mando de la flota</h3>
+        <ul>
+          <li><b>Clic</b> en una flota tuya o <b>1–4</b>: seleccionarla. <b>Shift</b> suma. <b>0</b>: todas.</li>
+          <li><b>Clic derecho</b> en el espacio: moverse. <b>Arrastra</b> para elegir hacia dónde mira.</li>
+          <li><b>Clic derecho</b> en una flota enemiga: atacarla.</li>
+          <li><b>T</b> atacar · <b>F</b> fuego concentrado · <b>G</b> cargar en cuña · <b>H</b> mantener · <b>R</b> retirada · <b>Y</b> seguirme.</li>
+          <li>Formaciones: <b>Z</b> línea · <b>X</b> cuña · <b>C</b> media luna · <b>V</b> columna · <b>B</b> anillo.</li>
+          <li>Cámara: <b>WASD</b> o flechas, <b>rueda</b> para acercar, <b>E</b> vuelve a tu nave.</li>
+          <li><b>Espacio</b> pausa · <b>Q</b> tiempo táctico (lento). En pausa también puedes dar órdenes.</li>
+        </ul>
+      </div>
+      <div>
+        <h3>Tu nave (Tab)</h3>
+        <ul>
+          <li><b>W / S</b> acelerar y frenar · <b>A / D</b> girar · <b>Shift</b> impulso.</li>
+          <li><b>Clic</b>: baterías al frente. <b>Mantén clic derecho</b>: carga el cañón principal (atraviesa una fila entera).</li>
+          <li><b>Rueda</b>: aleja o acerca la cámara. Acércala del todo para <b>sentarte en el puente</b>.</li>
+          <li>Desde tu nave también mandas: las teclas de órdenes apuntan a la flota enemiga que tienes enfrente. El minimapa acepta clics.</li>
+          <li>Si te adelantas a tu flota, todo el enemigo te dispara a ti. Pero si llegas al <b>buque insignia</b> enemigo (◆) y lo destruyes, su flota pierde el mando.</li>
+        </ul>
+      </div>
+    </div>
+    <h3>Lo que decide la batalla</h3>
+    <ul class="tips">
+      <li><b>El flanco y la retaguardia.</b> Una flota solo dispara bien hacia el frente. Golpeada de lado recibe 1.6 veces más daño, por detrás 2.3 veces.</li>
+      <li><b>El fuego cruzado.</b> Dos flotas que disparan a la misma desde direcciones distintas la destrozan.</li>
+      <li><b>La moral.</b> Las pérdidas y los golpes por el flanco rompen la formación. Una flota sin moral dispara peor y termina huyendo.</li>
+      <li><b>Las órdenes tardan.</b> Cuanto más lejos está una flota de tu nave, más tarda en recibir la orden.</li>
+      <li><b>La cuña</b> atraviesa el centro de una flota debilitada y sale por detrás. Contra una flota fresca es una forma de morir.</li>
+    </ul>
+    <div class="row"><button class="big" id="b-close">VOLVER</button></div>
+  </div>
+</div>
+
+<!-- final -->
+<div id="end" class="screen hide">
+  <div class="box">
+    <div class="kicker" id="e-kicker"></div>
+    <h1 id="e-title"></h1>
+    <p id="e-why"></p>
+    <table id="e-stats"></table>
+    <div class="row"><button class="big" id="b-again">OTRA VEZ</button></div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/view.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>

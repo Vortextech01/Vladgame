@@ -122,3 +122,17 @@ js/game.js      bucle, salas, cámara, luces, HUD, menús y guardado
 ```
 
 La partida se guarda en `localStorage`.
+
+## Mar de Estrellas (juego aparte, en `flota/`)
+
+Un juego distinto, sin enlace desde el menú: `flota/index.html`. Es estrategia en tiempo real con batallas de **miles de naves** (cada nave que se ve representa a diez). Se dibuja en 3D con three.js, que carga desde cdnjs.
+
+- **Mandas una armada de cuatro flotas.** Eliges las formaciones (línea, cuña, media luna, columna, anillo), las mueves arrastrando el clic derecho para fijar el rumbo, y ordenas atacar, concentrar el fuego, cargar en cuña, mantener la posición, retirarse o seguirte.
+- **Vas a bordo de tu propia nave.** Con **Tab** tomas el timón del buque insignia *Alba*: lo mueves con WASD, disparas las baterías con clic y cargas el cañón principal con el clic derecho. Si alejas la cámara del todo, **te sientas en el puente**. Desde la nave también das órdenes, con las teclas o con la carta táctica.
+- **Lo que decide la batalla:**
+  - **Flancos y retaguardia:** una flota solo dispara bien hacia el frente, y la golpeada de lado o por detrás recibe 1.6 o 2.3 veces más daño.
+  - **Fuego cruzado:** las flotas que atacan el mismo blanco se abren en abanico para envolverlo.
+  - **Moral:** una flota sin moral dispara peor y huye.
+  - **Buques insignia:** si destruyes el del enemigo, su flota se queda sin mando.
+  - **Las órdenes tardan:** llegan más tarde cuanto más lejos está la flota de tu nave.
+- **Primer escenario, «Batalla de los Tres Vientos»:** tres flotas enemigas convergen desde tres direcciones. Si esperas, te rodean. Si las golpeas una por una antes de que se junten, ganas.
