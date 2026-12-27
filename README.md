@@ -127,12 +127,19 @@ La partida se guarda en `localStorage`.
 
 Un juego distinto, sin enlace desde el menú: `flota/index.html`. Es estrategia en tiempo real con batallas de **miles de naves** (cada nave que se ve representa a diez). Se dibuja en 3D con three.js, que carga desde cdnjs.
 
-- **Mandas una armada de cuatro flotas.** Eliges las formaciones (línea, cuña, media luna, columna, anillo), las mueves arrastrando el clic derecho para fijar el rumbo, y ordenas atacar, concentrar el fuego, cargar en cuña, mantener la posición, retirarse o seguirte.
-- **Vas a bordo de tu propia nave.** Con **Tab** tomas el timón del buque insignia *Alba*: lo mueves con WASD, disparas las baterías con clic y cargas el cañón principal con el clic derecho. Si alejas la cámara del todo, **te sientas en el puente**. Desde la nave también das órdenes, con las teclas o con la carta táctica.
+- **Mandas 16 escuadras como piezas de ajedrez, en tiempo real.** Hay cuatro clases y cada una le gana a la siguiente: **Acorazado › Crucero › Destructor › Portanaves › Acorazado**. Con el mouse encima de un enemigo, el juego te dice si tienes ventaja y por dónde le pegarías.
+- **Controles de estrategia normales:**
+  - clic o caja para seleccionar, doble clic para seleccionar toda una clase;
+  - clic derecho para mover al grupo, arrastrando para decidir hacia dónde mira (antes de soltar ves la sombra de dónde quedará cada escuadra);
+  - clic derecho sobre un enemigo para atacarlo, y Shift para encadenar órdenes;
+  - grupos con números, y pausa para dar órdenes con calma.
+- **Formaciones propias.** Un editor en cuadrícula donde pones cada pieza en su casilla. Se guardan seis plantillas (teclas Z X C V B N) y cada una se coloca en cualquier punto y en cualquier dirección.
+- **Vas a bordo de tu propia nave.** Caminas por el puente del *Alba* con tu almirante de capa, o tomas el timón con **Tab**: lo mueves con WASD, disparas con clic y cargas el cañón principal con el clic derecho.
 - **Lo que decide la batalla:**
-  - **Flancos y retaguardia:** una flota solo dispara bien hacia el frente, y la golpeada de lado o por detrás recibe 1.6 o 2.3 veces más daño.
-  - **Fuego cruzado:** las flotas que atacan el mismo blanco se abren en abanico para envolverlo.
-  - **Moral:** una flota sin moral dispara peor y huye.
-  - **Buques insignia:** si destruyes el del enemigo, su flota se queda sin mando.
-  - **Las órdenes tardan:** llegan más tarde cuanto más lejos está la flota de tu nave.
-- **Primer escenario, «Batalla de los Tres Vientos»:** tres flotas enemigas convergen desde tres direcciones. Si esperas, te rodean. Si las golpeas una por una antes de que se junten, ganas.
+  - la clase de cada pieza;
+  - **el frente**: de costado ×1.5, por detrás ×2.2;
+  - el fuego cruzado;
+  - que las escuadras no se atraviesan;
+  - **el buque insignia enemigo**: si lo derribas, se rinden.
+- **Entrenamiento** de tres minutos que enseña todo paso a paso.
+- **«Batalla de los Tres Vientos»:** el ala del este espera fuera de alcance a que lleguen las del norte y el sur para atacar juntas. Si esperas, te rodean. Si las golpeas una por una, ganas.

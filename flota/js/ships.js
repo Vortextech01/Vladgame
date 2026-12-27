@@ -108,6 +108,15 @@
     for (const s of [1, -1]) { b.box(0.2, 0.05, 1.0 * s, 2.6, 0.5, 0.42, IV2, { taper: 0.85, topCol: IV, front: 0.4 }); b.tube(1.2, 2.6, 0.18, 1.0 * s, 0.08, 0.06, 6, DARK); b.tube(1.2, 2.6, -0.05, 1.0 * s, 0.08, 0.06, 6, DARK); }
     b.box(-0.2, 0.68, 0, 1.6, 0.22, 0.7, IV2, { taper: 0.8, topCol: GOLD });
   }
+  // portanaves imperial: casco ancho y plano con cubierta de vuelo y hangares iluminados
+  function impCarrier(b) {
+    b.loft([slab(-4.4, 1.2, 0.34), slab(-3.4, 1.45, 0.42), slab(1.6, 1.35, 0.4), slab(3.8, 0.7, 0.26), blade(4.6, 0.12, 0.1)], (r) => (r % 2 ? IV : IV2), true, true, DARK);
+    b.box(-0.4, 0.44, 0, 6.6, 0.05, 2.1, DARK);
+    for (let k = 0; k < 7; k++) b.box(-3.2 + k * 0.95, 0.47, 0, 0.5, 0.02, 0.08, WIN, { glow: 1 });
+    for (const s of [1, -1]) { b.box(0.2, 0, 1.42 * s, 5.4, 0.3, 0.14, DARK, { frontCol: WIN, frontGlow: 1 }); b.box(0.4, 0.3, 1.38 * s, 5.0, 0.04, 0.05, GOLD); }
+    b.box(-2.4, 0.86, 1.05, 1.5, 0.75, 0.34, IV, { taper: 0.8, topCol: GOLD }); b.box(-2.45, 1.14, 1.05, 0.9, 0.12, 0.38, DARK, { frontCol: WIN, frontGlow: 1 });
+    impEngines(b, -4.4, [[0, 0.7], [0, 0], [0, -0.7]], 0.2, 0.5);
+  }
   // el Alba: cisne blanco de alas hacia delante, oro y carmesí
   function alba(b) {
     b.loft([blade(-4.8, 0.55, 0.42), blade(-4.0, 0.8, 0.58), blade(-1.8, 0.9, 0.7, 0.5), blade(1.0, 0.7, 0.55, 0.45), blade(3.6, 0.34, 0.3), blade(5.6, 0.03, 0.03)], (r) => (r % 2 ? IV : rgb(0xf6f2ea)), true, true, DARK);
@@ -153,6 +162,11 @@
     b.lights(-2.4, 1.4, 0.0, 0.48, 6, RWIN, 2);
     b.box(-3.4, 0, 0, 0.3, 0.38, 0.7, RD); b.box(-3.58, 0, 0, 0.06, 0.24, 0.5, RENG, { glow: 1 });
   }
+  function repDread(b) {
+    repBattleship(b);
+    for (const s of [1, -1]) b.box(0.4, 0.1, 0.95 * s, 3.2, 0.55, 0.45, RG2, { taper: 0.85, topCol: RG, front: 0.45 });
+    b.box(-0.4, 0.75, 0, 1.8, 0.3, 0.8, RG, { taper: 0.8 });
+  }
   function repHeavy(b) {
     // portanaves: cubierta ancha y plana
     b.box(0, 0, 0, 8.6, 0.5, 2.6, RG2, { taper: 0.92, front: 0.55, topCol: RG });
@@ -167,11 +181,11 @@
   // tipos: 0 escolta, 1 acorazado, 2 pesada, 3 insignia, 4 el Alba
   G.Ships = {
     // largo de popa a partir del centro (para poner el brillo del motor)
-    rear: [[3.7, 4.8, 4.8, 4.8, 5.3], [3.6, 4.9, 4.8, 4.9, 4.9]],
+    rear: [[3.7, 4.8, 4.8, 4.8, 5.3, 4.6], [3.6, 4.9, 4.9, 4.9, 4.9, 4.8]],
     build(side, type) {
       const b = new Builder();
-      if (side === 0) [impEscort, impBattleship, impHeavy, (x) => impBattleship(x, RED), alba][type](b);
-      else [repEscort, repBattleship, repHeavy, (x) => repBattleship(x, rgb(0xd0d8e0)), repBattleship][type](b);
+      if (side === 0) [impEscort, impBattleship, impHeavy, (x) => impBattleship(x, RED), alba, impCarrier][type](b);
+      else [repEscort, repBattleship, repDread, (x) => repBattleship(x, rgb(0xd0d8e0)), repBattleship, repHeavy][type](b);
       return b.geo();
     },
     // textura de paneles del casco

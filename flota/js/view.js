@@ -9,7 +9,7 @@
   let groups = [], engines = null, engList = [];
   const COL = { beam: [[1, 0.78, 0.42], [0.42, 0.7, 1]], engine: [[1, 0.6, 0.26], [0.36, 0.74, 1]] };
   V.COL = COL;
-  const TYPE_MUL = [0.72, 0.86, 0.95, 0.9, 0.9];
+  const TYPE_MUL = [0.72, 0.86, 1.0, 0.9, 0.9, 0.95];
   V.quality = 2;
 
   // ---------- texturas ----------
@@ -133,6 +133,16 @@
     }
     if (Math.random() < 0.5) G.Audio.sfx('beam', 0.5);
   };
+  // cazas de un portanaves: enjambres que pican sobre el blanco
+  fx.fighters = (A, T, n) => {
+    for (let k = 0; k < n; k++) {
+      const t = pick(T, A.x, A.y, 2); if (t < 0) return;
+      const a = Math.random() * TAU, r = rand(26, 70), ox = S.x[t] + Math.cos(a) * r, oy = S.y[t] + Math.sin(a) * r, oz = S.z[t] + rand(-12, 22);
+      part(ox, oy, oz, 2.2, 0.25, 1);
+      fx.beam(ox, oy, oz, S.x[t] + rand(-4, 4), S.y[t] + rand(-4, 4), S.z[t], A.side, rand(0.15, 0.25), Math.random() < 0.3);
+    }
+    if (Math.random() < 0.3) G.Audio.sfx('beam', 0.35);
+  };
   fx.beamTo = (A, px, py) => {
     const a = pick(A, px, py, 3); if (a < 0) return;
     fx.beam(S.x[a], S.y[a], S.z[a], px + rand(-8, 8), py + rand(-8, 8), rand(-4, 4), A.side, 0.4, true);
@@ -249,8 +259,7 @@
   function typeOf(i) {
     if (S.flag[i] === 2) return 4;
     if (S.flag[i] === 1) return 3;
-    if (S.scale[i] > 1.3) return 2;
-    return ((Math.imul(i + 7, 2654435761) >>> 0) % 100) < 38 ? 0 : 1;
+    return [2, 1, 0, 5][S.cls[i]]; // acorazado, crucero, destructor, portanaves
   }
   V.build = () => {
     groups.forEach((g) => { scene.remove(g.mesh); g.mesh.geometry.dispose(); });
@@ -262,7 +271,7 @@
       const side = Math.floor(key / 10), type = key % 10, list = lists[key];
       const m = new THREE.InstancedMesh(G.Ships.build(side, type), mat, list.length);
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false;
-      list.forEach((i, k) => { const f = G.fleets[S.fleet[i]]; c.setRGB(1, 1, 1); if (type < 3) c.offsetHSL((f.id % 4) * 0.01 - 0.015, 0, rand(-0.07, 0.03)); m.setColorAt(k, c); });
+      list.forEach((i, k) => { c.setRGB(1, 1, 1); if (type < 3 || type === 5) c.offsetHSL(0, 0, rand(-0.07, 0.03)); m.setColorAt(k, c); });
       m.instanceColor.needsUpdate = true;
       scene.add(m);
       groups.push({ side, type, list, mesh: m, mul: TYPE_MUL[type], rear: G.Ships.rear[side][type] });

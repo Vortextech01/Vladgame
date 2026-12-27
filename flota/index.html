@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mar de Estrellas — Batalla de los Tres Vientos</title>
-<meta name="claude:search" content="Juego de estrategia en tiempo real en 3D con batallas espaciales de miles de naves. Eres un joven almirante imperial con capa: caminas por el puente de tu buque insignia, mandas cuatro flotas desde la mesa táctica eligiendo formaciones y por dónde atacar, o te sientas en el sillón de mando y pilotas la nave. Estética imperial en negro, carmesí y oro; un RTS de flotas estelares con modo de piloto.">
+<meta name="claude:search" content="Juego de estrategia en tiempo real en 3D con batallas espaciales de miles de naves. Eres un joven almirante imperial con capa: mandas 16 escuadras de cuatro clases que se ganan entre sí como en piedra, papel o tijera, las mueves como piezas de ajedrez en tiempo real y diseñas tus propias formaciones; también caminas por el puente y pilotas tu buque insignia. Estética imperial en negro, carmesí y oro; un RTS de flotas estelares con modo de piloto.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/flota.css">
@@ -32,27 +32,30 @@
   </div>
 </div>
 
-<!-- flotas propias -->
+<!-- tus escuadras -->
 <div id="fleets" class="panel hide"></div>
 
-<!-- órdenes -->
+<!-- órdenes y formaciones -->
 <div id="orders" class="panel hide">
-  <div class="o-head" id="o-sel">Ninguna flota seleccionada</div>
-  <div class="o-row" id="o-forms"></div>
-  <div class="o-row" id="o-cmds">
-    <button data-cmd="attack"><i>T</i>Atacar</button>
-    <button data-cmd="focus"><i>F</i>Fuego concentrado</button>
-    <button data-cmd="charge"><i>G</i>Cargar en cuña</button>
-    <button data-cmd="hold"><i>H</i>Mantener</button>
-    <button data-cmd="retreat"><i>R</i>Retirada</button>
-    <button data-cmd="follow"><i>Y</i>Seguirme</button>
+  <div class="o-head" id="o-sel"></div>
+  <div class="o-row">
+    <button id="b-all" title="Q"><i>Q</i>Todas</button>
+    <button id="b-hold" title="H"><i>H</i>Alto</button>
+    <span class="o-lab">Formaciones:</span>
+    <button id="b-edit">✎ Diseñar formaciones</button>
   </div>
+  <div class="o-row" id="o-tpls"></div>
   <div class="o-hint" id="o-hint"></div>
 </div>
 
-<!-- inteligencia y bitácora -->
-<div id="intel" class="panel hide"></div>
+<!-- quién le gana a quién, enemigo, bitácora -->
+<div id="intel" class="panel hide">
+  <h4>QUIÉN LE GANA A QUIÉN</h4>
+  <canvas id="cycle" width="236" height="150"></canvas>
+  <div id="enemy"></div>
+</div>
 <div id="log" class="panel hide"></div>
+<div id="tut" class="panel hide"></div>
 
 <!-- portada -->
 <div id="title" class="screen title">
@@ -63,16 +66,37 @@
     <h2>Batalla de los Tres Vientos</h2>
     <p>Eres el almirante más joven del <b class="ours">Imperio</b>. La <b class="theirs">República de Vael</b> mandó tres flotas contra ti desde tres direcciones a la vez. Juntas te superan en número, y si te quedas quieto te van a rodear.</p>
     <p>Pero llegan <b>separadas</b>, y la del este está más cerca. Un almirante que se mueve rápido puede golpearlas <b>una por una</b> antes de que se junten.</p>
-    <p>Empiezas de pie en el puente del <b class="ours">Alba</b>, tu buque insignia. Camina a la mesa táctica para mandar a tus cuatro flotas, o siéntate en el sillón de mando y toma el timón tú mismo.</p>
+    <p>Tu flota son <b>16 escuadras</b> de cuatro clases, y cada una le gana a otra: <b>Acorazado › Crucero › Destructor › Portanaves › Acorazado</b>. Las mueves como piezas: cada una a su casilla, mirando hacia donde tú digas. Derriba el buque insignia enemigo y la República se rinde.</p>
+    <p>Empiezas de pie en el puente del <b class="ours">Alba</b>. Camina a la mesa táctica (o pulsa Tab) para mandar, o siéntate en el sillón y pilotea tú mismo.</p>
     <div class="look">
       <div><span>Capa</span><button data-cape="carmesi">Carmesí</button><button data-cape="blanca">Blanca</button><button data-cape="negra">Negra</button><button data-cape="azul">Azul noche</button></div>
       <div><span>Cabello</span><button data-hair="rubio">Rubio</button><button data-hair="castano">Castaño</button><button data-hair="negro">Negro</button><button data-hair="plata">Plata</button></div>
     </div>
     <div class="row">
-      <button class="big" id="b-start" data-diff="1">COMENZAR</button>
+      <button class="big" id="b-train">ENTRENAMIENTO</button>
+      <button class="big" id="b-start" data-diff="1">BATALLA</button>
       <button class="big alt" id="b-hard" data-diff="1.25">DIFÍCIL</button>
     </div>
-    <div class="small">Cada nave que ves representa a diez. Se juega con teclado y mouse.</div>
+    <div class="small">Si es tu primera vez, empieza por el entrenamiento (3 minutos). <button class="link" id="b-edit2">✎ Diseñar formaciones</button><br>Cada nave que ves representa a diez. Se juega con teclado y mouse.</div>
+  </div>
+</div>
+
+<!-- editor de formaciones -->
+<div id="editor" class="screen hide">
+  <div class="box wide ed">
+    <h2>Diseña tus formaciones</h2>
+    <p class="ed-help">Arriba es el <b>frente</b>. Elige una pieza a la derecha y haz clic en las casillas (clic otra vez para quitarla). Cada casilla es el lugar de una escuadra. En batalla: selecciona escuadras (o ninguna, para usar toda la flota), pulsa la tecla de la formación y haz clic donde la quieras; arrastra para orientarla.</p>
+    <div class="ed-tabs" id="ed-tabs"></div>
+    <div class="ed-main">
+      <canvas id="ed-grid" width="540" height="420"></canvas>
+      <div class="ed-side">
+        <label>Nombre <input id="ed-name" maxlength="22" autocomplete="off"></label>
+        <div id="ed-pal"></div>
+        <div class="ed-btns"><button id="ed-clear">Vaciar</button><button id="ed-reset">Restaurar la de ejemplo</button></div>
+        <p class="small">Los números dicen cuántas pones contra cuántas tienes. Si pones de menos, las que sobran forman una fila atrás. Se guardan en este navegador.</p>
+      </div>
+    </div>
+    <div class="row"><button class="big" id="ed-close">LISTO</button></div>
   </div>
 </div>
 
@@ -82,42 +106,43 @@
     <h2>Cómo se juega</h2>
     <div class="cols">
       <div>
-        <h3>Mando de la flota</h3>
+        <h3>Las piezas</h3>
         <ul>
-          <li><b>Clic</b> en una flota tuya o <b>1–4</b>: seleccionarla. <b>Shift</b> suma. <b>0</b>: todas.</li>
-          <li><b>Clic derecho</b> en el espacio: moverse. <b>Arrastra</b> para elegir hacia dónde mira.</li>
-          <li><b>Clic derecho</b> en una flota enemiga: atacarla.</li>
-          <li><b>T</b> atacar · <b>F</b> fuego concentrado · <b>G</b> cargar en cuña · <b>H</b> mantener · <b>R</b> retirada · <b>Y</b> seguirme.</li>
-          <li>Formaciones: <b>Z</b> línea · <b>X</b> cuña · <b>C</b> media luna · <b>V</b> columna · <b>B</b> anillo.</li>
-          <li>Cámara: <b>WASD</b> o flechas, <b>rueda</b> para acercar, <b>E</b> vuelve a tu nave.</li>
-          <li><b>Espacio</b> pausa · <b>Q</b> tiempo táctico (lento). En pausa también puedes dar órdenes.</li>
+          <li><i class="gl gl-bb"></i> <b>Acorazados</b>: lentos, blindados de frente, pegan fuerte y lejos hacia delante. Débiles de costado.</li>
+          <li><i class="gl gl-cr"></i> <b>Cruceros</b>: ágiles y equilibrados. El muro contra los destructores.</li>
+          <li><i class="gl gl-dd"></i> <b>Destructores</b>: los más rápidos, alcance corto. Por el costado o por detrás hacen daño enorme.</li>
+          <li><i class="gl gl-cv"></i> <b>Portanaves</b>: sus cazas llegan lejísimos y en cualquier dirección, pero de cerca no sirven.</li>
+          <li><i class="gl gl-guard"></i> <b>Tu escuadra</b> lleva al Alba. Si cae el Alba, pierdes.</li>
+          <li>Cada una le gana a la siguiente: <b>Acorazado › Crucero › Destructor › Portanaves › Acorazado</b> (×1.6 de daño a favor, ×0.6 en contra).</li>
+        </ul>
+        <h3>Lo que decide la batalla</h3>
+        <ul>
+          <li><b>El frente.</b> Golpear de costado hace ×1.5, por detrás ×2.2 (los destructores aún más). Tus escuadras miran hacia donde tú las dejes.</li>
+          <li><b>El fuego cruzado.</b> Dos escuadras que le pegan a una desde direcciones distintas: ×1.25.</li>
+          <li><b>Yunque y martillo.</b> Una escuadra lo detiene de frente, otra le entra por el lado.</li>
+          <li><b>Las escuadras no se atraviesan.</b> Una línea de cruceros tapa el paso a los destructores.</li>
         </ul>
       </div>
       <div>
-        <h3>A pie en el puente (P)</h3>
+        <h3>Mando (mapa táctico)</h3>
         <ul>
-          <li><b>W / S</b> caminar · <b>A / D</b> girar · <b>Shift</b> correr · <b>rueda</b> y <b>clic derecho</b> mueven la cámara.</li>
-          <li>Junto a la <b>mesa táctica</b>, <b>E</b> abre el mapa para mandar las flotas. En la mesa ves la batalla en miniatura.</li>
-          <li>Junto al <b>sillón de mando</b>, <b>E</b> te sienta y tomas el timón.</li>
+          <li><b>Clic</b> en una ficha: seleccionarla. <b>Shift</b>: sumar. <b>Arrastrar</b> con clic izquierdo: caja. <b>Doble clic</b>: todas las de esa clase. <b>Q</b>: todas.</li>
+          <li><b>Clic derecho</b>: ir ahí, como grupo. <b>Arrastra</b> con clic derecho para decidir hacia dónde miran; ves la sombra antes de soltar.</li>
+          <li><b>Clic derecho sobre un enemigo</b>: atacarlo. Con el mouse encima te dice si tienes ventaja.</li>
+          <li><b>Shift + clic derecho</b>: encadenar movimientos. <b>H</b>: alto.</li>
+          <li><b>Z X C V B N</b>: tus seis formaciones. Pulsa, y haz clic donde la quieras.</li>
+          <li><b>1–5</b>: grupos (vienen por clase). <b>Alt + número</b> guarda tu selección como grupo.</li>
+          <li>Cámara: <b>WASD</b>, <b>rueda</b>, clic en la carta táctica. <b>F</b> centra la selección, <b>E</b> tu nave.</li>
+          <li><b>Espacio</b>: pausa, y en pausa puedes dar todas las órdenes. (En Difícil, el tiempo va a ¼.)</li>
         </ul>
-        <h3>Al timón del Alba (Tab)</h3>
+        <h3>El Alba</h3>
         <ul>
-          <li><b>W / S</b> acelerar y frenar · <b>A / D</b> girar · <b>Shift</b> impulso.</li>
-          <li><b>Clic</b>: baterías al frente. <b>Mantén clic derecho</b>: carga el cañón principal (atraviesa una fila entera).</li>
-          <li><b>Rueda</b>: sales a ver la nave desde afuera o vuelves al sillón del puente. <b>E</b> te levanta.</li>
-          <li>Desde tu nave también mandas: las teclas de órdenes apuntan a la flota enemiga que tienes enfrente. El minimapa acepta clics.</li>
-          <li>Si te adelantas a tu flota, todo el enemigo te dispara a ti. Pero si llegas al <b>buque insignia</b> enemigo (◆) y lo destruyes, su flota pierde el mando.</li>
+          <li><b>P</b>: caminar por el puente. Junto al sillón, <b>E</b> te sienta al timón; junto a la mesa, abre el mapa.</li>
+          <li><b>Tab</b>: pilotar. <b>W/S</b> acelerar, <b>A/D</b> girar, <b>clic</b> baterías, <b>mantén clic derecho</b> cañón principal. Tu escuadra te sigue.</li>
+          <li>Si te alejas de tu escuadra, todos te disparan a ti.</li>
         </ul>
       </div>
     </div>
-    <h3>Lo que decide la batalla</h3>
-    <ul class="tips">
-      <li><b>El flanco y la retaguardia.</b> Una flota solo dispara bien hacia el frente. Golpeada de lado recibe 1.6 veces más daño, por detrás 2.3 veces.</li>
-      <li><b>El fuego cruzado.</b> Dos flotas que disparan a la misma desde direcciones distintas la destrozan.</li>
-      <li><b>La moral.</b> Las pérdidas y los golpes por el flanco rompen la formación. Una flota sin moral dispara peor y termina huyendo.</li>
-      <li><b>Las órdenes tardan.</b> Cuanto más lejos está una flota de tu nave, más tarda en recibir la orden.</li>
-      <li><b>La cuña</b> atraviesa el centro de una flota debilitada y sale por detrás. Contra una flota fresca es una forma de morir.</li>
-    </ul>
     <div class="row"><button class="big" id="b-close">VOLVER</button></div>
   </div>
 </div>
@@ -129,7 +154,7 @@
     <h1 id="e-title"></h1>
     <p id="e-why"></p>
     <table id="e-stats"></table>
-    <div class="row"><button class="big" id="b-again">OTRA VEZ</button></div>
+    <div class="row"><button class="big" id="b-next">A LA BATALLA</button><button class="big alt" id="b-again">OTRA VEZ</button></div>
   </div>
 </div>
 

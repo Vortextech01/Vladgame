@@ -17,7 +17,8 @@
   const keys = (G.keys = Object.create(null));
   const tapped = (G.tapped = Object.create(null));
   addEventListener('keydown', (e) => {
-    if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (e.altKey && /^Digit/.test(e.code))) e.preventDefault();
     if (!keys[e.code]) tapped[e.code] = true;
     keys[e.code] = true;
     G.Audio && G.Audio.unlock();
@@ -25,20 +26,20 @@
   addEventListener('keyup', (e) => { keys[e.code] = false; });
   addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
   G.tap = (code) => { const v = !!tapped[code]; return v; };
-  G.endFrame = () => { for (const k in tapped) delete tapped[k]; G.mouse.clickL = G.mouse.clickR = G.mouse.relR = false; G.mouse.wheel = 0; };
-  const mouse = (G.mouse = { x: 0, y: 0, l: false, r: false, clickL: false, clickR: false, relR: false, wheel: 0, rx: 0, ry: 0 });
+  G.endFrame = () => { for (const k in tapped) delete tapped[k]; G.mouse.clickL = G.mouse.clickR = G.mouse.relR = G.mouse.relL = G.mouse.dblL = false; G.mouse.wheel = 0; };
+  const mouse = (G.mouse = { x: 0, y: 0, l: false, r: false, clickL: false, clickR: false, relR: false, relL: false, dblL: false, lastL: 0, wheel: 0, rx: 0, ry: 0 });
   G.bindMouse = (el) => {
     el.addEventListener('contextmenu', (e) => e.preventDefault());
     el.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; });
     el.addEventListener('pointerdown', (e) => {
       mouse.x = e.clientX; mouse.y = e.clientY;
-      if (e.button === 0) { mouse.l = true; mouse.clickL = true; }
+      if (e.button === 0) { mouse.l = true; mouse.clickL = true; mouse.lx = e.clientX; mouse.ly = e.clientY; const t = performance.now(); if (t - mouse.lastL < 320) mouse.dblL = true; mouse.lastL = t; }
       if (e.button === 2) { mouse.r = true; mouse.clickR = true; mouse.rx = e.clientX; mouse.ry = e.clientY; }
       G.Audio && G.Audio.unlock();
     });
     addEventListener('pointerup', (e) => {
-      if (e.button === 0) mouse.l = false;
-      if (e.button === 2) { mouse.r = false; mouse.relR = true; }
+      if (e.button === 0 && mouse.l) { mouse.l = false; mouse.relL = true; }
+      if (e.button === 2 && mouse.r) { mouse.r = false; mouse.relR = true; }
     });
     el.addEventListener('wheel', (e) => { mouse.wheel += e.deltaY; e.preventDefault(); }, { passive: false });
   };
