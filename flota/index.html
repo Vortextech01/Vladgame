@@ -4,7 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mar de Estrellas — Batalla de los Tres Vientos</title>
-<meta name="claude:search" content="Juego de estrategia en tiempo real en 3D con batallas espaciales de miles de naves. El jugador manda cuatro flotas, elige formaciones y por dónde atacar, y también puede pilotar su propio buque insignia y disparar, o sentarse en el puente. Estética de carta táctica oscura con líneas finas y rayos de luz; un RTS de flotas estelares con modo de piloto.">
+<meta name="claude:search" content="Juego de estrategia en tiempo real en 3D con batallas espaciales de miles de naves. Eres un joven almirante imperial con capa: caminas por el puente de tu buque insignia, mandas cuatro flotas desde la mesa táctica eligiendo formaciones y por dónde atacar, o te sientas en el sillón de mando y pilotas la nave. Estética imperial en negro, carmesí y oro; un RTS de flotas estelares con modo de piloto.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&display=swap">
 <link rel="stylesheet" href="css/flota.css">
 </head>
 <body>
@@ -13,7 +15,7 @@
 
 <!-- barra superior -->
 <div id="top" class="panel hide">
-  <div class="t-title"><b>BATALLA DE LOS TRES VIENTOS</b><span id="t-clock">00:00</span></div>
+  <div class="t-title"><i class="crest"></i><b>BATALLA DE LOS TRES VIENTOS</b><span id="t-clock">00:00</span></div>
   <div class="t-forces"><span class="ours" id="t-ours">0</span><span class="vs">contra</span><span class="theirs" id="t-theirs">0</span></div>
   <div class="t-btns">
     <button data-speed="0" title="Pausa (Espacio)">❚❚</button>
@@ -21,7 +23,11 @@
     <button data-speed="1" class="on">1×</button>
     <button data-speed="2">2×</button>
     <button data-speed="4">4×</button>
-    <button id="b-mode" class="mode" title="Tab">⌖ PILOTAR MI NAVE</button>
+    <span class="sep"></span>
+    <button id="b-walk" class="mode" title="P">⚜ PUENTE</button>
+    <button id="b-pilot" class="mode" title="Tab">⌖ PILOTAR</button>
+    <button id="b-map" class="mode" title="Tab">▦ MAPA TÁCTICO</button>
+    <button id="b-q" title="Calidad de los gráficos">GRÁFICOS</button>
     <button id="b-help" title="Controles">?</button>
   </div>
 </div>
@@ -49,19 +55,24 @@
 <div id="log" class="panel hide"></div>
 
 <!-- portada -->
-<div id="title" class="screen">
+<div id="title" class="screen title">
   <div class="box">
-    <div class="kicker">AÑO 812 DE LA DIÁSPORA · SISTEMA KORVA</div>
+    <i class="crest big"></i>
+    <div class="kicker">AÑO 812 DEL CALENDARIO IMPERIAL · SISTEMA KORVA</div>
     <h1>MAR DE ESTRELLAS</h1>
     <h2>Batalla de los Tres Vientos</h2>
-    <p>El Dominio de Vael ha enviado <b class="theirs">tres flotas</b> contra ti desde tres direcciones a la vez. Juntas te superan en número. Si te quedas quieto, te van a rodear y te van a destruir con fuego cruzado.</p>
-    <p>Pero llegan <b>separadas</b>. La del este está más cerca que las otras dos. Un almirante que se mueve rápido puede golpearlas <b>una por una</b> antes de que se junten.</p>
-    <p>Tú vas en el <b class="ours">Alba</b>, el buque insignia de la Primera Flota. Dirige a tus cuatro flotas desde el mapa táctico, o toma el timón y entra tú mismo en la batalla.</p>
+    <p>Eres el almirante más joven del <b class="ours">Imperio</b>. La <b class="theirs">República de Vael</b> mandó tres flotas contra ti desde tres direcciones a la vez. Juntas te superan en número, y si te quedas quieto te van a rodear.</p>
+    <p>Pero llegan <b>separadas</b>, y la del este está más cerca. Un almirante que se mueve rápido puede golpearlas <b>una por una</b> antes de que se junten.</p>
+    <p>Empiezas de pie en el puente del <b class="ours">Alba</b>, tu buque insignia. Camina a la mesa táctica para mandar a tus cuatro flotas, o siéntate en el sillón de mando y toma el timón tú mismo.</p>
+    <div class="look">
+      <div><span>Capa</span><button data-cape="carmesi">Carmesí</button><button data-cape="blanca">Blanca</button><button data-cape="negra">Negra</button><button data-cape="azul">Azul noche</button></div>
+      <div><span>Cabello</span><button data-hair="rubio">Rubio</button><button data-hair="castano">Castaño</button><button data-hair="negro">Negro</button><button data-hair="plata">Plata</button></div>
+    </div>
     <div class="row">
       <button class="big" id="b-start" data-diff="1">COMENZAR</button>
       <button class="big alt" id="b-hard" data-diff="1.25">DIFÍCIL</button>
     </div>
-    <div class="small">Cada nave que ves representa a diez. Recomendado: computadora con teclado y mouse.</div>
+    <div class="small">Cada nave que ves representa a diez. Se juega con teclado y mouse.</div>
   </div>
 </div>
 
@@ -83,11 +94,17 @@
         </ul>
       </div>
       <div>
-        <h3>Tu nave (Tab)</h3>
+        <h3>A pie en el puente (P)</h3>
+        <ul>
+          <li><b>W / S</b> caminar · <b>A / D</b> girar · <b>Shift</b> correr · <b>rueda</b> y <b>clic derecho</b> mueven la cámara.</li>
+          <li>Junto a la <b>mesa táctica</b>, <b>E</b> abre el mapa para mandar las flotas. En la mesa ves la batalla en miniatura.</li>
+          <li>Junto al <b>sillón de mando</b>, <b>E</b> te sienta y tomas el timón.</li>
+        </ul>
+        <h3>Al timón del Alba (Tab)</h3>
         <ul>
           <li><b>W / S</b> acelerar y frenar · <b>A / D</b> girar · <b>Shift</b> impulso.</li>
           <li><b>Clic</b>: baterías al frente. <b>Mantén clic derecho</b>: carga el cañón principal (atraviesa una fila entera).</li>
-          <li><b>Rueda</b>: aleja o acerca la cámara. Acércala del todo para <b>sentarte en el puente</b>.</li>
+          <li><b>Rueda</b>: sales a ver la nave desde afuera o vuelves al sillón del puente. <b>E</b> te levanta.</li>
           <li>Desde tu nave también mandas: las teclas de órdenes apuntan a la flota enemiga que tienes enfrente. El minimapa acepta clics.</li>
           <li>Si te adelantas a tu flota, todo el enemigo te dispara a ti. Pero si llegas al <b>buque insignia</b> enemigo (◆) y lo destruyes, su flota pierde el mando.</li>
         </ul>
@@ -117,8 +134,16 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
 <script src="js/core.js"></script>
 <script src="js/sim.js"></script>
+<script src="js/ships.js"></script>
+<script src="js/bridge.js"></script>
 <script src="js/view.js"></script>
 <script src="js/main.js"></script>
 </body>

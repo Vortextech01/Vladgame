@@ -13,10 +13,10 @@
     Sim.reset();
     sel.clear(); awaiting = null; endShown = false; logN = -1;
     const our = [
-      { name: 'Primera Flota', short: '1ª Flota', cmdr: 'Tú, desde el Alba', n: 700, x: 0, y: 0, h: 0 },
-      { name: 'Segunda Flota', short: '2ª Flota', cmdr: 'Vicealmirante Corvin Halde', n: 520, x: -120, y: -820, h: 0 },
-      { name: 'Tercera Flota', short: '3ª Flota', cmdr: 'Vicealmirante Aurel Mose', n: 520, x: -120, y: 820, h: 0 },
-      { name: 'Cuarta Flota', short: '4ª Flota', cmdr: 'Contraalmirante Tobías Renn', n: 420, x: -900, y: 0, h: 0 },
+      { name: 'Primera Flota Imperial', short: '1ª Flota', cmdr: 'Tú, desde el Alba', n: 700, x: 0, y: 0, h: 0 },
+      { name: 'Segunda Flota Imperial', short: '2ª Flota', cmdr: 'Vicealmirante Corvin von Halde', n: 520, x: -120, y: -820, h: 0 },
+      { name: 'Tercera Flota Imperial', short: '3ª Flota', cmdr: 'Vicealmirante Aurel Mosbach', n: 520, x: -120, y: 820, h: 0 },
+      { name: 'Cuarta Flota Imperial', short: '4ª Flota', cmdr: 'Contraalmirante Tobias Renner', n: 420, x: -900, y: 0, h: 0 },
     ];
     our.forEach((o) => Sim.addFleet(Object.assign({ side: 0, form: 'line' }, o)));
     const m = diff || 1;
@@ -30,7 +30,7 @@
     V.build();
     V.cam.tx = 500; V.cam.ty = 0; V.cam.zoom = 5200; V.cam.chase = 1.2;
     V.snapCamera();
-    G.msg('El enemigo viene en tres alas, desde el este, el norte y el sur.', -1, true);
+    G.msg('La República viene en tres alas, desde el este, el norte y el sur.', -1, true);
     G.msg('Si se juntan, nos rodean. Hay que golpearlas una por una.', -1);
     sel.add(0);
     buildPanels();
@@ -99,20 +99,28 @@
   let hintT = 0, hintTxt = '';
   function hint(t) { hintTxt = t; hintT = 3.5; }
 
-  function toggleMode() {
-    const p = P();
-    if (!p || !p.alive) return;
-    G.mode = G.mode === 'pilot' ? 'command' : 'pilot';
-    if (G.mode === 'pilot') {
+  // modos: 'walk' (a pie por el puente), 'pilot' (timón del Alba), 'command' (mapa táctico)
+  function setMode(m) {
+    const p = P(), Br = G.Bridge;
+    if (!p || !p.alive) m = 'command';
+    const prev = G.mode;
+    if (m === prev) return;
+    if (m === 'pilot') {
       p.v = Math.hypot(S.vx[p.idx], S.vy[p.idx]);
       if (p.fleet.order.type === 'hold' || p.fleet.order.type === 'move') { Sim.order(p.fleet, { type: 'follow', silent: true }, true); }
-      hint('Tomas el timón del Alba. Tu flota te sigue. Rueda: cámara. Acércala del todo para sentarte en el puente.');
-    } else {
-      V.cam.tx = S.x[p.idx]; V.cam.ty = S.y[p.idx];
-      if (p.fleet.order.type === 'follow') Sim.order(p.fleet, { type: 'hold', silent: true }, true);
+      if (!Br.st.sitting) { Br.st.sitting = true; Br.st.sit = 1; Br.st.sitT = null; Br.st.x = -3.55; Br.st.z = 0; Br.st.yaw = 0; }
+      hint('Al timón del Alba. W/S acelerar · A/D girar · clic disparar · rueda: cámara afuera o adentro · E: levantarte.');
+    } else if (prev === 'pilot' && p.fleet.order.type === 'follow') Sim.order(p.fleet, { type: 'hold', silent: true }, true);
+    if (m === 'command' && p) { V.cam.tx = S.x[p.idx]; V.cam.ty = S.y[p.idx]; }
+    if (m === 'walk') {
+      if (Br.st.sitting) Br.standUp();
+      hint('A pie en el puente. W/S caminar · A/D girar · Shift correr · E junto al sillón o la mesa · P/Tab: cambiar de vista.');
     }
-    $('b-mode').textContent = G.mode === 'pilot' ? '▦ MAPA TÁCTICO' : '⌖ PILOTAR MI NAVE';
+    G.mode = m;
+    ['walk', 'pilot', 'map'].forEach((k) => $('b-' + k).classList.toggle('on', (k === 'map' ? 'command' : k) === m));
   }
+  G.setMode = setMode;
+  function toggleMode() { setMode(G.mode === 'command' ? 'pilot' : 'command'); }
   function setSpeed(v) {
     if (v === 0) G.paused = !G.paused;
     else { G.paused = false; G.speed = v === 0.3 ? 1 : v; G.slowmo = v === 0.3; }
@@ -151,7 +159,12 @@
     if (T('KeyH')) issue('hold');
     if (T('KeyR')) issue('retreat');
     if (T('KeyY')) issue('follow');
-    if (T('KeyE') && P()) { const i = P().idx; V.cam.tx = S.x[i]; V.cam.ty = S.y[i]; }
+    if (T('KeyP')) setMode('walk');
+    if (T('KeyE') && P()) {
+      if (G.mode === 'command') { const i = P().idx; V.cam.tx = S.x[i]; V.cam.ty = S.y[i]; }
+      else if (G.mode === 'pilot') setMode('walk');
+      else if (G.mode === 'walk') { const n = G.Bridge.near(); if (n === 'chair') G.Bridge.sitDown(); else if (n === 'table') setMode('command'); }
+    }
 
     const overMini = inMini(mouse.x, mouse.y);
     if (G.mode === 'command') {
@@ -181,9 +194,14 @@
           drag = null;
         }
       }
-    } else {
+    } else if (G.mode === 'pilot') {
       if (mouse.wheel) V.cam.chase = clamp(V.cam.chase * Math.pow(1.0016, mouse.wheel), 0.08, 4);
       if (V.cam.chase < 0.12 && mouse.wheel < 0) V.cam.chase = 0.08;
+    } else if (G.mode === 'walk') {
+      const st = G.Bridge.st;
+      if (mouse.wheel) st.camDist = clamp(st.camDist * Math.pow(1.0012, mouse.wheel), 1.6, 9);
+      if (mouse.r && !overMini) { st.camYaw -= (mouse.x - (G.lastMX || mouse.x)) * 0.006; } else st.camYaw *= Math.pow(0.2, rdt);
+      G.lastMX = mouse.x;
     }
     // minimapa: funciona en los dos modos
     if (overMini) {
@@ -211,6 +229,34 @@
     };
   }
 
+  function walkCtl() {
+    const w = G.mode === 'walk' && started;
+    return { fwd: w && (keys.KeyW || keys.ArrowUp), back: w && (keys.KeyS || keys.ArrowDown), left: w && (keys.KeyA || keys.ArrowLeft), right: w && (keys.KeyD || keys.ArrowRight), run: w && (keys.ShiftLeft || keys.ShiftRight) };
+  }
+  function drawWalkHUD() {
+    const n = G.Bridge.near(), W = innerWidth, H = innerHeight;
+    const txt = n === 'chair' ? 'E · Sentarte en el sillón de mando y tomar el timón del Alba' : n === 'table' ? 'E · Mesa táctica: dirigir a todas las flotas' : n === 'window' ? 'La batalla, vista desde el ventanal del Alba' : '';
+    hx.textAlign = 'center';
+    if (txt) {
+      hx.font = '600 15px Cinzel, Georgia, serif'; const w = hx.measureText(txt).width + 40;
+      hx.fillStyle = 'rgba(8,6,8,.8)'; hx.fillRect(W / 2 - w / 2, H * 0.72, w, 34);
+      hx.strokeStyle = 'rgba(217,173,82,.7)'; hx.strokeRect(W / 2 - w / 2 + 0.5, H * 0.72 + 0.5, w, 34);
+      hx.fillStyle = '#efe4c8'; hx.fillText(txt, W / 2, H * 0.72 + 22);
+    }
+    hx.font = '12px system-ui, sans-serif'; hx.fillStyle = 'rgba(239,228,200,.7)';
+    hx.fillText('W/S caminar · A/D girar · Shift correr · rueda y clic derecho: cámara · E: usar · Tab: mapa táctico', W / 2, 74);
+    hx.textAlign = 'left';
+  }
+  // si la máquina no aguanta, baja la calidad sola
+  let qAcc = 0, qN = 0, qCool = 0;
+  function autoQuality(rdt) {
+    if (!started || G.paused) return;
+    qAcc += rdt; qN++; qCool -= rdt;
+    if (qAcc > 3) { const avg = qAcc / qN; qAcc = 0; qN = 0; if (avg > 0.036 && V.quality > 0 && qCool <= 0) { V.setQuality(V.quality - 1); qCool = 6; showQ(); } }
+  }
+  const QTXT = ['BAJA', 'MEDIA', 'ALTA'];
+  function showQ() { $('b-q').textContent = 'GRÁFICOS: ' + QTXT[V.quality]; }
+
   // ---------- minimapa ----------
   const MINI = { w: 210, h: 210, range: 7600 };
   function miniRect() { return { x: innerWidth - MINI.w - 10, y: innerHeight - MINI.h - 210, w: MINI.w, h: MINI.h }; }
@@ -229,14 +275,14 @@
     // naves (muestra)
     for (let i = 0; i < S.n; i += 3) {
       if (!S.alive[i]) continue;
-      g.fillStyle = S.side[i] ? 'rgba(95,227,210,.8)' : 'rgba(242,196,109,.85)';
+      g.fillStyle = S.side[i] ? 'rgba(110,178,255,.8)' : 'rgba(242,196,109,.85)';
       g.fillRect(mx(S.x[i]), my(S.y[i]), 1.2, 1.2);
     }
     for (const f of G.fleets) {
       if (f.gone || f.alive <= 0) continue;
       const x = mx(f.cx), y = my(f.cy);
       if (f.side === 0 && sel.has(f.id)) { g.strokeStyle = '#f2c46d'; g.beginPath(); g.arc(x, y, Math.max(5, f.rad * k * 0.9), 0, Math.PI * 2); g.stroke(); }
-      g.fillStyle = f.side ? '#5fe3d2' : '#f2c46d'; g.font = '9px ui-monospace, monospace';
+      g.fillStyle = f.side ? '#6eb2ff' : '#f2c46d'; g.font = '9px ui-monospace, monospace';
       g.fillText(f.side ? f.short.replace('Ala ', '').slice(0, 7) : String(f.id + 1), x + 6, y - 4);
     }
     // vista de la cámara
@@ -268,11 +314,12 @@
   }
   function diamond(x, y, s, col, fill) { hx.beginPath(); hx.moveTo(x, y - s); hx.lineTo(x + s, y); hx.lineTo(x, y + s); hx.lineTo(x - s, y); hx.closePath(); if (fill) { hx.fillStyle = fill; hx.fill(); } hx.strokeStyle = col; hx.stroke(); }
   function drawWorldHUD() {
+    if (V.inside) return;
     const tac = G.mode === 'command', now = G.time;
     hx.font = '11px system-ui, sans-serif'; hx.textAlign = 'center';
     for (const f of G.fleets) {
       if (f.gone || f.alive <= 0) continue;
-      const own = f.side === 0, col = own ? 'rgba(242,196,109,' : 'rgba(95,227,210,';
+      const own = f.side === 0, col = own ? 'rgba(242,196,109,' : 'rgba(110,178,255,';
       const c = V.project(f.cx, f.cy, 0);
       if (!c.ok) continue;
       const top = V.project(f.cx, f.cy - f.rad * 0.9, 0), lift = Math.max(18, c.y - top.y + 10);
@@ -296,7 +343,7 @@
         else if (now - (f.crossT || -99) < 1.2) st = 'FUEGO CRUZADO';
         else if (now - f.flankT < 1.2) st = 'ATACADA POR EL FLANCO';
         else if (f.flagDead) st = 'SIN MANDO';
-        if (st) { hx.fillStyle = own ? '#ff7a5c' : '#c8fff6'; hx.font = 'bold 10px system-ui, sans-serif'; hx.fillText(st, c.x, ly - 14); hx.font = '11px system-ui, sans-serif'; }
+        if (st) { hx.fillStyle = own ? '#ff7a5c' : '#d6e8ff'; hx.font = 'bold 10px system-ui, sans-serif'; hx.fillText(st, c.x, ly - 14); hx.font = '11px system-ui, sans-serif'; }
         // barra de moral
         hx.fillStyle = 'rgba(255,255,255,.12)'; hx.fillRect(c.x - 22, ly + 5, 44, 2);
         hx.fillStyle = f.coh < 0.35 ? '#ff7a5c' : col + '.9)'; hx.fillRect(c.x - 22, ly + 5, 44 * f.coh, 2);
@@ -316,7 +363,7 @@
       // buque insignia
       if (f.flag >= 0 && S.alive[f.flag] && !(P() && f.flag === P().idx)) {
         const q = V.project(S.x[f.flag], S.y[f.flag], S.z[f.flag]);
-        if (q.ok) diamond(q.x, q.y, tac ? 4 : 6, own ? '#f2c46d' : '#5fe3d2', own ? null : 'rgba(95,227,210,.25)');
+        if (q.ok) diamond(q.x, q.y, tac ? 4 : 6, own ? '#f2c46d' : '#6eb2ff', own ? null : 'rgba(110,178,255,.25)');
       }
     }
     // tu nave
@@ -335,13 +382,13 @@
     const hf = started ? hoverFoe() : null;
     if (hf && (awaiting || G.mode === 'pilot' || drag === null)) {
       const show = awaiting || G.mode === 'pilot' || (V.worldAt(mouse.x, mouse.y) && Sim.fleetAt(V.worldAt(mouse.x, mouse.y).x, V.worldAt(mouse.x, mouse.y).y, 1));
-      if (show && G.mode === 'command') ringOnPlane(hf.cx, hf.cy, hf.rad * 0.95 + 25, awaiting ? 'rgba(255,122,92,.9)' : 'rgba(95,227,210,.55)', [4, 4]);
+      if (show && G.mode === 'command') ringOnPlane(hf.cx, hf.cy, hf.rad * 0.95 + 25, awaiting ? 'rgba(255,122,92,.9)' : 'rgba(110,178,255,.55)', [4, 4]);
       else if (show) {
         // en la nave: corchetes sobre la flota que tienes enfrente
         const q = V.project(hf.cx, hf.cy, 0);
-        if (q.ok) { const r = 34; hx.strokeStyle = 'rgba(95,227,210,.8)'; hx.beginPath();
+        if (q.ok) { const r = 34; hx.strokeStyle = 'rgba(110,178,255,.8)'; hx.beginPath();
           for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { hx.moveTo(q.x + sx * r, q.y + sy * (r - 10)); hx.lineTo(q.x + sx * r, q.y + sy * r); hx.lineTo(q.x + sx * (r - 10), q.y + sy * r); }
-          hx.stroke(); hx.fillStyle = 'rgba(95,227,210,.9)'; hx.font = '10px ui-monospace, monospace'; hx.fillText('BLANCO DE LAS ÓRDENES', q.x, q.y + r + 14); }
+          hx.stroke(); hx.fillStyle = 'rgba(110,178,255,.9)'; hx.font = '10px ui-monospace, monospace'; hx.fillText('BLANCO DE LAS ÓRDENES', q.x, q.y + r + 14); }
       }
     }
     hx.textAlign = 'left';
@@ -351,7 +398,6 @@
   function drawPilotHUD() {
     const p = P(); if (!p) return;
     const W = innerWidth, H = innerHeight, i = p.idx;
-    if (V.bridge) drawBridge(p);
     // retícula al frente
     const a = V.project(S.x[i] + Math.cos(S.h[i]) * 400, S.y[i] + Math.sin(S.h[i]) * 400, S.z[i]);
     if (a.ok) {
@@ -382,47 +428,6 @@
     }
     if (G.time - p.lastHit < 0.25) { hx.fillStyle = 'rgba(255,80,40,.12)'; hx.fillRect(0, 0, W, H); }
   }
-  // sentado en el puente de mando
-  function drawBridge(p) {
-    const W = innerWidth, H = innerHeight, g = hx, F = p.fleet;
-    g.save();
-    // marco de la ventana
-    g.fillStyle = '#05070c';
-    g.beginPath(); g.moveTo(0, 0); g.lineTo(W, 0); g.lineTo(W, H * 0.14); g.lineTo(W * 0.82, H * 0.2); g.lineTo(W * 0.18, H * 0.2); g.lineTo(0, H * 0.14); g.closePath(); g.fill();
-    g.beginPath(); g.moveTo(0, H); g.lineTo(0, H * 0.6); g.lineTo(W * 0.12, H * 0.66); g.lineTo(W * 0.88, H * 0.66); g.lineTo(W, H * 0.6); g.lineTo(W, H); g.closePath(); g.fill();
-    g.fillRect(0, 0, W * 0.035, H); g.fillRect(W * 0.965, 0, W * 0.035, H);
-    g.strokeStyle = 'rgba(120,170,210,.25)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(W * 0.18, H * 0.2); g.lineTo(W * 0.12, H * 0.66); g.moveTo(W * 0.82, H * 0.2); g.lineTo(W * 0.88, H * 0.66); g.stroke();
-    // montantes
-    g.fillStyle = '#070a11';
-    g.beginPath(); g.moveTo(W * 0.335, H * 0.2); g.lineTo(W * 0.35, H * 0.2); g.lineTo(W * 0.32, H * 0.66); g.lineTo(W * 0.3, H * 0.66); g.fill();
-    g.beginPath(); g.moveTo(W * 0.65, H * 0.2); g.lineTo(W * 0.665, H * 0.2); g.lineTo(W * 0.7, H * 0.66); g.lineTo(W * 0.68, H * 0.66); g.fill();
-    // consola
-    const grd = g.createLinearGradient(0, H * 0.66, 0, H);
-    grd.addColorStop(0, '#0c1220'); grd.addColorStop(1, '#03050a');
-    g.fillStyle = grd; g.beginPath(); g.moveTo(W * 0.12, H * 0.66); g.lineTo(W * 0.88, H * 0.66); g.lineTo(W * 0.98, H); g.lineTo(W * 0.02, H); g.fill();
-    // pantallas de la consola
-    const scr = (x, y, w, h, title, lines) => {
-      g.fillStyle = 'rgba(20,40,60,.65)'; g.fillRect(x, y, w, h); g.strokeStyle = 'rgba(120,200,255,.35)'; g.lineWidth = 1; g.strokeRect(x + 0.5, y + 0.5, w, h);
-      g.fillStyle = '#6fb6e8'; g.font = '10px ui-monospace, monospace'; g.fillText(title, x + 6, y + 13);
-      g.fillStyle = '#d8ecff'; lines.forEach((l, k) => g.fillText(l, x + 6, y + 28 + k * 13));
-    };
-    const foes = Sim.foesOf(0);
-    scr(W * 0.17, H * 0.7, W * 0.17, H * 0.12, 'FLOTA', ours().map((f) => (f.id + 1) + ' ' + (f.gone ? '—' : fmt(f.alive * 10)) + (f.routed ? ' huye' : '')).slice(0, 4));
-    scr(W * 0.66, H * 0.7, W * 0.17, H * 0.12, 'ENEMIGO', foes.map((f) => f.short.replace('Ala ', '').slice(0, 9) + ' ' + fmt(f.alive * 10)).slice(0, 4));
-    // asiento: brazos del sillón de mando
-    g.fillStyle = '#0a0d14';
-    g.beginPath(); g.moveTo(W * 0.02, H); g.quadraticCurveTo(W * 0.06, H * 0.82, W * 0.2, H * 0.86); g.lineTo(W * 0.24, H); g.fill();
-    g.beginPath(); g.moveTo(W * 0.98, H); g.quadraticCurveTo(W * 0.94, H * 0.82, W * 0.8, H * 0.86); g.lineTo(W * 0.76, H); g.fill();
-    g.strokeStyle = 'rgba(242,196,109,.35)'; g.lineWidth = 1.5;
-    g.beginPath(); g.moveTo(W * 0.05, H * 0.9); g.quadraticCurveTo(W * 0.09, H * 0.84, W * 0.2, H * 0.865); g.stroke();
-    g.beginPath(); g.moveTo(W * 0.95, H * 0.9); g.quadraticCurveTo(W * 0.91, H * 0.84, W * 0.8, H * 0.865); g.stroke();
-    g.fillStyle = 'rgba(242,196,109,.7)'; g.font = '11px ui-monospace, monospace'; g.textAlign = 'center';
-    g.fillText('PUENTE DEL ALBA · ' + F.short.toUpperCase() + ' ' + fmt(F.alive * 10) + ' NAVES', W / 2, H * 0.69 + 4);
-    g.textAlign = 'left';
-    g.restore();
-  }
-
   // ---------- paneles ----------
   function buildPanels() {
     const forms = $('o-forms'); forms.innerHTML = '';
@@ -461,7 +466,7 @@
       d.querySelector('.o').innerHTML = f.pending.length ? '<span class="pend">⟳ ' + Math.max(0, f.pending[f.pending.length - 1].at - G.time).toFixed(1) + 's</span>' : o;
     });
     // inteligencia
-    let h = '<h4>FUERZAS ENEMIGAS · DOMINIO DE VAEL</h4>';
+    let h = '<h4>REPÚBLICA DE VAEL</h4>';
     G.fleets.filter((f) => f.side === 1).forEach((f) => {
       const st = f.gone && f.alive <= 0 ? 'aniquilada' : f.routed || f.gone ? 'en fuga' : FORMS[f.form].name + (f.flagDead ? ' · sin mando' : '');
       h += '<div class="ecard' + (f.gone || f.routed ? ' gone' : '') + '" data-f="' + f.id + '"><div class="nm"><b>' + f.short + '</b><span>' + fmt(f.alive * G.SHIPS_PER) + '</span></div><div class="cm">' + f.cmdr + ' · ' + st + '</div><div class="bar"><i style="width:' + (100 * f.alive / f.n0) + '%"></i></div></div>';
@@ -490,7 +495,7 @@
     if (o.win) grade = lost < total0 * 0.3 ? 'VICTORIA DECISIVA' : lost < total0 * 0.6 ? 'VICTORIA' : 'VICTORIA PÍRRICA';
     $('e-kicker').textContent = 'BATALLA DE LOS TRES VIENTOS · ' + mmss(G.time);
     $('e-title').textContent = grade;
-    $('e-why').textContent = o.why + (o.win ? ' Lo que queda del Dominio se retira del sistema Korva.' : ' La flota que queda se repliega.');
+    $('e-why').textContent = o.why + (o.win ? ' Lo que queda de la República se retira del sistema Korva. Gloria al Imperio.' : ' La flota que queda se repliega.');
     const rows = [
       ['Naves enemigas destruidas', fmt(killed)], ['Naves propias perdidas', fmt(lost)],
       ['Buques insignia enemigos derribados', s.flagKills], ['Flotas enemigas puestas en fuga', s.routed[1]],
@@ -505,20 +510,28 @@
   const step = (rdt) => {
     input(rdt);
     let dt = 0;
+    if (!started && !G.over) { const h = Math.min(rdt, 0.034); Sim.step(h); dt = h; }
     if (started && !G.paused && !G.over) {
       dt = rdt * G.speed * (G.slowmo ? 0.3 : 1);
       const n = Math.max(1, Math.ceil(dt / 0.034)), h = dt / n, ctl = pilotCtl();
       for (let k = 0; k < n; k++) { Sim.playerControl(h, ctl); Sim.step(h); }
     }
-    if (G.over && !endShown) { G.overT = (G.overT || 0) + rdt; if (G.overT > 2.5) showEnd(); }
-    if (P() && !P().alive && G.mode === 'pilot') G.mode = 'command';
+    if (started && G.over && !endShown) { G.overT = (G.overT || 0) + rdt; if (G.overT > 2.5) showEnd(); }
+    if (!started && G.over) { setup(1); G.Bridge.placeAtWindow(); }
+    if (P() && !P().alive && started && G.mode !== 'command') setMode('command');
+    // el puente: tu almirante, la tripulación y la mesa holográfica
+    const bm = !started ? 'title' : G.mode === 'walk' ? 'walk' : G.mode === 'pilot' && V.cam.chase < 0.12 ? 'seat' : 'none';
+    if (G.mode === 'pilot' && V.cam.chase < 0.12 && !G.Bridge.st.sitting && !G.Bridge.st.sitT) { const b = G.Bridge.st; b.sitting = true; b.sit = 1; b.x = -3.55; b.z = 0; b.yaw = 0; }
+    G.Bridge.update(rdt, walkCtl(), bm);
+    autoQuality(rdt);
     // la carta táctica sigue la acción
     const p = P();
     if (p) { MINI.cx = G.lerp(MINI.cx, clamp(S.x[p.idx], -2500, 2500), 0.02); MINI.cy = G.lerp(MINI.cy, clamp(S.y[p.idx], -2500, 2500), 0.02); }
-    V.render(started && !G.paused ? (G.over ? rdt * 0.5 : dt) : 0, rdt);
+    V.render(!G.paused ? (G.over ? rdt * 0.5 : dt) : 0, rdt);
     hx.clearRect(0, 0, innerWidth, innerHeight);
     if (started) {
       if (G.mode === 'pilot') drawPilotHUD();
+      if (G.mode === 'walk') drawWalkHUD();
       drawWorldHUD();
       drawMini();
       panelT -= rdt; hintT -= rdt;
@@ -536,7 +549,7 @@
   function resizeHud() { hud.width = innerWidth * devicePixelRatio; hud.height = innerHeight * devicePixelRatio; hud.style.width = innerWidth + 'px'; hud.style.height = innerHeight + 'px'; hx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
   function start(diff) {
     setup(diff);
-    started = true; G.over = null; G.overT = 0; G.mode = 'command'; $('b-mode').textContent = '⌖ PILOTAR MI NAVE';
+    started = true; G.over = null; G.overT = 0; G.mode = 'title'; G.Bridge.placeAtWindow(); setMode('walk');
     setSpeed(1);
     ['title', 'end'].forEach((id) => $(id).classList.add('hide'));
     ['top', 'fleets', 'orders', 'intel', 'log'].forEach((id) => $(id).classList.remove('hide'));
@@ -548,14 +561,23 @@
     if (!window.THREE) { document.body.innerHTML = '<p style="padding:40px;color:#fff">No se pudo cargar three.js. Revisa tu conexión.</p>'; return; }
     hud = $('hud'); hx = hud.getContext('2d'); resizeHud(); addEventListener('resize', resizeHud);
     V.init($('world')); G.bindMouse(V.canvas);
-    setup(1); // la batalla de fondo en la portada
+    G.mode = 'title'; setup(1); G.Bridge.placeAtWindow(); // la batalla de fondo en la portada
     V.cam.zoom = 3600; V.cam.tx = 1600; V.cam.ty = 600;
     $('b-start').onclick = () => start(1);
     $('b-hard').onclick = () => start(1.25);
-    $('b-again').onclick = () => { $('end').classList.add('hide'); $('title').classList.remove('hide'); started = false; setup(1); };
+    $('b-again').onclick = () => { $('end').classList.add('hide'); $('title').classList.remove('hide'); started = false; G.mode = 'title'; setup(1); G.Bridge.placeAtWindow(); ['top', 'fleets', 'orders', 'intel', 'log'].forEach((id) => $(id).classList.add('hide')); };
     $('b-help').onclick = () => { $('help').classList.remove('hide'); if (!G.paused) setSpeed(0); };
     $('b-close').onclick = () => $('help').classList.add('hide');
-    $('b-mode').onclick = toggleMode;
+    G.Bridge.onSeated = () => { if (started && G.mode === 'walk') { setMode('pilot'); V.cam.chase = 0.08; } };
+    $('b-walk').onclick = () => setMode('walk'); $('b-pilot').onclick = () => setMode('pilot'); $('b-map').onclick = () => setMode('command');
+    $('b-q').onclick = () => { V.setQuality((V.quality + 2) % 3); qCool = 1e9; showQ(); };
+    showQ();
+    // tu almirante: capa y cabello
+    const look = () => document.querySelectorAll('[data-cape],[data-hair]').forEach((b) => b.classList.toggle('on', G.Bridge.look.cape === b.dataset.cape || G.Bridge.look.hair === b.dataset.hair));
+    document.querySelectorAll('[data-cape]').forEach((b) => (b.onclick = () => { G.Bridge.setLook('cape', b.dataset.cape); look(); }));
+    document.querySelectorAll('[data-hair]').forEach((b) => (b.onclick = () => { G.Bridge.setLook('hair', b.dataset.hair); look(); }));
+    look();
+    document.querySelectorAll('.crest').forEach((el) => (el.style.backgroundImage = 'url(' + G.Bridge.emblemURL(160) + ')'));
     document.querySelectorAll('[data-speed]').forEach((b) => (b.onclick = () => setSpeed(+b.dataset.speed)));
     document.querySelectorAll('#o-cmds button').forEach((b) => (b.onclick = () => issue(b.dataset.cmd)));
     $('intel').addEventListener('click', (e) => { const c = e.target.closest('.ecard'); if (!c) return; const f = G.fleets[+c.dataset.f]; if (awaiting && f) issue(awaiting, f); else if (f && G.mode === 'command') { V.cam.tx = f.cx; V.cam.ty = f.cy; } });
